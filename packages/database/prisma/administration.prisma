@@ -1,0 +1,23 @@
+model RequestCategory {
+  code                  String        @id @db.VarChar(3)
+  requiresAdminApproval Boolean       @map("requires_admin_approval")
+  requestTypes          RequestType[]
+
+  @@map("request_categories")
+}
+
+model RequestType {
+  code         String           @id @db.VarChar(6)
+  name         String?          @db.VarChar(160)
+  categoryCode String?          @map("category_code") @db.VarChar(3)
+  category     RequestCategory? @relation(fields: [categoryCode], references: [code], onDelete: Restrict)
+
+  @@index([categoryCode])
+  @@map("request_types")
+}
+
+model EmployeePermissionDefinition {
+  code String @id @db.VarChar(24)
+
+  @@map("employee_permission_definitions")
+}

@@ -1,0 +1,83 @@
+const { spawnSync } = require("node:child_process");
+const { dirname, resolve } = require("node:path");
+const { config } = require("dotenv");
+const { Client } = require("pg");
+
+const demoDatabase = "ccraices_demo";
+
+function deployMigrations(url) {
+  const manifestPath = require.resolve("prisma/package.json");
+  const cliPath = resolve(dirname(manifestPath), require(manifestPath).bin.prisma);
+  const result = spawnSync(process.execPath, [cliPath, "migrate", "deploy"], {
+    cwd: resolve(__dirname, ".."),
+    env: { ...process.env, PRISMA_DATABASE_URL: url.href },
+    stdio: "inherit",
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error("Falló Prisma migrate deploy.");
+}
+
+async function main() {
+  config({ path: resolve(__dirname, "../../../.env"), quiet: true });
+  const { PRISMA_DATABASE_URL, APP_MODE } = process.env;
+  if (!PRISMA_DATABASE_URL) {
+    throw new Error("Configura PRISMA_DATABASE_URL con pnpm dev:setup.");
+  }
+
+  const localUrl = new URL(PRISMA_DATABASE_URL);
+  if (!["postgresql:", "postgres:"].includes(localUrl.protocol)
+    || !["127.0.0.1", "localhost", "[::1]"].includes(localUrl.hostname)
+    || localUrl.search || localUrl.hash || decodeURIComponent(localUrl.pathname) === `/${demoDatabase}`) {
+    throw new Error("Usa la URL administrativa del PostgreSQL local y una base distinta de ccraices_demo.");
+  }
+
+  const action = process.argv[2];
+  if (action === "demo" && APP_MODE !== undefined && APP_MODE !== "demo") {
+    throw new Error("El comando demo está deshabilitado para el APP_MODE actual.");
+  }
+
+  const admin = new Client({ connectionString: localUrl.href, connectionTimeoutMillis: 3_000 });
+  try {
+    await admin.connect();
+
+    if (action === "migrate") {
+      deployMigrations(localUrl);
+      await admin.query("GRANT SELECT ON public.public_catalog_projection TO ccraices_app");
+      return;
+    }
+
+    if (action !== "demo") {
+      throw new Error("Selecciona migrate o demo.");
+    }
+
+    await admin.query("SELECT pg_advisory_lock(20261225, 2)");
+    const { rowCount } = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [demoDatabase]);
+    if (rowCount === 0) {
+      await admin.query("CREATE DATABASE ccraices_demo TEMPLATE template0");
+    }
+    await admin.query("REVOKE CONNECT ON DATABASE ccraices_demo FROM PUBLIC");
+  } finally {
+    await admin.end();
+  }
+
+  const demoUrl = new URL(`/${demoDatabase}`, localUrl);
+  deployMigrations(demoUrl);
+
+  const { createPrismaClient } = require("../dist/client.js");
+  const { seedReference } = require("../seeds/reference.cjs");
+  const { seedDemo } = require("../seeds/demo.cjs");
+  const prisma = createPrismaClient(demoUrl.href);
+  process.env.APP_MODE = "demo";
+  try {
+    await seedReference(prisma);
+    await seedDemo(prisma);
+    console.log("Catálogos de referencia y catálogo demo cargados en ccraices_demo.");
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

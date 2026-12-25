@@ -1,0 +1,89 @@
+enum ProductVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Store {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug           String       @unique @db.VarChar(64)
+  unitNumber     String       @unique @map("unit_number") @db.VarChar(12)
+  name           String       @db.VarChar(160)
+  category       String       @db.VarChar(100)
+  themeColor     String       @map("theme_color") @db.VarChar(7)
+  facadeImageKey String?      @map("facade_image_key")
+  isPublished    Boolean      @default(false) @map("is_published")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  media          StoreMedia[]
+  products       Product[]
+  carts          Cart[]
+  orders         Order[]
+
+  @@map("stores")
+}
+
+model StoreMedia {
+  storeId  String @map("store_id") @db.Uuid
+  position Int
+  assetKey String @map("asset_key")
+  store    Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@id([storeId, position])
+  @@map("store_media")
+}
+
+model Product {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storeId    String           @map("store_id") @db.Uuid
+  sku        String           @unique @db.VarChar(64)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  store      Store            @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  versions   ProductVersion[]
+  inventory  Inventory?
+  cartLines  CartLine[]
+  orderLines OrderLine[]
+
+  @@unique([id, storeId])
+  @@index([storeId])
+  @@map("products")
+}
+
+model ProductVersion {
+  id               String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId        String                  @map("product_id") @db.Uuid
+  version          Int
+  status           ProductVersionStatus    @default(DRAFT)
+  name             String                  @db.VarChar(160)
+  description      String?
+  imageKey         String?                 @map("image_key")
+  priceCop         Decimal                 @map("price_cop") @db.Decimal(14, 2)
+  weightKg         Decimal?                @map("weight_kg") @db.Decimal(10, 3)
+  packedWeightKg   Decimal?                @map("packed_weight_kg") @db.Decimal(10, 3)
+  packedLengthCm   Decimal?                @map("packed_length_cm") @db.Decimal(10, 3)
+  packedWidthCm    Decimal?                @map("packed_width_cm") @db.Decimal(10, 3)
+  packedHeightCm   Decimal?                @map("packed_height_cm") @db.Decimal(10, 3)
+  weightSource     String?                 @map("weight_source")
+  weightVerifiedAt DateTime?               @map("weight_verified_at") @db.Timestamptz(3)
+  publishedAt      DateTime?               @map("published_at") @db.Timestamptz(3)
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  product          Product                 @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variants         ProductVersionVariant[]
+  orderLines       OrderLine[]
+
+  @@unique([productId, version])
+  @@unique([id, productId])
+  @@map("product_versions")
+}
+
+model ProductVersionVariant {
+  productVersionId String         @map("product_version_id") @db.Uuid
+  position         Int
+  label            String         @db.VarChar(80)
+  color            String?        @db.VarChar(80)
+  productVersion   ProductVersion @relation(fields: [productVersionId], references: [id], onDelete: Cascade)
+
+  @@id([productVersionId, position])
+  @@map("product_version_variants")
+}
