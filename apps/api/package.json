@@ -1,0 +1,35 @@
+{
+  "name": "@ccraices/api",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "dev": "tsc-watch --onSuccess \"node --env-file-if-exists=../../.env.local dist/main.js\"",
+    "dev:deno": "tsc-watch --onSuccess \"deno run --env-file=../../.env.local --allow-env --allow-read --allow-net dist/main.js\"",
+    "build": "tsc",
+    "start": "node --env-file-if-exists=../../.env.local dist/main.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@ccraices/database": "workspace:*",
+    "@nestjs/bullmq": "^12.1.0",
+    "@nestjs/common": "~12.7.6",
+    "@nestjs/core": "~12.7.6",
+    "@nestjs/platform-express": "~12.7.6",
+    "@nestjs/swagger": "^12.2.0",
+    "argon2": "^0.45.3",
+    "bullmq": "6.9.1",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "ioredis": "^5.11.1",
+    "otpauth": "^9.6.0",
+    "pino": "^10.4.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsc-watch": "^7.2.1"
+  }
+}

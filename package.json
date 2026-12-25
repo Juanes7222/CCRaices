@@ -1,0 +1,28 @@
+{
+  "name": "ccraices",
+  "private": true,
+  "packageManager": "pnpm@11.11.0",
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0"
+  },
+  "scripts": {
+    "dev:setup": "node infra/docker/setup-local.mjs",
+    "dev:infra": "docker compose up --wait --wait-timeout 60",
+    "dev": "turbo run dev",
+    "dev:deno": "turbo run dev:deno",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "db:validate": "pnpm --filter @ccraices/database validate",
+    "db:migrate": "pnpm --filter @ccraices/database migrate:local",
+    "db:seed:reference": "pnpm --filter @ccraices/database seed:reference",
+    "db:demo": "pnpm --filter @ccraices/database demo",
+    "playwright:install": "cross-env PLAYWRIGHT_SKIP_BROWSER_GC=1 playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "cross-env": "^10.1.0",
+    "deno": "2.9.10",
+    "turbo": "^2.11.17",
+    "typescript": "~6.0.3"
+  }
+}
