@@ -1,0 +1,69 @@
+name: ccraices-dev
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Define POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER in .env}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./infra/docker/postgres/10-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    secrets:
+      - postgres_admin_password
+      - postgres_app_password
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$$(cat /run/secrets/postgres_app_password)" psql -qAt -h 127.0.0.1 -U ccraices_app -d "$$POSTGRES_DB" -c 'SELECT 1' | grep -qx 1
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+
+  redis:
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command:
+      - redis-server
+      - --aclfile
+      - /run/secrets/redis_acl
+      - --appendonly
+      - "yes"
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    secrets:
+      - redis_acl
+      - redis_password
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis_password)\" redis-cli -e PING | grep -qx PONG"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+
+volumes:
+  postgres_data:
+  redis_data:
+
+secrets:
+  postgres_admin_password:
+    environment: POSTGRES_ADMIN_PASSWORD
+  postgres_app_password:
+    environment: POSTGRES_APP_PASSWORD
+  redis_acl:
+    environment: REDIS_ACL
+  redis_password:
+    environment: REDIS_PASSWORD
