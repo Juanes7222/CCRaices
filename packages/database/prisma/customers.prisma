@@ -1,0 +1,32 @@
+model Customer {
+  id           String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String              @unique @db.VarChar(254)
+  name         String              @db.VarChar(100)
+  passwordHash String?             @map("password_hash")
+  googleFirebaseUid String?        @unique @map("google_firebase_uid") @db.VarChar(128)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions     CustomerSession[]
+  savedCart    SavedCustomerCart?
+  orders       OrderConfirmation[]
+
+  @@map("customers")
+}
+
+model CustomerSession {
+  tokenDigest String   @id @map("token_digest") @db.Char(64)
+  customerId  String   @map("customer_id") @db.Uuid
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, expiresAt])
+  @@map("customer_sessions")
+}
+
+model SavedCustomerCart {
+  customerId String   @id @map("customer_id") @db.Uuid
+  lines      Json
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("saved_customer_carts")
+}

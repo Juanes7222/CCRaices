@@ -2,6 +2,8 @@ import { Controller, Get, Module } from "@nestjs/common";
 import { ReadinessService } from "./readiness.service";
 import { CatalogModule } from "./catalog/catalog.module";
 import { ShippingModule } from "./shipping/shipping.module";
+import { OrdersModule } from "./orders/orders.module";
+import { CustomersModule } from "./customers/customers.module";
 
 @Controller("health")
 class HealthController {
@@ -18,5 +20,5 @@ class HealthController {
   }
 }
 
-@Module({ imports: [CatalogModule, ShippingModule], controllers: [HealthController], providers: [ReadinessService] })
+@Module({ imports: [CatalogModule, ShippingModule, CustomersModule, OrdersModule], controllers: [HealthController], providers: [ReadinessService] })
 export class AppModule {}

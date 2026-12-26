@@ -16,6 +16,7 @@ model ShippingQuote {
   snapshot    Json
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   store       Store    @relation(fields: [storeSlug], references: [slug], onDelete: Restrict, onUpdate: Restrict)
+  confirmation OrderConfirmation?
 
   @@index([storeSlug, createdAt])
   @@map("shipping_quotes")
@@ -53,6 +54,7 @@ model Order {
   createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   store     Store       @relation(fields: [storeId], references: [id], onDelete: Restrict)
   lines     OrderLine[]
+  confirmation OrderConfirmation?
 
   @@unique([id, storeId])
   @@index([storeId, createdAt])
@@ -67,6 +69,7 @@ model OrderLine {
   productVersionId String         @map("product_version_id") @db.Uuid
   skuSnapshot      String         @map("sku_snapshot") @db.VarChar(64)
   nameSnapshot     String         @map("name_snapshot") @db.VarChar(160)
+  variantSnapshot  String?        @map("variant_snapshot") @db.VarChar(80)
   unitPriceCop     Decimal        @map("unit_price_cop") @db.Decimal(14, 2)
   quantity         Int
   order            Order          @relation(fields: [orderId, storeId], references: [id, storeId], onDelete: Restrict, onUpdate: Restrict)
@@ -77,4 +80,21 @@ model OrderLine {
   @@index([productId, storeId])
   @@index([productVersionId, productId])
   @@map("order_lines")
+}
+
+model OrderConfirmation {
+  orderId            String        @id @map("order_id") @db.Uuid
+  shippingQuoteId    String        @unique @map("shipping_quote_id") @db.Uuid
+  addressLine        String        @map("address_line") @db.VarChar(160)
+  addressDetails     String?       @map("address_details") @db.VarChar(160)
+  termsVersion       String        @map("terms_version") @db.VarChar(32)
+  customerId         String?       @map("customer_id") @db.Uuid
+  storeNameSnapshot  String?       @map("store_name_snapshot") @db.VarChar(160)
+  stockHoldUntil     DateTime      @map("stock_hold_until") @db.Timestamptz(3)
+  order              Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  shippingQuote      ShippingQuote @relation(fields: [shippingQuoteId], references: [id], onDelete: Restrict)
+  customer           Customer?     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([customerId])
+  @@map("order_confirmations")
 }

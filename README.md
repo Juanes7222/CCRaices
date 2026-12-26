@@ -73,6 +73,37 @@ Desde el carrito, elige **Comprar esta tienda**, selecciona el destino y pulsa *
 
 Con la web y la API en ejecución, `pnpm test:shipping` prueba el carrito de dos tiendas, los selectores de destino y la cotización con la tarifa del servidor. Guarda cotizaciones de prueba en la base demo. Playwright intercepta las páginas externas para probar los enlaces sin depender de su disponibilidad.
 
+### Confirmación del pedido de prueba
+
+En el carrito, elige una tienda, completa el destino con una dirección ficticia y revisa el total. Confirma el resumen para ver el número del pedido y el total guardado. El carrito conserva los productos de las demás tiendas.
+
+`POST /orders` requiere una cuenta de cliente. Recibe el identificador de la cotización, la dirección y la aceptación de las condiciones de la demo. En una transacción serializable comprueba existencias, variantes, precios y tarifa de envío. Devuelve una cotización actualizada si cambian los importes y espera otra confirmación. Un reintento con la misma cuenta, cotización y dirección devuelve el mismo pedido.
+
+En `ccraices_demo`, `orders` y `order_lines` guardan el pedido y sus piezas. `order_confirmations` vincula la cotización, la dirección y la versión de las condiciones aceptadas. El catálogo descuenta las reservas activas durante 30 minutos. La disponibilidad se recupera al vencer la reserva. El pedido queda pendiente de pago.
+
+### Cuenta de cliente
+
+En `/mi-cuenta` puedes registrarte con un correo de prueba, iniciar sesión y cerrar sesión. Una cuenta permite guardar el carrito desde el panel del carrito y recuperarlo al iniciar sesión desde otro navegador. La confirmación del pedido requiere una cuenta. Si inicias sesión desde el resumen, se conservan la dirección y la cotización durante ese paso.
+
+En `/mis-pedidos` y `/mis-pedidos/{id}` cada cliente consulta sus pedidos, la dirección, los productos, el total y el vencimiento de la reserva. Las fichas muestran los datos guardados al confirmar. Los pedidos anteriores a las cuentas se conservan sin titular y quedan fuera del historial de clientes.
+
+La configuración local guarda las cuentas y las sesiones en `ccraices_demo`. Las contraseñas se guardan con Argon2id y las sesiones vencen a los siete días. La demo todavía carece de verificación de correo y recuperación de contraseña.
+
+### Acceso con Google
+
+Habilita **Google** en **Authentication → Sign-in method** del proyecto Firebase y agrega el dominio de la web en **Authorized domains**. Para desarrollo, autoriza el host local que uses para abrir Raíces. [Configuración oficial de Google en Firebase](https://firebase.google.com/docs/auth/web/google-signin)
+
+En `apps/web/.env.local`, copia estos valores de la configuración pública de la app web de Firebase.
+
+```env
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+```
+
+En `.env.local` de la raíz, agrega `FIREBASE_PROJECT_ID` con el mismo ID y reinicia la web y la API. La API verifica los tokens de Firebase y acepta identidades de Google cuyo correo esté verificado. Las cuentas nuevas de Google guardan su identidad de Firebase y se crean sin contraseña en PostgreSQL. Si el correo ya se usa en Raíces, entra con tu contraseña y elige **Vincular Google** en **Mi cuenta**. [Validación de tokens de Firebase](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
+
 ## Validación
 
 ```sh

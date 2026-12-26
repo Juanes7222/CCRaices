@@ -3,8 +3,14 @@
   "private": true,
   "exports": {
     "./colombia.json": "./colombia.json",
+    "./customers": {
+      "types": "./customers.d.ts"
+    },
     "./shipping": {
       "types": "./shipping.d.ts"
+    },
+    "./orders": {
+      "types": "./orders.d.ts"
     },
     "./catalog": {
       "types": "./catalog.d.ts"

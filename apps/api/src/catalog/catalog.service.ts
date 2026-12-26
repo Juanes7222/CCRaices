@@ -7,8 +7,7 @@ export class CatalogService {
   private readonly logger = new Logger(CatalogService.name);
   constructor(private readonly database: CatalogDatabase) {}
 
-  async read(): Promise<PublicCatalog> {
-    const prisma = this.database.client;
+  async read(prisma: Pick<NonNullable<CatalogDatabase["client"]>, "$queryRaw"> | undefined = this.database.client): Promise<PublicCatalog> {
     if (!prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
 
     try {

@@ -82,7 +82,13 @@ async function main() {
       await demoAdmin.connect();
       await grantCatalogRead(demoAdmin);
       await demoAdmin.query("GRANT SELECT ON public.shipping_settings TO ccraices_app");
-      await demoAdmin.query("GRANT INSERT ON public.shipping_quotes TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.shipping_quotes TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.orders, public.order_lines TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.order_confirmations TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.customers TO ccraices_app");
+      await demoAdmin.query("GRANT UPDATE (google_firebase_uid) ON public.customers TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.customer_sessions TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT, UPDATE ON public.saved_customer_carts TO ccraices_app");
       await demoAdmin.query("GRANT CONNECT ON DATABASE ccraices_demo TO ccraices_app");
     } finally {
       await demoAdmin.end();
