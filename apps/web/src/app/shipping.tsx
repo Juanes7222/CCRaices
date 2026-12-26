@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState, type SubmitEvent } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import departments from "@ccraices/shared/colombia.json";
 import type { Carrier, ShippingQuote } from "@ccraices/shared/shipping";
 import { money, storeGroup, type CartLine, type Product, type Shop } from "../data/market";
 import { registerQuote } from "./quote-action";
@@ -28,9 +29,9 @@ function ShippingForm({ shop, group }: { shop: Shop; group: Group }) {
   const [quote, setQuote] = useState<ShippingQuote>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [freight, setFreight] = useState("");
-  const [reference, setReference] = useState("");
-  const [needsNewRate, setNeedsNewRate] = useState(false);
+  const [departmentCode, setDepartmentCode] = useState("");
+  const [municipalityCode, setMunicipalityCode] = useState("");
+  const department = departments.find(({ code }) => code === departmentCode);
   const title = useRef<HTMLHeadingElement>(null);
   const lines = group.map(({ line, item }) => ({
     sku: line.sku, variant: line.variant, count: line.count,
@@ -44,13 +45,6 @@ function ShippingForm({ shop, group }: { shop: Shop; group: Group }) {
     title.current?.closest("dialog")?.scrollTo(0, 0);
     title.current?.focus({ preventScroll: true });
   }, [quote]);
-
-  function resetFreight() {
-    if (freight || reference) setNeedsNewRate(true);
-    setFreight("");
-    setReference("");
-    setError("");
-  }
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,11 +62,10 @@ function ShippingForm({ shop, group }: { shop: Shop; group: Group }) {
     try {
       const result = await registerQuote({
         storeId: shop.id, lines, carrier,
-        department: value("department"), municipality: value("municipality"),
+        departmentCode, municipalityCode,
         parcels: Number(value("parcels")) || undefined,
         declaredCop: Number(value("declaredCop")) || undefined,
         dimensionsCm: length ? { length, width, height } : undefined,
-        freightCop: Number(freight), reference: reference.trim() || undefined,
       });
       if ("error" in result) setError(result.error);
       else setQuote(result.quote);
@@ -108,15 +101,29 @@ function ShippingForm({ shop, group }: { shop: Shop; group: Group }) {
         </dl>
       </div>)}
       <dl><dt>Peso neto total</dt><dd>{kilos(quote ? quote.netGrams / 1000 : totalKg("weight"))} kg</dd></dl>
-      <p>Los pesos indicados son aproximados, tanto del producto como del producto empacado. El peso y las dimensiones definitivos se verifican al preparar el envío. El costo de envío lo determina la transportadora según su tarifa, origen, destino y características del paquete.</p>
+      <p>Los pesos indicados son aproximados, tanto del producto como del producto empacado. El peso y las dimensiones definitivos se verifican al preparar el envío.</p>
     </details>
 
     <form hidden={!!quote} onSubmit={submit} autoComplete="off">
-      <fieldset disabled={pending} onChange={resetFreight}>
+      <fieldset disabled={pending} onChange={() => setError("")}>
         <legend>Destino</legend>
         <div className="shipment-fields">
-          <label>Departamento<input name="department" minLength={2} maxLength={80} required /></label>
-          <label>Municipio<input name="municipality" minLength={2} maxLength={80} required /></label>
+          <label>Departamento
+            <select name="departmentCode" value={departmentCode} required onChange={(event) => {
+              setDepartmentCode(event.target.value);
+              setMunicipalityCode("");
+            }}>
+              <option value="">Selecciona un departamento</option>
+              {departments.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+            </select>
+          </label>
+          <label>Municipio
+            <select name="municipalityCode" value={municipalityCode} required disabled={!department}
+              onChange={(event) => setMunicipalityCode(event.target.value)}>
+              <option value="">{department ? "Selecciona un municipio" : "Elige primero el departamento"}</option>
+              {department?.municipalities.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+            </select>
+          </label>
         </div>
         <details className="explanation">
           <summary>Medidas, bultos y valor declarado</summary>
@@ -129,47 +136,37 @@ function ShippingForm({ shop, group }: { shop: Shop; group: Group }) {
             <label>Valor declarado (COP)<input type="number" name="declaredCop" min="1" max="999999999999" /></label>
           </div>
         </details>
-        <div className="shipment-fields">
-          <label>Transportadora<select value={carrier} onChange={(e) => setCarrier(e.target.value as Carrier)}>
-            {Object.keys(carriers).map((name) => <option key={name}>{name}</option>)}
-          </select></label>
-          <a className="btn quote-link" href={carriers[carrier]} target="_blank" rel="noopener noreferrer" aria-describedby="carrier-help">
-            Cotizar envío <ArrowUpRight aria-hidden="true" />
-          </a>
-        </div>
-        <small id="carrier-help">Confirma la cobertura en la nueva pestaña. Si el enlace falla, elige otra transportadora.</small>
-      </fieldset>
-      <fieldset disabled={pending}>
-        <legend>Tarifa del cotizador</legend>
-        {needsNewRate && <small role="status">Vuelve a consultar el envío antes de ingresar el nuevo valor.</small>}
-        <div className="shipment-fields">
-          <label>Envío (COP)<input type="text" inputMode="numeric" pattern="[0-9]*[1-9][0-9]*" maxLength={12}
-            title="Usa pesos enteros mayores que cero, sin puntos ni comas" required placeholder="Sin puntos ni comas"
-            value={freight} onChange={(e) => { setFreight(e.target.value); setNeedsNewRate(false); setError(""); }} /></label>
-          <label>Referencia (opcional)<input maxLength={80} value={reference} onChange={(e) => { setReference(e.target.value); setError(""); }} /></label>
-        </div>
+        <details className="explanation">
+          <summary>Transportadora</summary>
+          <div className="shipment-fields">
+            <label>Transportadora<select value={carrier} onChange={(event) => setCarrier(event.target.value as Carrier)}>
+              {Object.keys(carriers).map((name) => <option key={name}>{name}</option>)}
+            </select></label>
+            <a className="btn quote-link" href={carriers[carrier]} target="_blank" rel="noopener noreferrer">
+              Consultar cobertura <ArrowUpRight aria-hidden="true" />
+            </a>
+          </div>
+        </details>
         {error && <p role="alert">{error}</p>}
-        <small>Usa datos de prueba. El flete se registra sin verificación automática.</small>
         <button className="btn primary" disabled={pending}>{pending ? "Verificando pedido…" : "Revisar total"} <ArrowRight /></button>
       </fieldset>
     </form>
     {quote && <section className="shipment-summary">
-      <h3>{quote.municipality}, {quote.department}</h3>
+      <h3>{quote.municipality === quote.department ? quote.department : `${quote.municipality}, ${quote.department}`}</h3>
       <div>Envío con {quote.carrier} <strong>{money(quote.freightCop)} COP</strong></div>
       <div>Total estimado <strong>{money(quote.totalCop)} COP</strong></div>
-      <small>Flete sin verificar. Esta demostración no genera pedidos ni cobros.</small>
+      <small>Tarifa de envío definida por Raíces para esta demostración.</small>
       <details className="explanation">
         <summary>Datos de la cotización</summary>
         <dl>
           <dt>Tienda</dt><dd>{shop.name}</dd>
-          {quote.reference && <><dt>Referencia</dt><dd>{quote.reference}</dd></>}
           {quote.dimensionsCm && <><dt>Medidas</dt><dd>{quote.dimensionsCm.length} × {quote.dimensionsCm.width} × {quote.dimensionsCm.height} cm</dd></>}
           {quote.parcels && <><dt>Bultos</dt><dd>{quote.parcels}</dd></>}
           {quote.declaredCop && <><dt>Valor declarado</dt><dd>{money(quote.declaredCop)} COP</dd></>}
           <dt>Cotización</dt><dd>{quote.id}</dd>
         </dl>
       </details>
-      <button className="btn primary" onClick={() => { resetFreight(); setQuote(undefined); }}>Volver a cotizar</button>
+      <button className="btn primary" onClick={() => setQuote(undefined)}>Editar envío</button>
     </section>}
   </div>;
 }

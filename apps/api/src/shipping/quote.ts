@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
+import departments from "@ccraices/shared/colombia.json";
 import type { PublicCatalog } from "@ccraices/shared/catalog";
 import type { QuoteRequest, ShippingQuote } from "@ccraices/shared/shipping";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { z } from "zod";
 
-const place = z.string().trim().min(2).max(80).regex(/^[\p{L}][\p{L}\p{M} .'’-]+$/u);
 const amount = z.int().positive().max(999_999_999_999);
 const measure = z.number().positive().max(10_000);
 const weight = z.string().regex(/^\d{1,7}(\.\d{1,3})?$/);
@@ -20,25 +20,28 @@ const line = z.strictObject({
 const requestSchema = z.strictObject({
   storeId: z.string().min(1).max(64),
   lines: z.array(line).min(1).max(100),
-  department: place,
-  municipality: place,
+  departmentCode: z.string().regex(/^\d{2}$/),
+  municipalityCode: z.string().regex(/^\d{5}$/),
   carrier: z.enum(["Servientrega", "Inter Rapidísimo", "Coordinadora"]),
   parcels: z.int().positive().max(9999).optional(),
   dimensionsCm: z.strictObject({ length: measure, width: measure, height: measure }).optional(),
   declaredCop: amount.optional(),
-  freightCop: amount,
-  reference: z.string().trim().min(1).max(80).regex(/^[\p{L}\d ._/#-]+$/u).optional(),
 });
 
 export function parseRequest(body: unknown): QuoteRequest {
   const result = requestSchema.safeParse(body);
   if (!result.success) {
-    throw new BadRequestException("Revisa el destino, los datos del paquete y el valor del envío en pesos enteros.");
+    throw new BadRequestException("Revisa el destino y los datos del paquete.");
   }
   return result.data;
 }
 
-export function calculateQuote(request: QuoteRequest, catalog: PublicCatalog): ShippingQuote {
+export function calculateQuote(request: QuoteRequest, catalog: PublicCatalog, freightCop: number): ShippingQuote {
+  const department = departments.find(({ code }) => code === request.departmentCode);
+  const municipality = department?.municipalities.find(({ code }) => code === request.municipalityCode);
+  if (!department || !municipality) {
+    throw new BadRequestException("Selecciona un municipio del departamento elegido.");
+  }
   const products = new Map(catalog.products.map((item) => [item.sku, item]));
   const quantities = new Map<string, number>();
   let cents = 0;
@@ -70,9 +73,10 @@ export function calculateQuote(request: QuoteRequest, catalog: PublicCatalog): S
     throw new BadRequestException("El pedido supera los límites de la cotización.");
   }
   return {
-    ...request, id: randomUUID(), source: "manual-demo", currency: "COP",
+    ...request, id: randomUUID(), source: "raices-settings", currency: "COP",
+    department: department.name, municipality: municipality.name, freightCop,
     origin: "Cartago, Valle del Cauca", netGrams, packedGrams,
     subtotalCop: cents / 100,
-    totalCop: (cents + request.freightCop * 100) / 100,
+    totalCop: (cents + freightCop * 100) / 100,
   };
 }

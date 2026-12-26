@@ -12,6 +12,10 @@ async function seedDemo(prisma) {
     }
 
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(20261225, 1)`;
+    await tx.shippingSettings.createMany({
+      data: [{ id: 1, freightCop: 17500 }],
+      skipDuplicates: true,
+    });
     const publishedAt = new Date();
 
     for (const store of stores) {

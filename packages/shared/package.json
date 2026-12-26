@@ -2,6 +2,7 @@
   "name": "@ccraices/shared",
   "private": true,
   "exports": {
+    "./colombia.json": "./colombia.json",
     "./shipping": {
       "types": "./shipping.d.ts"
     },

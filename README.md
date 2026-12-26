@@ -67,11 +67,11 @@ Con la web y la API en ejecución, `pnpm exec playwright test tests/` comprueba 
 
 ### Cotización por tienda en la demo
 
-Desde el carrito, elige **Comprar esta tienda** y completa el departamento y el municipio de prueba. El origen de demostración es Cartago, Valle del Cauca. **Cotizar envío** abre la página de la transportadora en otra pestaña, sin enviarle el contenido del formulario. Confirma la cobertura allí e ingresa el flete manualmente. Al cambiar de tienda, cantidad, destino, transportadora o paquete hay que volver a cotizar.
+Desde el carrito, elige **Comprar esta tienda**, selecciona el destino y pulsa **Revisar total**. El municipio se filtra por departamento. Los destinos se guardan con los códigos de municipios y distritos de DIVIPOLA del DANE, incluido San Andrés. [Catálogo oficial](https://www.datos.gov.co/Mapas-Nacionales/DIVIPOLA-C-digos-municipios/gdxc-w37w)
 
-`POST /shipping/quote` comprueba la tienda, las variantes, las existencias acumuladas por SKU, los precios y los pesos contra el catálogo publicado. Registra los datos de la cotización en `ccraices_demo.shipping_quotes` como `manual-demo`. El rol de aplicación solo tiene permiso de inserción sobre esa tabla en la base demo. Usa referencias ficticias y evita datos personales. La cotización no certifica una tarifa, reserva inventario ni crea un pedido o un pago.
+`POST /shipping/quote` valida el destino y comprueba la tienda, las variantes, las existencias, los precios y los pesos. Lee el flete de la fila `id = 1` de `shipping_settings` y conserva el valor aplicado en la cotización. El seed de `ccraices_demo` carga $17.500 COP si aún no hay una tarifa. Para cambiarla antes de que exista el panel, actualiza `freight_cop` con el rol administrador de PostgreSQL. El rol de la API tiene permiso de lectura sobre la configuración.
 
-Con la web y la API en ejecución, `pnpm test:shipping` prueba el carrito de dos tiendas, los pesos de dos bolsos `ruben-01`, la invalidación del flete y las validaciones del servidor. Guarda una cotización de prueba en la base demo. Playwright intercepta las páginas externas para probar los enlaces sin depender de su disponibilidad. Antes del despliegue hay que comprobar los destinos y la cobertura en los sitios reales.
+Con la web y la API en ejecución, `pnpm test:shipping` prueba el carrito de dos tiendas, los selectores de destino y la cotización con la tarifa del servidor. Guarda cotizaciones de prueba en la base demo. Playwright intercepta las páginas externas para probar los enlaces sin depender de su disponibilidad.
 
 ## Validación
 

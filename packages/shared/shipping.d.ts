@@ -12,20 +12,21 @@ export interface ShippingLine {
 export interface QuoteRequest {
   storeId: string;
   lines: ShippingLine[];
-  department: string;
-  municipality: string;
+  departmentCode: string;
+  municipalityCode: string;
   carrier: Carrier;
   parcels?: number;
   dimensionsCm?: { length: number; width: number; height: number };
   declaredCop?: number;
-  freightCop: number;
-  reference?: string;
 }
 
 export interface ShippingQuote extends QuoteRequest {
   id: string;
   origin: string;
-  source: "manual-demo";
+  source: "raices-settings";
+  department: string;
+  municipality: string;
+  freightCop: number;
   currency: "COP";
   netGrams: number;
   packedGrams: number;

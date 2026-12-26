@@ -13,7 +13,7 @@ export async function registerQuote(request: QuoteRequest): Promise<{ quote: Shi
       signal: AbortSignal.timeout(6000),
     });
     if (response.ok) return { quote: await response.json() };
-    if (response.status === 400 || response.status === 409) {
+    if (response.status === 400 || response.status === 409 || response.status === 503) {
       const { message } = await response.json();
       if (typeof message === "string") return { error: message };
     }

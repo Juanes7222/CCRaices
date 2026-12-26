@@ -21,3 +21,11 @@ model EmployeePermissionDefinition {
 
   @@map("employee_permission_definitions")
 }
+
+model ShippingSettings {
+  id         Int      @id @default(1)
+  freightCop Int      @map("freight_cop")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("shipping_settings")
+}

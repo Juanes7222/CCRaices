@@ -14,9 +14,11 @@ class ShippingController {
   @Header("Cache-Control", "no-store")
   async quote(@Body() body: unknown) {
     const request = parseRequest(body);
-    const quote = calculateQuote(request, await this.catalog.read());
     const prisma = this.database.client;
     if (!prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
+    const catalog = await this.catalog.read();
+    const settings = await this.readShippingSettings(prisma);
+    const quote = calculateQuote(request, catalog, settings.freightCop);
     try {
       // The demo role can insert a snapshot, but cannot read other customers' quotes.
       const rows = await prisma.$executeRaw`
@@ -29,6 +31,16 @@ class ShippingController {
       this.logger.error("No se pudo registrar el envío.", error instanceof Error ? error.name : undefined);
     }
     throw new ServiceUnavailableException("La cotización de demostración no está disponible.");
+  }
+
+  private async readShippingSettings(prisma: NonNullable<CatalogDatabase["client"]>) {
+    try {
+      const settings = await prisma.shippingSettings.findUnique({ where: { id: 1 }, select: { freightCop: true } });
+      if (settings) return settings;
+    } catch (error) {
+      this.logger.error("No se pudo leer la tarifa de envío.", error instanceof Error ? error.name : undefined);
+    }
+    throw new ServiceUnavailableException("La tarifa de envío no está disponible.");
   }
 }
 
