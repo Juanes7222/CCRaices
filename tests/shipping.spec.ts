@@ -45,6 +45,7 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await department.selectOption("05");
   await town.selectOption("05001");
   await expect(dialog.getByLabel("Envío (COP)")).toHaveCount(0);
+  await dialog.getByLabel("Dirección de entrega").fill("Calle de prueba 10 # 12-34");
 
   // Check the actual popup destination without transmitting any data to a carrier.
   await dialog.getByText("Transportadora", { exact: true }).filter({ visible: true }).click();
@@ -79,6 +80,7 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   const total = new Intl.NumberFormat("es-CO").format(totalCop);
   await button("Revisar total").click();
   await expect(dialog).toContainText(total);
+  await expect(dialog).toContainText("Calle de prueba 10 # 12-34");
   await expect(dialog.getByRole("heading", { name: "Envigado, Antioquia" })).toBeVisible();
   await dialog.getByText("Datos de la cotización").click();
   await expect(dialog).toContainText("45 × 20 × 17 cm");

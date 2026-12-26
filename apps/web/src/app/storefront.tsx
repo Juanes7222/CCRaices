@@ -1,10 +1,12 @@
 import type { PublicCatalog } from "@ccraices/shared/catalog";
 import type { Product, Shop } from "../data/market";
-import { cache } from "react";
+import { cache, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { Marketplace } from "./marketplace";
+import { readCustomer } from "./account-api";
 
-export type Destination = { kind: "home" | "catalog" | "directory" } | { kind: "shop"; slug: string } | { kind: "product"; sku: string };
+export type Destination = { kind: "home" | "catalog" | "directory" | "account" | "orders" }
+  | { kind: "shop"; slug: string } | { kind: "product"; sku: string } | { kind: "order"; id: string };
 
 function localImage(key: string | null) {
   return key && /^imagenes\/(?:fachadas|productos)\/[a-z0-9-]+\.webp$/.test(key) ? "/" + key : null;
@@ -38,10 +40,12 @@ export const loadCatalog = cache(async function loadCatalog() {
   }
 });
 
-export async function Storefront({ destination }: { destination: Destination }) {
-  const catalog = await loadCatalog();
+export async function Storefront({ destination, children }: { destination: Destination; children?: ReactNode }) {
+  const [catalog, customer] = await Promise.all([loadCatalog(), readCustomer()]);
   const shop = destination.kind === "shop" ? catalog.stores.find(s => s.id === destination.slug) : undefined;
   const item = destination.kind === "product" ? catalog.products.find(p => p.sku === destination.sku) : undefined;
   if (catalog.available && ((destination.kind === "shop" && !shop) || (destination.kind === "product" && !item))) notFound();
-  return <Marketplace {...catalog} page={destination.kind} shop={shop} item={item} />;
+  return <Marketplace {...catalog} page={destination.kind} shop={shop} item={item}
+    orderId={destination.kind === "order" ? destination.id : undefined}
+    customer={"data" in customer ? customer.data : undefined}>{children}</Marketplace>;
 }

@@ -2,6 +2,8 @@ import Image from "next/image";
 import { ProductPhotoTransition, StoreLink as Link } from "./store-link";
 import { useState } from "react";
 import { ArrowRight, Heart, Minus, Plus, Trash2 } from "lucide-react";
+import type { CustomerProfile } from "@ccraices/shared/customers";
+import { SavedCart } from "./saved-cart";
 import { money, needsProposal, stockLeft, storeGroup, type CartLine, type Product, type Shop } from "../data/market";
 
 type CatalogData = { stores: Shop[]; products: Product[] };
@@ -67,8 +69,9 @@ export function ProductDetail({ item, saved, onSave, lines, onAdd, full = false,
   </div>;
 }
 
-export function Basket({ lines, stores, products, available, setLines, onNavigate, checkout }: CatalogData & {
+export function Basket({ lines, stores, products, available, setLines, onNavigate, checkout, customer }: CatalogData & {
   lines: CartLine[]; available: boolean; setLines: (lines: CartLine[]) => void; onNavigate: () => void;
+  customer?: CustomerProfile;
   checkout: (shop: Shop) => void;
 }) {
   function change(target: CartLine, amount: number) {
@@ -105,6 +108,9 @@ export function Basket({ lines, stores, products, available, setLines, onNavigat
       </section>;
     })}
     {lines.length > 0 && <small>Demostración sin pagos reales</small>}
+    {available && (lines.length > 0 || customer) &&
+      <SavedCart key={customer?.id ?? "guest"} customer={customer} lines={lines} products={products}
+        setLines={setLines} onNavigate={onNavigate} />}
     <Link className={lines.length ? "btn text-link" : "btn primary"} href="/catalogo" onNavigate={onNavigate}>Explorar catálogo <ArrowRight /></Link>
   </>;
 }

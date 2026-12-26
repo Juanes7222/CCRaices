@@ -18,8 +18,8 @@
 .shipment-breakdown strong { font-size: 15px; font-weight: 550; }
 .shipping > .explanation { border-top: 0; border-bottom: 1px solid var(--border); }
 .shipment-weight {
-  color: var(--olive);
-  background: #eff0e6;
+  color: var(--walnut);
+  background: var(--linen);
   border-radius: 6px;
   padding: 14px 18px;
   font-size: 14px;
@@ -50,14 +50,38 @@
   scroll-margin-top: 85px;
 }
 .shipment-summary details { margin-top: 12px; }
-.shipping .quote-link { color: var(--olive); border: 1px solid var(--olive); min-height: 48px; }
-.shipping .quote-link:hover { background: #eff0e6; }
+.shipping .quote-link { color: var(--cognac); border: 1px solid var(--cognac); min-height: 48px; }
+.shipping .quote-link:hover { background: var(--linen); }
 .shipping .primary { margin-top: 12px; width: 100%; }
-.shipping [role="alert"] { color: var(--rust); }
+.shipping [role="alert"] { color: var(--error); }
+.shipping .quote-notice { text-align: center; color: var(--olive); }
+.shipping .delivery-preview { margin: 5px 0 14px; }
+.delivery-fields { margin-bottom: 6px; }
+.order-acceptance {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.shipping .order-acceptance input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: var(--cognac);
+}
+.edit-shipment { display: flex; min-height: 44px; margin: 8px auto 0; }
+.order-receipt { padding: 20px; background: #eff0e6; border-radius: 6px; margin-top: 18px; }
+.order-receipt dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin-bottom: 16px; }
+.order-receipt dt { color: var(--muted); }
+.order-receipt dd { text-align: right; overflow-wrap: anywhere; }
+.order-receipt dt:last-of-type, .order-receipt dd:last-of-type { color: var(--walnut); font-weight: 650; }
 .shipment-summary { overflow-wrap: anywhere; }
 .shipment-summary small { margin-top: 6px; }
 .shipment-summary > div { padding: 12px 0; }
-.shipment-summary > div:last-of-type { border-top: 1px solid var(--border); color: var(--olive); font-size: 21px; }
+.shipment-summary > div:last-of-type { border-top: 1px solid var(--border); color: var(--walnut); font-size: 21px; }
 @media (max-width: 560px) {
   .cart-checkout .btn { width: 100%; }
   .shipment-fields { grid-template-columns: 1fr; }
