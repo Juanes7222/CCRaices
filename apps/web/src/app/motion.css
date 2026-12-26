@@ -97,14 +97,14 @@
   }
   button[aria-pressed="true"] svg { fill: var(--rust); transform: scale(1.09); }
   button:enabled:active, .btn:active { transform: scale(.97); }
-  .facade:enabled:active, .highlight > button:first-child:active,
+  .facade:active, .highlight > a:active,
   .stories button:enabled:active, .row:enabled:active { transform: scale(.985); }
   button[aria-pressed]:active svg { transform: scale(.9); }
 
   @media (hover: hover) and (pointer: fine) {
     .desktop-nav > :hover::after { transform: scaleX(1); }
     .showcase img { transition: transform .52s var(--ease); }
-    .showcase button:hover img { transform: scale(1.045); }
+    .showcase :is(button,a):hover img { transform: scale(1.045); }
     .shop-title, .highlight h3, .stories h3 { transition: color .18s; }
     .rail-controls svg, .hero-credit svg, .row > svg { transition: transform .2s var(--ease); }
     .btn:hover svg, .text-link:hover svg, .directory button:hover svg,
