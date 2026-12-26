@@ -1,0 +1,288 @@
+.home {
+  --display: "Fraunces Variable", var(--serif);
+  color: var(--walnut);
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+}
+.home :is(.piece h3, small) { font-family: inherit; }
+.home :is(h1, h2, .stories h3) { font-family: var(--display); }
+.home .short-label { display: none; }
+.home h2 { font-weight: 475; letter-spacing: -.033em; font-size: clamp(32px, 2.8vw, 47px); }
+.home .text-link { text-decoration: none; color: var(--cognac); gap: 12px; font-weight: 600; }
+
+.entrance {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  min-height: clamp(450px, 36vw, 650px);
+  padding: 70px 80px 84px;
+  background: #412619;
+  color: #fff9ed;
+  text-align: center;
+  touch-action: pan-y pinch-zoom;
+}
+.entrance :focus-visible { outline-color: white; }
+.passage, .entrance::before { position: absolute; inset: 0; z-index: -2; }
+.passage img { object-fit: cover; object-position: center 54%; opacity: 0; }
+.passage .in-view { opacity: 1; }
+.entrance::before {
+  content: "";
+  z-index: -1;
+  background: radial-gradient(ellipse 43% 93% at center, #170c05bb, #2511066e 55%, transparent),
+              linear-gradient(#200d021a, #22100314 62%, #15090185);
+}
+.entrance-copy { text-shadow: 0 3px 16px #21100485; }
+.entrance-copy h1 {
+  font-size: clamp(88px, 9vw, 160px);
+  font-weight: 525;
+  letter-spacing: -.014em;
+  line-height: 1;
+  text-shadow: 0 2px #9b6742, 0 4px #472615, 0 6px 28px #160c05b0;
+}
+.entrance-copy h1 span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 17px;
+  font: 600 clamp(13px, 1vw, 17px)/1.4 "DM Sans Variable", system-ui, sans-serif;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 8px #201008;
+  margin-bottom: 8px;
+}
+.entrance-copy h1 span::before, .entrance-copy h1 span::after {
+  content: "";
+  width: 48px;
+  height: 1px;
+  background: #f0c28a;
+}
+.entrance-copy p { margin-top: 12px; font-size: clamp(19px, 1.55vw, 26px); font-weight: 450; }
+.entrance .btn {
+  margin-top: 32px;
+  padding-inline: 26px;
+  background: #fff8e9;
+  color: var(--walnut);
+  border-radius: 40px;
+  text-shadow: none;
+  box-shadow: 0 3px 12px #2313052e;
+}
+.location {
+  position: absolute;
+  left: max(var(--gutter), (100% - var(--content)) / 2 + var(--gutter));
+  bottom: 26px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  text-shadow: 0 2px 5px #180c01;
+}
+.location svg { width: 17px; }
+.passage-prev, .passage-next {
+  position: absolute;
+  top: calc(50% - 23px);
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #fff8e992;
+  background: #26130642;
+  border-radius: 50%;
+}
+.passage-prev { left: 3.3%; }
+.passage-next { right: 3.3%; }
+.entrance button svg { width: 24px; height: 24px; }
+.passage-steps { position: absolute; bottom: 14px; display: flex; align-items: center; }
+.passage-steps button { padding: 20px 4px; }
+.passage-steps button::before { content: ""; display: block; width: 36px; height: 3px; background: #fff8e97a; border-radius: 2px; }
+.passage-steps button[aria-current]::before { background: #fff8e9; }
+
+#tiendas .track { --gap: clamp(14px, 1.55vw, 28px); grid-auto-columns: calc((100% - 6 * var(--gap)) / 7); }
+#tiendas { padding-top: clamp(33px, 3vw, 58px); }
+.facade { display: block; text-align: center; padding: 5px; }
+.shop-photo {
+  display: block;
+  overflow: clip;
+  position: relative;
+  border-radius: 50% 50% 5px 5px / 40% 40% 5px 5px;
+  aspect-ratio: 4 / 5;
+  outline: 1px solid var(--bronze);
+  outline-offset: 4px;
+  margin-bottom: 20px;
+}
+.shop-photo img { object-fit: cover; }
+.shop-photo img[src$="/ruben.webp"] { object-position: 82% center; }
+.shop-photo span {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-block: 32px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: white;
+  background: linear-gradient(transparent, #251407ed);
+}
+.shop-photo svg { width: 17px; }
+.shop-title { display: block; text-wrap: balance; margin-inline: -5px; font-size: clamp(14px, 1.02vw, 17px); line-height: 1.25; font-weight: 650; letter-spacing: -.025em; }
+.facade small { margin-top: 5px; }
+.home .piece-image { border-radius: 10px; }
+.home .track:has(.piece) { align-items: stretch; }
+
+.stories { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px; }
+.stories a {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-radius: 10px;
+  overflow: clip;
+  color: var(--panel);
+  min-height: clamp(280px, 24vw, 430px);
+  padding: clamp(20px, 2vw, 32px);
+  background: var(--walnut);
+}
+.stories img { object-fit: cover; z-index: -2; }
+.stories a::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 25%, #211004eb); }
+.stories small { color: inherit; font-weight: 500; }
+.stories h3 { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: clamp(24px, 1.95vw, 34px); }
+.stories h3 svg { margin-bottom: 3px; }
+.benefits { display: flex; align-items: center; justify-content: center; padding: 28px var(--gutter); background: #f4eee7; gap: 6vw; }
+.benefits a { display: flex; align-items: center; gap: 12px; font-weight: 540; font-size: 15px; }
+.benefits svg { color: var(--cognac); width: 24px; height: 24px; }
+
+@media (min-width: 1200px) {
+  #tiendas .track { --gap: min(1.25vw, 22px); }
+}
+@media (min-width: 1200px) and (max-width: 1330px) {
+  #tiendas .track { --gap: 10px; }
+}
+@media (max-width: 1199px) {
+  #tiendas .track { grid-auto-columns: 17.5%; }
+}
+@media (max-width: 940px) {
+  #tiendas .track { grid-auto-columns: 22%; }
+  .stories { gap: 15px; }
+  .location { font-size: 12px; }
+}
+@media (max-width: 780px) {
+  #tiendas .track { grid-auto-columns: 28%; }
+  .stories { grid-template-columns: 1fr; }
+  .stories a { min-height: clamp(235px, 54vw, 330px); }
+  .location { display: none; }
+  .entrance { padding-inline: 16px; min-height: clamp(340px, 47svh, 475px); }
+  .entrance::before { background: radial-gradient(ellipse 75% 65% at center, #160c05b0, #25110638), linear-gradient(transparent 72%, #15090185); }
+  .entrance-copy h1 { font-size: clamp(57px, 15.7vw, 84px); }
+  .entrance-copy[data-entrance] h1 { font-size: clamp(76px, 21vw, 100px); }
+  .entrance-copy h1 span { font-size: 12px; gap: 10px; letter-spacing: .2em; }
+  .entrance-copy h1 span::before, .entrance-copy h1 span::after { width: 27px; }
+  .entrance-copy p { font-size: 17px; }
+  .entrance .btn { margin-top: 25px; min-height: 48px; font-size: 14px; }
+  .passage-prev, .passage-next { top: auto; bottom: 14px; width: 43px; height: 43px; }
+  .passage-prev { left: var(--gutter); }
+  .passage-next { right: var(--gutter); }
+  .passage-steps button::before { width: 27px; }
+  .benefits { flex-direction: column; gap: 16px; align-items: start; }
+}
+@media (max-width: 600px) {
+  .home h2 { font-size: clamp(24px, 6.9vw, 32px); }
+  .home .text-link { gap: 5px; font-size: 13px; }
+  .home .text-link svg { width: 16px; }
+  #tiendas .track { grid-auto-columns: max(134px, 38%); }
+  #catalogo .track { grid-auto-columns: 57%; padding-bottom: 12px; }
+  #catalogo .section-heading { flex-wrap: wrap; row-gap: 0; }
+  .home .long-label { display: none; }
+  .home .short-label { display: inline; }
+  #tiendas { padding-top: 22px; }
+  .home .section-heading { gap: 6px; }
+  .shop-photo span { font-size: 13px; padding-bottom: 8px; }
+  .facade small { font-size: 13px; }
+}
+
+@media (max-width: 360px) {
+  .home h2 { font-size: 23px; }
+  .home .text-link svg { display: none; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .entrance .btn:hover { background-color: #f4dfbd; }
+  .entrance > button:hover { background-color: #fff8e9; color: var(--walnut); }
+  .passage-steps button:hover::before { background-color: white; }
+  .shop-photo span { opacity: 0; }
+  .facade:is(:hover, :focus-visible) .shop-photo span { opacity: 1; }
+  .facade:is(:hover, :focus-visible) .shop-photo { outline-color: var(--cognac); }
+  .home .text-link:hover, .benefits a:hover { color: var(--walnut); text-decoration: underline; }
+}
+
+@keyframes enter-passage {
+  from { transform: scale(1.065); }
+}
+@keyframes sign-arrival {
+  from { opacity: .1; transform: translateY(14px); }
+}
+@keyframes walk-in {
+  to { transform: translateY(15%) scale(1.32); }
+}
+@keyframes sign-departure {
+  to { opacity: 0; transform: translateY(-42px) scale(.94); }
+}
+@keyframes through-window {
+  from { scale: 1.16; translate: 0 -6%; }
+  to { scale: 1.16; translate: 0 6%; }
+}
+@keyframes approach-shops {
+  from { scale: 1; }
+  to { scale: 1.09; }
+}
+@keyframes piece-arrival {
+  from { scale: 1.16; }
+  to { scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .passage img { transition: opacity .34s ease; }
+  .passage .in-view { animation: enter-passage 1.2s var(--ease); }
+  .entrance-copy > * { animation: sign-arrival .44s var(--ease) backwards; }
+  html[data-keyboard] .passage img { transition: none; }
+  html:is([data-keyboard], :active-view-transition) :is(.entrance-copy > *, .passage .in-view) {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+  .entrance-copy p { animation-delay: 55ms; }
+  .entrance-copy .btn { animation-delay: 100ms; }
+  .shop-photo span { transition: opacity .22s ease; }
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    /* Measure the exit from the sticky header, keeping the controls in normal flow. */
+    .entrance { view-timeline: --entrance block; view-timeline-inset: var(--header) 0; }
+    .passage {
+      animation: walk-in linear both;
+      animation-timeline: --entrance;
+      animation-range: exit 0% exit 100%;
+    }
+    .entrance-copy h1 {
+      animation: sign-departure linear both;
+      animation-timeline: --entrance;
+      animation-range: exit 4% exit 46%;
+    }
+    /* The horizontal rails are scroll containers. Track their outer sections for vertical progress. */
+    .home :is(#tiendas, #catalogo, .stories > a) {
+      view-timeline: --window block;
+      view-timeline-inset: var(--header) 0;
+    }
+    .home .shop-photo img {
+      animation: approach-shops linear both;
+      animation-timeline: --window;
+      animation-range: cover 18% cover 64%;
+    }
+    .home .stories img {
+      animation: through-window linear both;
+      animation-timeline: --window;
+    }
+    .home .piece-image img {
+      animation: piece-arrival linear both;
+      animation-timeline: --window;
+      animation-range: entry 20% entry 80%;
+    }
+  }
+}

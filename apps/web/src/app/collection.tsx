@@ -6,7 +6,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Heart, Search, ShoppingBag } fro
 import { money, type CartLine, type Product, type Shop } from "../data/market";
 import { ProductDetail } from "./shopping";
 
-type Actions = {
+export type Actions = {
   favorites: string[];
   toggleFavorite: (sku: string) => void;
   preview: (item: Product) => void;
@@ -55,26 +55,30 @@ function StoreCover({ shop, stores }: { shop: Shop; stores: Shop[] }) {
   </>;
 }
 
-function ProductGrid({ items, inStore, favorites, toggleFavorite, preview }: Actions & { items: Product[]; inStore: boolean }) {
-  return <div className="collection-grid">
-    {items.map((item, index) => <article key={item.sku} className="piece">
-      <Link href={"/productos/" + item.sku} photoSku={item.sku} prefetch={false}>
-        <ProductPhotoTransition sku={item.sku}>
-          <div className="piece-image">
-            {item.image ? <Image src={item.image} alt="" width={440} height={440} loading={index < 4 ? "eager" : "lazy"} unoptimized /> : "Imagen pendiente"}
-            {!item.stock && <span>Agotado</span>}
-          </div>
-        </ProductPhotoTransition>
-        {!inStore && <small>{item.shop.name}</small>}
-        <h3>{item.name}</h3>
-        <p>{money(item.price)}</p>
-      </Link>
-      <button className="circle save" aria-label={"Favorito, " + item.name} aria-pressed={favorites.includes(item.sku)}
-        onClick={() => toggleFavorite(item.sku)}><Heart /></button>
-      <button className="quick-buy" aria-label={"Vista rápida de " + item.name} title="Vista rápida" onClick={() => preview(item)}>
-        <ShoppingBag /></button>
-    </article>)}
-  </div>;
+function ProductGrid(props: Actions & { items: Product[]; inStore: boolean }) {
+  return <div className="collection-grid"><ProductCards {...props} eager /></div>;
+}
+
+export function ProductCards({ items, inStore, eager, favorites, toggleFavorite, preview }: Actions & {
+  items: Product[]; inStore?: boolean; eager?: boolean;
+}) {
+  return items.map((item, index) => <article key={item.sku} className="piece">
+    <Link href={"/productos/" + item.sku} photoSku={item.sku} prefetch={false}>
+      <ProductPhotoTransition sku={item.sku}>
+        <div className="piece-image">
+          {item.image ? <Image src={item.image} alt="" width={440} height={440} loading={eager && index < 4 ? "eager" : "lazy"} unoptimized /> : "Imagen pendiente"}
+          {!item.stock && <span>Agotado</span>}
+        </div>
+      </ProductPhotoTransition>
+      {!inStore && <small>{item.shop.name}</small>}
+      <h3>{item.name}</h3>
+      <p>{money(item.price)}</p>
+    </Link>
+    <button className="circle save" aria-label={"Favorito, " + item.name} aria-pressed={favorites.includes(item.sku)}
+      onClick={() => toggleFavorite(item.sku)}><Heart /></button>
+    <button className="quick-buy" aria-label={"Vista rápida de " + item.name} title="Vista rápida" onClick={() => preview(item)}>
+      <ShoppingBag /></button>
+  </article>);
 }
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
