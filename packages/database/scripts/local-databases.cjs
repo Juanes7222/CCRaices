@@ -17,6 +17,12 @@ function deployMigrations(url) {
   if (result.status !== 0) throw new Error("Falló Prisma migrate deploy.");
 }
 
+async function grantCatalogRead(client) {
+  await client.query(
+    "GRANT SELECT ON public.public_catalog_projection, public.public_store_projection TO ccraices_app",
+  );
+}
+
 async function main() {
   config({ path: resolve(__dirname, "../../../.env"), quiet: true });
   const { PRISMA_DATABASE_URL, APP_MODE } = process.env;
@@ -42,7 +48,7 @@ async function main() {
 
     if (action === "migrate") {
       deployMigrations(localUrl);
-      await admin.query("GRANT SELECT ON public.public_catalog_projection TO ccraices_app");
+      await grantCatalogRead(admin);
       return;
     }
 
@@ -71,6 +77,14 @@ async function main() {
   try {
     await seedReference(prisma);
     await seedDemo(prisma);
+    const demoAdmin = new Client({ connectionString: demoUrl.href, connectionTimeoutMillis: 3_000 });
+    try {
+      await demoAdmin.connect();
+      await grantCatalogRead(demoAdmin);
+      await demoAdmin.query("GRANT CONNECT ON DATABASE ccraices_demo TO ccraices_app");
+    } finally {
+      await demoAdmin.end();
+    }
     console.log("Catálogos de referencia y catálogo demo cargados en ccraices_demo.");
   } finally {
     await prisma.$disconnect();

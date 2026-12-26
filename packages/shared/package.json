@@ -1,6 +1,11 @@
 {
   "name": "@ccraices/shared",
   "private": true,
+  "exports": {
+    "./catalog": {
+      "types": "./catalog.d.ts"
+    }
+  },
   "dependencies": {
     "decimal.js": "^10.6.0",
     "zod": "^4.6.7"

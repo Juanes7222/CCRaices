@@ -1,0 +1,1626 @@
+{
+  "stores": [
+    {
+      "slug": "ruben",
+      "unitNumber": "101",
+      "name": "Rubén y Cueros",
+      "category": "Marroquinería",
+      "themeColor": "#825034",
+      "description": "Bolsos y equipaje. Fabricación directa de bolsos, maletas y accesorios en cuero.",
+      "facadeImageKey": "imagenes/fachadas/ruben.webp",
+      "storyTitle": "El oficio del cuero",
+      "storyText": "Todo empieza al extender la piel sobre la mesa. Su textura guía la posición de cada molde. Después del corte, el artesano une las piezas, asienta las costuras y pule los bordes que pasarán de mano en mano."
+    },
+    {
+      "slug": "luis",
+      "unitNumber": "102",
+      "name": "Los Zapatos de Luis",
+      "category": "Calzado",
+      "themeColor": "#725033",
+      "description": "Calzado. Calzado de fabricación propia para diferentes ocasiones.",
+      "facadeImageKey": "imagenes/fachadas/luis.webp",
+      "storyTitle": "El camino de un zapato",
+      "storyText": "La horma le da al zapato su perfil y reserva el espacio que el pie necesita al caminar. Sobre ella se ajusta el corte, se arma la suela y se revisa el par antes de darle brillo."
+    },
+    {
+      "slug": "laura",
+      "unitNumber": "103",
+      "name": "La Tienda de Laura",
+      "category": "Regalos tejidos",
+      "themeColor": "#934f44",
+      "description": "Regalos y celebraciones. Tejidos creativos y detalles personalizados para celebraciones.",
+      "facadeImageKey": "imagenes/fachadas/laura.webp",
+      "storyTitle": "Pequeños detalles, grandes emociones",
+      "storyText": "Un aro de hilo y unas cuantas puntadas forman el comienzo de un amigurumi. Vuelta a vuelta aparecen las orejas, el hocico y, al final, la pequeña expresión bordada que le da carácter."
+    },
+    {
+      "slug": "dana",
+      "unitNumber": "104",
+      "name": "La Tienda de Dana",
+      "category": "Vestidos y moda",
+      "themeColor": "#743a42",
+      "description": "Moda de ocasión. Diseño y confección de vestidos elegantes y personalizados.",
+      "facadeImageKey": "imagenes/fachadas/dana.webp",
+      "storyTitle": "Diseño para momentos especiales",
+      "storyText": "Antes del primer corte hay que ver cómo cae la tela. Al probar la prenda se ajustan el talle, los pliegues y el largo para que el vestido acompañe a quien lo lleva."
+    },
+    {
+      "slug": "rosa",
+      "unitNumber": "105",
+      "name": "La Tienda de Rosa",
+      "category": "Tejidos y hogar",
+      "themeColor": "#68613d",
+      "description": "Tejidos y hogar. Prendas tejidas, accesorios personales y decoración del hogar.",
+      "facadeImageKey": "imagenes/fachadas/rosa.webp",
+      "storyTitle": "Tejidos que acompañan",
+      "storyText": "El grosor de la fibra y la tensión de cada punto cambian el tacto de un tejido. Una muestra pequeña permite elegir el dibujo y anticipar cómo se sentirá la pieza terminada."
+    },
+    {
+      "slug": "juan",
+      "unitNumber": "106",
+      "name": "Bordados de Juan",
+      "category": "Bordados",
+      "themeColor": "#48605b",
+      "description": "Bordado y personalización. Prendas bordadas y personalización inspirada en la tradición de Cartago.",
+      "facadeImageKey": "imagenes/fachadas/juan.webp",
+      "storyTitle": "La tradición del bordado",
+      "storyText": "La tela se tensa sobre el bastidor y el motivo se dibuja con hilo. En una flor bordada, cambiar la dirección de la puntada basta para que cada pétalo reciba la luz de forma distinta."
+    },
+    {
+      "slug": "camilo",
+      "unitNumber": "107",
+      "name": "Estampados de Camilo",
+      "category": "Estampados",
+      "themeColor": "#68504a",
+      "description": "Estampación y diseño. Estampados creativos y artículos personalizados para personas y empresas.",
+      "facadeImageKey": "imagenes/fachadas/camilo.webp",
+      "storyTitle": "Ideas que toman forma",
+      "storyText": "Una ilustración cambia cuando pasa del papel a una camiseta. Hay que ajustar el tamaño del dibujo, elegir las tintas y probar el contraste con la tela antes de fijar la impresión."
+    }
+  ],
+  "products": [
+    {
+      "sku": "ruben-01",
+      "name": "Bolso de cuero",
+      "price": 120000,
+      "stock": 4,
+      "weight": "0.65",
+      "packedWeight": "0.85",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Bolsos",
+      "color": "Coñac",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de bolso femenino de cuero de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben",
+      "imageKey": "imagenes/productos/ruben-01.webp"
+    },
+    {
+      "sku": "ruben-02",
+      "name": "Bolso masculino cruzado",
+      "price": 215000,
+      "stock": 5,
+      "weight": "0.55",
+      "packedWeight": "0.75",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Bolsos",
+      "color": "Café oscuro",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de bolso masculino cruzado de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-03",
+      "name": "Cartera de cuero",
+      "price": 145000,
+      "stock": 6,
+      "weight": "0.42",
+      "packedWeight": "0.60",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Pequeña marroquinería",
+      "color": "Marrón",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de cartera de cuero de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-04",
+      "name": "Billetera clásica",
+      "price": 79000,
+      "stock": 7,
+      "weight": "0.15",
+      "packedWeight": "0.23",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Pequeña marroquinería",
+      "color": "Chocolate",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de billetera clásica de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-05",
+      "name": "Maleta de viaje",
+      "price": 480000,
+      "stock": 8,
+      "weight": "2.40",
+      "packedWeight": "2.90",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Equipaje",
+      "color": "Coñac",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de maleta de viaje de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-06",
+      "name": "Maletín ejecutivo",
+      "price": 325000,
+      "stock": 9,
+      "weight": "1.10",
+      "packedWeight": "1.40",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Equipaje",
+      "color": "Marrón",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de maletín ejecutivo de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-07",
+      "name": "Morral urbano",
+      "price": 285000,
+      "stock": 3,
+      "weight": "0.95",
+      "packedWeight": "1.20",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Equipaje",
+      "color": "Café cálido",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de morral urbano de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-08",
+      "name": "Correa de cuero",
+      "price": 85000,
+      "stock": 4,
+      "weight": "0.18",
+      "packedWeight": "0.26",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Marrón",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de correa de cuero de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-09",
+      "name": "Portadocumentos",
+      "price": 165000,
+      "stock": 5,
+      "weight": "0.35",
+      "packedWeight": "0.52",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Café oscuro",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de portadocumentos de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-10",
+      "name": "Tarjetero",
+      "price": 59000,
+      "stock": 6,
+      "weight": "0.07",
+      "packedWeight": "0.13",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Pequeña marroquinería",
+      "color": "Coñac",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de tarjetero de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-11",
+      "name": "Estuche de cuero",
+      "price": 65000,
+      "stock": 7,
+      "weight": "0.20",
+      "packedWeight": "0.30",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Café",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de estuche de cuero de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "ruben-12",
+      "name": "Bolso de mano",
+      "price": 195000,
+      "stock": 8,
+      "weight": "0.32",
+      "packedWeight": "0.48",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Bolsos",
+      "color": "Marrón",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de bolso de mano de Rubén y Cueros. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "ruben"
+    },
+    {
+      "sku": "luis-01",
+      "name": "Zapato formal Oxford",
+      "price": 245000,
+      "stock": 4,
+      "weight": "0.85",
+      "packedWeight": "1.10",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Formales",
+      "color": "Coñac y café",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de zapato formal oxford de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis",
+      "imageKey": "imagenes/productos/luis-01.webp"
+    },
+    {
+      "sku": "luis-02",
+      "name": "Zapato semiformal",
+      "price": 215000,
+      "stock": 5,
+      "weight": "0.80",
+      "packedWeight": "1.05",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Formales",
+      "color": "Café oscuro",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de zapato semiformal de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-03",
+      "name": "Tenis deportivos",
+      "price": 185000,
+      "stock": 6,
+      "weight": "0.70",
+      "packedWeight": "0.95",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Deportivos",
+      "color": "Verde oliva",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de tenis deportivos de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-04",
+      "name": "Zapato casual",
+      "price": 175000,
+      "stock": 7,
+      "weight": "0.75",
+      "packedWeight": "1.00",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Casuales",
+      "color": "Marrón",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de zapato casual de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-05",
+      "name": "Botas de cuero",
+      "price": 295000,
+      "stock": 8,
+      "weight": "1.35",
+      "packedWeight": "1.65",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Botas",
+      "color": "Café",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de botas de cuero de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-06",
+      "name": "Mocasines",
+      "price": 195000,
+      "stock": 9,
+      "weight": "0.65",
+      "packedWeight": "0.88",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Casuales",
+      "color": "Marrón",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de mocasines de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-07",
+      "name": "Zapato masculino Derby",
+      "price": 235000,
+      "stock": 3,
+      "weight": "0.85",
+      "packedWeight": "1.10",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Formales",
+      "color": "Negro",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de zapato masculino derby de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-08",
+      "name": "Calzado femenino elegante",
+      "price": 225000,
+      "stock": 4,
+      "weight": "0.60",
+      "packedWeight": "0.85",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Formales",
+      "color": "Vino",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de calzado femenino elegante de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-09",
+      "name": "Sandalias",
+      "price": 115000,
+      "stock": 5,
+      "weight": "0.42",
+      "packedWeight": "0.65",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Casuales",
+      "color": "Beige",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de sandalias de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-10",
+      "name": "Botines",
+      "price": 260000,
+      "stock": 6,
+      "weight": "1.05",
+      "packedWeight": "1.35",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Botas",
+      "color": "Coñac",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de botines de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-11",
+      "name": "Tenis urbanos",
+      "price": 175000,
+      "stock": 7,
+      "weight": "0.75",
+      "packedWeight": "1.00",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Deportivos",
+      "color": "Crema",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de tenis urbanos de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "luis-12",
+      "name": "Zapato de vestir personalizado",
+      "price": 290000,
+      "stock": 8,
+      "weight": "0.90",
+      "packedWeight": "1.15",
+      "variants": [
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "category": "Formales",
+      "color": "Negro y vino",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de zapato de vestir personalizado de Los Zapatos de Luis. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "luis"
+    },
+    {
+      "sku": "laura-01",
+      "name": "Llavero tejido",
+      "price": 28000,
+      "stock": 4,
+      "weight": "0.03",
+      "packedWeight": "0.07",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Amarillo y verde",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de llavero tejido de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-02",
+      "name": "Amigurumi animal",
+      "price": 89000,
+      "stock": 5,
+      "weight": "0.12",
+      "packedWeight": "0.23",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Amigurumis",
+      "color": "Beige",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de amigurumi animal de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura",
+      "imageKey": "imagenes/productos/laura-02.webp"
+    },
+    {
+      "sku": "laura-03",
+      "name": "Muñeco tejido",
+      "price": 105000,
+      "stock": 6,
+      "weight": "0.18",
+      "packedWeight": "0.30",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Amigurumis",
+      "color": "Rosa",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de muñeco tejido de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-04",
+      "name": "Kit de cumpleaños",
+      "price": 145000,
+      "stock": 7,
+      "weight": "0.35",
+      "packedWeight": "0.55",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Celebraciones",
+      "color": "Multicolor",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de kit de cumpleaños de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-05",
+      "name": "Regalo para parejas",
+      "price": 165000,
+      "stock": 8,
+      "weight": "0.22",
+      "packedWeight": "0.38",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Celebraciones",
+      "color": "Rojo y beige",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de regalo para parejas de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-06",
+      "name": "Detalle para novios",
+      "price": 125000,
+      "stock": 9,
+      "weight": "0.15",
+      "packedWeight": "0.27",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Celebraciones",
+      "color": "Rojo",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de detalle para novios de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-07",
+      "name": "Caja de aniversario",
+      "price": 185000,
+      "stock": 3,
+      "weight": "0.45",
+      "packedWeight": "0.70",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Celebraciones",
+      "color": "Rosa y ocre",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de caja de aniversario de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-08",
+      "name": "Adorno navideño",
+      "price": 55000,
+      "stock": 4,
+      "weight": "0.06",
+      "packedWeight": "0.14",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Decoración",
+      "color": "Multicolor",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de adorno navideño de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-09",
+      "name": "Decoración personalizada",
+      "price": 95000,
+      "stock": 5,
+      "weight": "0.28",
+      "packedWeight": "0.45",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Decoración",
+      "color": "Beige",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de decoración personalizada de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-10",
+      "name": "Ramo de flores tejidas",
+      "price": 135000,
+      "stock": 6,
+      "weight": "0.22",
+      "packedWeight": "0.40",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Decoración",
+      "color": "Amarillo y verde",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de ramo de flores tejidas de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-11",
+      "name": "Recuerdo para celebración",
+      "price": 35000,
+      "stock": 7,
+      "weight": "0.05",
+      "packedWeight": "0.13",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Celebraciones",
+      "color": "Crema y lila",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de recuerdo para celebración de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "laura-12",
+      "name": "Accesorio tejido personalizado",
+      "price": 75000,
+      "stock": 8,
+      "weight": "0.12",
+      "packedWeight": "0.23",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Verde y amarillo",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de accesorio tejido personalizado de La Tienda de Laura. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "laura"
+    },
+    {
+      "sku": "dana-01",
+      "name": "Vestido de quince años",
+      "price": 850000,
+      "stock": 4,
+      "weight": "3.00",
+      "packedWeight": "3.60",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Celebraciones",
+      "color": "Rosa",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de quince años de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-02",
+      "name": "Vestido de novia",
+      "price": 1450000,
+      "stock": 5,
+      "weight": "2.70",
+      "packedWeight": "3.30",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Novias",
+      "color": "Marfil",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de novia de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-03",
+      "name": "Vestido para boda",
+      "price": 390000,
+      "stock": 6,
+      "weight": "1.20",
+      "packedWeight": "1.55",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Bodas",
+      "color": "Verde esmeralda",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido para boda de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-04",
+      "name": "Vestido de cumpleaños",
+      "price": 285000,
+      "stock": 7,
+      "weight": "0.85",
+      "packedWeight": "1.15",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Celebraciones",
+      "color": "Lila",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de cumpleaños de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-05",
+      "name": "Vestido de gala",
+      "price": 650000,
+      "stock": 8,
+      "weight": "1.65",
+      "packedWeight": "2.00",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Gala y noche",
+      "color": "Vino",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de gala de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-06",
+      "name": "Vestido de noche",
+      "price": 450000,
+      "stock": 9,
+      "weight": "1.10",
+      "packedWeight": "1.40",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Gala y noche",
+      "color": "Azul noche",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de noche de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-07",
+      "name": "Vestido de graduación",
+      "price": 420000,
+      "stock": 3,
+      "weight": "0.90",
+      "packedWeight": "1.20",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Celebraciones",
+      "color": "Negro y dorado",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de graduación de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-08",
+      "name": "Vestido de cóctel",
+      "price": 320000,
+      "stock": 4,
+      "weight": "0.65",
+      "packedWeight": "0.90",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Cóctel y formal",
+      "color": "Rosa suave",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de cóctel de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-09",
+      "name": "Vestido formal",
+      "price": 360000,
+      "stock": 5,
+      "weight": "0.80",
+      "packedWeight": "1.05",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Cóctel y formal",
+      "color": "Verde oscuro",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido formal de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-10",
+      "name": "Vestido personalizado",
+      "price": 720000,
+      "stock": 6,
+      "weight": "1.20",
+      "packedWeight": "1.55",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "A medida",
+      "color": "Marfil floral",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido personalizado de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana",
+      "imageKey": "imagenes/productos/dana-10.webp"
+    },
+    {
+      "sku": "dana-11",
+      "name": "Vestido de damas",
+      "price": 330000,
+      "stock": 7,
+      "weight": "0.85",
+      "packedWeight": "1.15",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Bodas",
+      "color": "Malva",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de damas de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "dana-12",
+      "name": "Vestido de fiesta largo",
+      "price": 490000,
+      "stock": 8,
+      "weight": "1.35",
+      "packedWeight": "1.70",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Gala y noche",
+      "color": "Rojo",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de vestido de fiesta largo de La Tienda de Dana. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "dana"
+    },
+    {
+      "sku": "rosa-01",
+      "name": "Blusa tejida",
+      "price": 165000,
+      "stock": 4,
+      "weight": "0.30",
+      "packedWeight": "0.45",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Crema",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de blusa tejida de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-02",
+      "name": "Suéter de punto",
+      "price": 210000,
+      "stock": 5,
+      "weight": "0.65",
+      "packedWeight": "0.82",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Beige",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de suéter de punto de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-03",
+      "name": "Bolso tejido",
+      "price": 135000,
+      "stock": 6,
+      "weight": "0.45",
+      "packedWeight": "0.63",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Ocre",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de bolso tejido de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-04",
+      "name": "Bufanda",
+      "price": 75000,
+      "stock": 7,
+      "weight": "0.22",
+      "packedWeight": "0.35",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Verde salvia",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de bufanda de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-05",
+      "name": "Gorro tejido",
+      "price": 59000,
+      "stock": 8,
+      "weight": "0.12",
+      "packedWeight": "0.22",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Terracota",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de gorro tejido de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-06",
+      "name": "Manta de punto",
+      "price": 245000,
+      "stock": 9,
+      "weight": "1.25",
+      "packedWeight": "1.50",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Hogar",
+      "color": "Crema",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de manta de punto de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-07",
+      "name": "Cojín tejido",
+      "price": 95000,
+      "stock": 3,
+      "weight": "0.65",
+      "packedWeight": "0.85",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Hogar",
+      "color": "Beige",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de cojín tejido de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa",
+      "imageKey": "imagenes/productos/rosa-07.webp"
+    },
+    {
+      "sku": "rosa-08",
+      "name": "Decoración de hogar",
+      "price": 110000,
+      "stock": 4,
+      "weight": "0.35",
+      "packedWeight": "0.55",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Hogar",
+      "color": "Miel",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de decoración de hogar de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-09",
+      "name": "Prenda para bebé",
+      "price": 89000,
+      "stock": 5,
+      "weight": "0.18",
+      "packedWeight": "0.30",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Bebés",
+      "color": "Crema",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de prenda para bebé de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-10",
+      "name": "Accesorio de crochet",
+      "price": 48000,
+      "stock": 6,
+      "weight": "0.08",
+      "packedWeight": "0.16",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Multicolor",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de accesorio de crochet de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-11",
+      "name": "Chal tejido",
+      "price": 125000,
+      "stock": 7,
+      "weight": "0.35",
+      "packedWeight": "0.50",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Prendas",
+      "color": "Ocre y azul",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de chal tejido de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "rosa-12",
+      "name": "Prenda tejida personalizada",
+      "price": 195000,
+      "stock": 8,
+      "weight": "0.55",
+      "packedWeight": "0.72",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Crema y rojo",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de prenda tejida personalizada de La Tienda de Rosa. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "rosa"
+    },
+    {
+      "sku": "juan-01",
+      "name": "Camisa bordada floral",
+      "price": 185000,
+      "stock": 4,
+      "weight": "0.30",
+      "packedWeight": "0.43",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Blanco floral",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de camisa bordada floral de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan",
+      "imageKey": "imagenes/productos/juan-01.webp"
+    },
+    {
+      "sku": "juan-02",
+      "name": "Camiseta bordada",
+      "price": 95000,
+      "stock": 5,
+      "weight": "0.22",
+      "packedWeight": "0.34",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Crema multicolor",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de camiseta bordada de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-03",
+      "name": "Buso bordado",
+      "price": 165000,
+      "stock": 6,
+      "weight": "0.60",
+      "packedWeight": "0.78",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Negro multicolor",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de buso bordado de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-04",
+      "name": "Gorra bordada",
+      "price": 65000,
+      "stock": 7,
+      "weight": "0.10",
+      "packedWeight": "0.24",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Negro",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de gorra bordada de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-05",
+      "name": "Chaqueta bordada",
+      "price": 250000,
+      "stock": 8,
+      "weight": "0.85",
+      "packedWeight": "1.05",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Azul denim",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de chaqueta bordada de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-06",
+      "name": "Uniforme empresarial bordado",
+      "price": 145000,
+      "stock": 9,
+      "weight": "0.60",
+      "packedWeight": "0.78",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Empresarial",
+      "color": "Blanco",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de uniforme empresarial bordado de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-07",
+      "name": "Bordado personalizado",
+      "price": 120000,
+      "stock": 3,
+      "weight": "0.15",
+      "packedWeight": "0.25",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Personalizados",
+      "color": "Lila y verde",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de bordado personalizado de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-08",
+      "name": "Prenda con nombre",
+      "price": 110000,
+      "stock": 4,
+      "weight": "0.28",
+      "packedWeight": "0.41",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Personalizados",
+      "color": "Blanco y dorado",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de prenda con nombre de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-09",
+      "name": "Kit corporativo bordado",
+      "price": 285000,
+      "stock": 5,
+      "weight": "0.75",
+      "packedWeight": "1.00",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Empresarial",
+      "color": "Multicolor",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de kit corporativo bordado de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-10",
+      "name": "Diseño tradicional bordado",
+      "price": 180000,
+      "stock": 6,
+      "weight": "0.35",
+      "packedWeight": "0.50",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Tradicional",
+      "color": "Rojo y crema",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de diseño tradicional bordado de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-11",
+      "name": "Bordado decorativo",
+      "price": 125000,
+      "stock": 7,
+      "weight": "0.20",
+      "packedWeight": "0.32",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Decoración",
+      "color": "Multicolor",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de bordado decorativo de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "juan-12",
+      "name": "Mantel bordado",
+      "price": 230000,
+      "stock": 8,
+      "weight": "0.55",
+      "packedWeight": "0.72",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Decoración",
+      "color": "Blanco floral",
+      "leadTime": "5–10 días hábiles",
+      "description": "Referencia demostrativa de mantel bordado de Bordados de Juan. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "juan"
+    },
+    {
+      "sku": "camilo-01",
+      "name": "Camiseta estampada",
+      "price": 89000,
+      "stock": 4,
+      "weight": "0.22",
+      "packedWeight": "0.34",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Negro multicolor",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de camiseta estampada de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo",
+      "imageKey": "imagenes/productos/camilo-01.webp"
+    },
+    {
+      "sku": "camilo-02",
+      "name": "Buso estampado",
+      "price": 155000,
+      "stock": 5,
+      "weight": "0.60",
+      "packedWeight": "0.78",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Crema multicolor",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de buso estampado de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-03",
+      "name": "Gorra personalizada",
+      "price": 65000,
+      "stock": 6,
+      "weight": "0.10",
+      "packedWeight": "0.24",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Negro y naranja",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de gorra personalizada de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-04",
+      "name": "Taza estampada",
+      "price": 39000,
+      "stock": 7,
+      "weight": "0.35",
+      "packedWeight": "0.55",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Tazas y termos",
+      "color": "Blanco multicolor",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de taza estampada de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-05",
+      "name": "Termo personalizado",
+      "price": 79000,
+      "stock": 8,
+      "weight": "0.42",
+      "packedWeight": "0.60",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Tazas y termos",
+      "color": "Negro y naranja",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de termo personalizado de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-06",
+      "name": "Bolsa estampada",
+      "price": 55000,
+      "stock": 9,
+      "weight": "0.15",
+      "packedWeight": "0.25",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Accesorios",
+      "color": "Crema floral",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de bolsa estampada de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-07",
+      "name": "Kit empresarial estampado",
+      "price": 220000,
+      "stock": 3,
+      "weight": "0.90",
+      "packedWeight": "1.20",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Empresarial",
+      "color": "Negro",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de kit empresarial estampado de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-08",
+      "name": "Kit para eventos",
+      "price": 195000,
+      "stock": 4,
+      "weight": "0.65",
+      "packedWeight": "0.90",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Eventos",
+      "color": "Blanco multicolor",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de kit para eventos de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-09",
+      "name": "Kit de cumpleaños",
+      "price": 175000,
+      "stock": 5,
+      "weight": "0.55",
+      "packedWeight": "0.80",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Eventos",
+      "color": "Blanco y rosa",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de kit de cumpleaños de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-10",
+      "name": "Producto publicitario",
+      "price": 95000,
+      "stock": 6,
+      "weight": "0.25",
+      "packedWeight": "0.42",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Empresarial",
+      "color": "Blanco floral",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de producto publicitario de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-11",
+      "name": "Camiseta de diseño personalizado",
+      "price": 105000,
+      "stock": 7,
+      "weight": "0.23",
+      "packedWeight": "0.35",
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "A medida"
+      ],
+      "category": "Prendas",
+      "color": "Negro y azul",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de camiseta de diseño personalizado de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    },
+    {
+      "sku": "camilo-12",
+      "name": "Set de estampados para ocasiones",
+      "price": 245000,
+      "stock": 8,
+      "weight": "0.75",
+      "packedWeight": "1.00",
+      "variants": [
+        "Estándar",
+        "Personalizado"
+      ],
+      "category": "Eventos",
+      "color": "Multicolor",
+      "leadTime": "2–5 días hábiles",
+      "description": "Referencia demostrativa de set de estampados para ocasiones de Estampados de Camilo. Materiales, acabados y condiciones por verificar. Variación y personalización sujetas a confirmación.",
+      "storeSlug": "camilo"
+    }
+  ]
+}

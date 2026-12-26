@@ -12,6 +12,9 @@ model Store {
   category       String       @db.VarChar(100)
   themeColor     String       @map("theme_color") @db.VarChar(7)
   facadeImageKey String?      @map("facade_image_key")
+  description    String?
+  storyTitle     String?      @map("story_title")
+  storyText      String?      @map("story_text")
   isPublished    Boolean      @default(false) @map("is_published")
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -56,6 +59,9 @@ model ProductVersion {
   status           ProductVersionStatus    @default(DRAFT)
   name             String                  @db.VarChar(160)
   description      String?
+  category         String?                 @db.VarChar(100)
+  displayColor     String?                 @map("display_color") @db.VarChar(80)
+  leadTime         String?                 @map("lead_time") @db.VarChar(80)
   imageKey         String?                 @map("image_key")
   priceCop         Decimal                 @map("price_cop") @db.Decimal(14, 2)
   weightKg         Decimal?                @map("weight_kg") @db.Decimal(10, 3)

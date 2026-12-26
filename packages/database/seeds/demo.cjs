@@ -1,12 +1,4 @@
-const stores = [
-  { slug: "ruben", unitNumber: "101", name: "Rubén y Cueros", category: "Marroquinería", themeColor: "#825034" },
-  { slug: "luis", unitNumber: "102", name: "Los Zapatos de Luis", category: "Calzado", themeColor: "#725033" },
-  { slug: "laura", unitNumber: "103", name: "La Tienda de Laura", category: "Regalos tejidos", themeColor: "#934f44" },
-  { slug: "dana", unitNumber: "104", name: "La Tienda de Dana", category: "Vestidos y moda", themeColor: "#743a42" },
-  { slug: "rosa", unitNumber: "105", name: "La Tienda de Rosa", category: "Tejidos y hogar", themeColor: "#48613d" },
-  { slug: "juan", unitNumber: "106", name: "Bordados de Juan", category: "Bordados", themeColor: "#48605b" },
-  { slug: "camilo", unitNumber: "107", name: "Estampados de Camilo", category: "Estampados", themeColor: "#68504a" },
-];
+const { stores, products } = require("./catalogo-demo.json");
 
 async function seedDemo(prisma) {
   if (process.env.APP_MODE !== "demo") {
@@ -26,57 +18,76 @@ async function seedDemo(prisma) {
       const { id: storeId } = await tx.store.upsert({
         where: { slug: store.slug },
         update: {},
-        create: {
-          ...store,
-          facadeImageKey: `imagenes/fachadas/${store.slug}.webp`,
-          isPublished: true,
-        },
+        create: { ...store, isPublished: true },
         select: { id: true },
       });
-
-      await tx.storeMedia.createMany({
-        data: [1, 2, 3].map((position) => ({
-          storeId,
-          position,
-          assetKey: `imagenes/media/${store.slug}-${position}.webp`,
-        })),
-        skipDuplicates: true,
+      await tx.store.updateMany({
+        where: { id: storeId, description: null },
+        data: store,
       });
 
-      for (let position = 1; position <= 12; position++) {
-        const number = String(position).padStart(2, "0");
-        const sku = `${store.slug}-${number}`;
+      for (const item of products.filter(({ storeSlug }) => storeSlug === store.slug)) {
         const product = await tx.product.upsert({
-          where: { sku },
+          where: { sku: item.sku },
           update: {},
-          create: { sku, storeId },
+          create: { sku: item.sku, storeId },
           select: { id: true, storeId: true },
         });
         if (product.storeId !== storeId) {
-          throw new Error(`El SKU demo ${sku} ya pertenece a otra tienda.`);
+          throw new Error(`El SKU demo ${item.sku} ya pertenece a otra tienda.`);
         }
 
         const productId = product.id;
-        await tx.productVersion.upsert({
-          where: { productId_version: { productId, version: 1 } },
-          update: {},
-          create: {
-            productId,
-            version: 1,
-            status: "PUBLISHED",
-            name: `Demo ${store.name} ${number}`,
-            description: "Ficha sintética para evaluar el catálogo.",
-            imageKey: `imagenes/productos/${sku}.webp`,
-            priceCop: `${20_000 + (position * 2_500)}.50`,
-            weightKg: "0.250",
-            packedWeightKg: "0.350",
-            weightSource: "Dato sintético, sin verificación física",
-            publishedAt,
-          },
+        const key = { productId_version: { productId, version: 1 } };
+        const existing = await tx.productVersion.findUnique({
+          where: key,
+          select: { description: true },
         });
+        const legacy = existing?.description === "Ficha sintética para evaluar el catálogo.";
+        const fields = {
+          name: item.name,
+          description: item.description,
+          category: item.category,
+          displayColor: item.color,
+          leadTime: item.leadTime,
+          imageKey: item.imageKey ?? null,
+          priceCop: item.price,
+          weightKg: item.weight,
+          packedWeightKg: item.packedWeight,
+          weightSource: "Datos de evaluación del Anexo A de la Guía Maestra V2.0",
+        };
+        const variants = item.variants.map((label, index) => ({
+          position: index + 1,
+          label,
+          color: item.color,
+        }));
+
+        if (!existing) {
+          await tx.productVersion.create({
+            data: {
+              ...fields,
+              productId,
+              version: 1,
+              status: "PUBLISHED",
+              publishedAt,
+              variants: { create: variants },
+            },
+          });
+        } else if (legacy) {
+          await tx.productVersion.update({
+            where: key,
+            data: { ...fields, variants: { deleteMany: {}, create: variants } },
+          });
+
+          const previousStock = 5 + Number(item.sku.slice(-2));
+          await tx.inventory.updateMany({
+            where: { productId, onHand: previousStock, reserved: 0 },
+            data: { onHand: item.stock },
+          });
+        }
 
         await tx.inventory.createMany({
-          data: [{ productId, onHand: 5 + position }],
+          data: [{ productId, onHand: item.stock }],
           skipDuplicates: true,
         });
       }
