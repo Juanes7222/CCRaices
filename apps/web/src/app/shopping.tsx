@@ -6,11 +6,11 @@ import { money, stockLeft, type CartLine, type Product, type Shop } from "../dat
 type OpenProduct = { onProduct: (product: Product) => void };
 type CatalogData = { stores: Shop[]; products: Product[] };
 
-function ProductRows({ items, onProduct }: { items: Product[] } & OpenProduct) {
+function ProductRows({ items, onProduct, inShop = false }: { items: Product[]; inShop?: boolean } & OpenProduct) {
   return <div className="rows">
     {items.map((item) => <button className="row" key={item.sku} onClick={() => onProduct(item)}>
-      <span>{item.name}<small>{item.shop.name} · {item.sku}</small></span>
-      <span>{money(item.price)}</span><ChevronRight />
+      <span>{item.name}<small>{inShop ? item.category : item.shop.name}{item.stock === 0 && " · Agotado"}</small></span>
+      <span className="row-price">{money(item.price)}</span><ChevronRight />
     </button>)}
   </div>;
 }
@@ -53,22 +53,27 @@ export function Catalog({ stores, products, available, onProduct, active }: Open
       </select>
     </div>
     <small role="status">{selected.length === 1 ? "1 producto" : selected.length + " productos"} · Precios de demostración</small>
-    {selected.length === 0 && <p>Prueba otra palabra o cambia los filtros.</p>}
+    {selected.length === 0 && <p>{products.length ? "Prueba otra palabra o cambia los filtros." : "Aún no hay productos publicados."}</p>}
     <ProductRows items={selected} onProduct={onProduct} />
   </>;
 }
 
-export function ShopDetail({ shop, stores, products, onProduct, onChange }: { shop: Shop; onChange: (shop: Shop) => void } & OpenProduct & CatalogData) {
+export function ShopDetail({ shop, stores, products, onProduct, onChange }: {
+  shop: Shop;
+  onChange: (shop: Shop, step: 1 | -1) => void;
+} & OpenProduct & CatalogData) {
   const index = stores.findIndex((item) => item.id === shop.id);
   const items = products.filter((item) => item.storeId === shop.id);
   const featured = items.find((item) => item.image);
   return <>
     <div className="tour-controls">
-      <button className="circle" disabled={stores.length <= 1} onClick={() => onChange(stores[(index + stores.length - 1) % stores.length])} aria-label="Tienda anterior"><ChevronLeft /></button>
-      Local {shop.unit} · {shop.category}
-      <button className="circle" disabled={stores.length <= 1} onClick={() => onChange(stores[(index + 1) % stores.length])} aria-label="Tienda siguiente"><ChevronRight /></button>
+      <button className="circle" disabled={stores.length <= 1} onClick={() => onChange(stores[(index + stores.length - 1) % stores.length], -1)} aria-label="Tienda anterior"><ChevronLeft /></button>
+      <div>
+        <h2 tabIndex={-1} id="panel-title">{shop.name}</h2>
+        <small>Local {shop.unit} · {shop.category}</small>
+      </div>
+      <button className="circle" disabled={stores.length <= 1} onClick={() => onChange(stores[(index + 1) % stores.length], 1)} aria-label="Tienda siguiente"><ChevronRight /></button>
     </div>
-    <h2 tabIndex={-1} id="panel-title">{shop.name}</h2>
     <div className="shop-feature">
       {shop.image && <Image width={340} height={340} alt="" src={shop.image} unoptimized />}
       <div>{shop.story && <h3>{shop.story}</h3>}{(shop.text || shop.description) && <p>{shop.text || shop.description}</p>}
@@ -77,7 +82,7 @@ export function ShopDetail({ shop, stores, products, onProduct, onChange }: { sh
     </div>
     <h3>Catálogo de la tienda</h3>
     {!items.length && <p>Aún no hay productos publicados.</p>}
-    <ProductRows items={items} onProduct={onProduct} />
+    <ProductRows items={items} onProduct={onProduct} inShop />
   </>;
 }
 
@@ -93,26 +98,35 @@ export function ProductDetail({ item, saved, onSave, lines, onAdd }: {
       : [...lines, { sku: item.sku, count: 1, variant }]);
   }
   return <>
-    <h2 id="panel-title" tabIndex={-1}>{item.name}</h2>
-    <p>{item.shop.name} · {item.sku}</p>
     <div className="shop-feature product-detail">
       {item.image && <Image width={420} height={420} alt={item.name} src={item.image} unoptimized />}
       <div>
-        <h3>{money(item.price)} COP</h3>
-        {item.description && <p>{item.description}</p>}
-        <p>{[item.category, item.color].filter(Boolean).join(" · ")}<br />
-          {[item.weight && `${item.weight} kg`, item.packedWeight && `${item.packedWeight} kg con empaque`].filter(Boolean).join(" · ")}</p>
-        <p>{item.stock ? `${item.stock} unidades disponibles` : "Agotado"}{item.leadTime && ` · ${item.leadTime}`}<br />Envío por cotizar</p>
+        <small>{item.shop.name}</small>
+        <h2 id="panel-title" tabIndex={-1}>{item.name}</h2>
+        <p className="price">{money(item.price)} COP</p>
+        {item.color && <p>Color · {item.color}</p>}
         <label>Variante<select value={variant} onChange={(event) => setVariant(event.target.value)}>
           {item.variants.map((choice) => <option key={choice}>{choice}</option>)}
         </select></label>
+        <small className="stock">{item.stock === 0 ? "Agotado" : item.stock === 1 ? "1 unidad disponible" : `${item.stock} unidades disponibles`}</small>
         <div className="buy">
-          <button className="btn primary" disabled={remaining <= 0} onClick={add}>{remaining > 0 ? "Agregar al carrito" : item.stock ? "Stock en carrito" : "Agotado"}</button>
+          <button className="btn primary" disabled={remaining <= 0} onClick={add}>{remaining > 0 ? "Agregar al carrito" : item.stock ? "Todo en el carrito" : "Agotado"}</button>
           <button className="circle" aria-label="Favorito" aria-pressed={saved} onClick={onSave}><Heart /></button>
         </div>
+        <small>{item.leadTime && `Preparación en ${item.leadTime}. `}Envío por cotizar.</small>
       </div>
     </div>
-    <small>Precio, disponibilidad y plazo de demostración. La personalización requiere confirmación de la tienda.</small>
+    <details className="specifications">
+      <summary>Detalles del producto</summary>
+      {item.description && <p>{item.description}</p>}
+      <dl>
+        {item.category && <><dt>Categoría</dt><dd>{item.category}</dd></>}
+        <dt>SKU</dt><dd>{item.sku}</dd>
+        {item.weight && <><dt>Peso</dt><dd>{item.weight} kg</dd></>}
+        {item.packedWeight && <><dt>Con empaque</dt><dd>{item.packedWeight} kg</dd></>}
+      </dl>
+    </details>
+    <small>Precio, disponibilidad y plazo de demostración.</small>
   </>;
 }
 
