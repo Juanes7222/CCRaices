@@ -20,7 +20,60 @@
   45% { opacity: 1; transform: scale(1.16); }
 }
 
+/* Keep the current page visible while Next.js prepares the next one. */
+.topbar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--olive);
+  pointer-events: none;
+  opacity: 0;
+}
+html:has([data-navigation-pending]) .topbar::after {
+  opacity: 1;
+  transition: opacity 110ms linear 130ms;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Keep the navigation bars fixed while the content and product image change. */
+  .topbar { view-transition-name: storefront-header; }
+  .mobile-nav { view-transition-name: storefront-mobile-nav; }
+
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(root),
+  ::view-transition-group(storefront-header),
+  ::view-transition-group(storefront-mobile-nav),
+  ::view-transition-new(root),
+  ::view-transition-new(storefront-header),
+  ::view-transition-new(storefront-mobile-nav) { animation: none; }
+  ::view-transition-old(root),
+  ::view-transition-old(storefront-header),
+  ::view-transition-old(storefront-mobile-nav) { display: none; }
+  ::view-transition-group(storefront-header) { z-index: 3; }
+  ::view-transition-group(storefront-mobile-nav) { z-index: 2; }
+
+  ::view-transition-group(.page-forward),
+  ::view-transition-group(.page-back) { animation: none; }
+  ::view-transition-old(.page-forward),
+  ::view-transition-old(.page-back) { animation: page-out 85ms ease-out both; }
+  ::view-transition-new(.page-forward) { --page-offset: 9px; animation: page-in 210ms var(--ease) both; }
+  ::view-transition-new(.page-back) { --page-offset: -9px; animation: page-in 210ms var(--ease) both; }
+  ::view-transition-group(.product-photo) {
+    animation-duration: 245ms;
+    animation-timing-function: var(--ease);
+    z-index: 1;
+  }
+  ::view-transition-old(.product-photo),
+  ::view-transition-new(.product-photo) { animation-duration: 190ms; }
+
+  html:active-view-transition :is(.hero-img, .hero h1 > *, .hero-copy p, .hero-actions) {
+    animation: none;
+  }
+  .piece > a:active .piece-image,
+  .store-list > a:active img { transform: scale(.985); }
+  .piece-image, .store-list img { transition: transform 145ms var(--ease); }
+
   .hero-img {
     animation: settle 1.35s var(--ease) backwards;
     transform-origin: 70% 53%;
@@ -41,7 +94,7 @@
   }
 
   /* Stagger the cards without moving the scroll targets. */
-  .section-heading, .track > *, .stories button {
+  .section-heading, .track > *, .stories > a {
     transition: opacity .42s ease var(--arrival, 0ms), translate .56s var(--ease) var(--arrival, 0ms),
                 transform .15s var(--ease), color .18s;
   }
@@ -55,16 +108,16 @@
     }
   }
   @media (min-width: 781px) {
-    .stories button:nth-child(2) { --arrival: 65ms; }
-    .stories button:nth-child(3) { --arrival: 110ms; }
+    .stories > a:nth-child(2) { --arrival: 65ms; }
+    .stories > a:nth-child(3) { --arrival: 110ms; }
   }
-  .section-heading[data-waiting], .track[data-waiting] > *, .stories button[data-waiting] {
+  .section-heading[data-waiting], .track[data-waiting] > *, .stories > a[data-waiting] {
     opacity: 0;
     translate: 0 22px;
     transition: none;
   }
   .section-heading[data-waiting] { translate: 0 12px; }
-  .section-heading:focus-within, .track:focus-within > *, .stories button:focus-visible {
+  .section-heading:focus-within, .track:focus-within > *, .stories > a:focus-visible {
     opacity: 1;
     translate: none;
     transition-delay: 0s;
@@ -98,7 +151,7 @@
   button[aria-pressed="true"] svg { fill: var(--rust); transform: scale(1.09); }
   button:enabled:active, .btn:active { transform: scale(.97); }
   .facade:active, .highlight > a:active,
-  .stories button:enabled:active, .row:enabled:active { transform: scale(.985); }
+  .stories > a:active, .row:enabled:active { transform: scale(.985); }
   button[aria-pressed]:active svg { transform: scale(.9); }
 
   @media (hover: hover) and (pointer: fine) {
@@ -114,6 +167,14 @@
   }
 }
 
+@keyframes page-in {
+  from { opacity: .55; transform: translateX(var(--page-offset)); }
+}
+
+@keyframes page-out {
+  to { opacity: 0; }
+}
+
 /* Keyboard navigation and reduced motion keep the final layout immediately. */
 html[data-keyboard], html[data-keyboard] .track { scroll-behavior: auto; }
 html[data-keyboard] :is(button, a, .track > *, .section-heading, dialog),
@@ -122,6 +183,14 @@ html[data-keyboard] :is(.bag span, button[aria-pressed] svg) {
   animation-duration: 0s;
   transition: none;
 }
+html[data-keyboard]::view-transition-group(*),
+html[data-keyboard]::view-transition-old(*),
+html[data-keyboard]::view-transition-new(*) {
+  animation: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   html, .track { scroll-behavior: auto; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }

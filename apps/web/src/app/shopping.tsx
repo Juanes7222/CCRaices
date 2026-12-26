@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { ProductPhotoTransition, StoreLink as Link } from "./store-link";
 import { useState } from "react";
 import { ArrowRight, Heart, Minus, Plus, Trash2 } from "lucide-react";
 import { money, needsProposal, stockLeft, storeGroup, type CartLine, type Product, type Shop } from "../data/market";
@@ -23,10 +23,11 @@ export function ProductDetail({ item, saved, onSave, lines, onAdd, full = false,
     setQuantity(1);
   }
 
+  const photo = item.image && <Image className="purchase-photo" width={620} height={620} alt={item.name} src={item.image} loading="eager" unoptimized />;
   return <div className={full ? "purchase" : "purchase preview"}>
-    {item.image && <Image className="purchase-photo" width={620} height={620} alt={item.name} src={item.image} loading="eager" unoptimized />}
+    {full && photo ? <ProductPhotoTransition sku={item.sku}>{photo}</ProductPhotoTransition> : photo}
     <div className="purchase-info">
-      <Link href={"/tiendas/" + item.storeId} onClick={onNavigate} className="seller">{item.shop.name}</Link>
+      <Link href={"/tiendas/" + item.storeId} onNavigate={onNavigate} className="seller" back photoSku={full ? item.sku : undefined}>{item.shop.name}</Link>
       {full ? <h1>{item.name}</h1> : <h2 id="panel-title" tabIndex={-1}>{item.name}</h2>}
       <p className="price">{money(item.price)} COP</p>
       {item.color && <dl className="product-color"><dt>Color</dt><dd>{item.color}</dd></dl>}
@@ -61,13 +62,13 @@ export function ProductDetail({ item, saved, onSave, lines, onAdd, full = false,
           {item.packedWeight && <><dt>Con empaque</dt><dd>{item.packedWeight} kg</dd></>}
         </dl>
         <small>El precio, la disponibilidad y el plazo son de prueba.</small>
-      </details> : <Link href={"/productos/" + item.sku} onClick={onNavigate} className="text-link">Ver producto <ArrowRight /></Link>}
+      </details> : <Link href={"/productos/" + item.sku} onNavigate={onNavigate} className="text-link">Ver producto <ArrowRight /></Link>}
     </div>
   </div>;
 }
 
-export function Basket({ lines, stores, products, available, setLines, browse, checkout }: CatalogData & {
-  lines: CartLine[]; available: boolean; setLines: (lines: CartLine[]) => void; browse: () => void;
+export function Basket({ lines, stores, products, available, setLines, onNavigate, checkout }: CatalogData & {
+  lines: CartLine[]; available: boolean; setLines: (lines: CartLine[]) => void; onNavigate: () => void;
   checkout: (shop: Shop) => void;
 }) {
   function change(target: CartLine, amount: number) {
@@ -104,6 +105,6 @@ export function Basket({ lines, stores, products, available, setLines, browse, c
       </section>;
     })}
     {lines.length > 0 && <small>Demostración sin pagos reales</small>}
-    <button className={lines.length ? "btn text-link" : "btn primary"} onClick={browse}>Explorar catálogo <ArrowRight /></button>
+    <Link className={lines.length ? "btn text-link" : "btn primary"} href="/catalogo" onNavigate={onNavigate}>Explorar catálogo <ArrowRight /></Link>
   </>;
 }

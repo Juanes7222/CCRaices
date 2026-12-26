@@ -2,21 +2,15 @@ import { useEffect, useRef } from "react";
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
-export function useStorefrontMotion() {
+export function useStorefrontMotion(route: string) {
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const root = document.documentElement;
     const motion = window.matchMedia(reducedMotion);
-    const keyboard = () => root.dataset.keyboard = "";
-    const pointer = () => delete root.dataset.keyboard;
-    window.addEventListener("keydown", keyboard, true);
-    window.addEventListener("pointerdown", pointer, true);
-    window.addEventListener("wheel", pointer, { passive: true });
 
     // Only stage content below the fold. Deep links and restored scroll positions
     // should never briefly hide content that the server has already painted.
-    const candidates = main.current!.querySelectorAll<HTMLElement>(".section-heading, .track, .stories button");
+    const candidates = main.current!.querySelectorAll<HTMLElement>(".section-heading, .track, .stories > a");
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
@@ -43,12 +37,8 @@ export function useStorefrontMotion() {
     return () => {
       finishReveals();
       motion.removeEventListener("change", finishReveals);
-      window.removeEventListener("keydown", keyboard, true);
-      window.removeEventListener("pointerdown", pointer, true);
-      window.removeEventListener("wheel", pointer);
-      pointer();
     };
-  }, []);
+  }, [route]);
 
   return main;
 }

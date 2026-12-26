@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { ProductPhotoTransition, StoreLink as Link } from "./store-link";
 import { useRouter } from "next/navigation";
 import type { Destination } from "./storefront";
 import { Collection, StoreDirectory, ProductPage } from "./collection";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, ViewTransition } from "react";
 import {
   ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Heart,
   Menu, Search, ShoppingBag, Store, X, House,
@@ -22,20 +22,20 @@ type Panel = { kind: "product"; product: Product }
 const sections = [["inicio", "Inicio"], ["tiendas", "Nuestras tiendas"], ["catalogo", "Catálogo"], ["historias", "Historias"]];
 
 function Brand() {
-  return <a className="brand" href="/#inicio" aria-label="Centro Comercial Raíces, inicio">
+  return <Link className="brand" href="/#inicio" aria-label="Centro Comercial Raíces, inicio" back>
     <span className="seal" aria-hidden="true">R</span>
     <span>raíces.<small>Centro comercial digital</small></span>
-  </a>;
+  </Link>;
 }
 
 type RailProps = {
   children: React.ReactNode;
   label: string;
   action: string;
-  onOpen: () => void;
+  href: string;
 };
 
-function Rail({ children, label, action, onOpen }: RailProps) {
+function Rail({ children, label, action, href }: RailProps) {
   const track = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState("both");
   useEffect(() => {
@@ -62,7 +62,7 @@ function Rail({ children, label, action, onOpen }: RailProps) {
   return <>
     <div className="section-heading">
       <h2>{label}</h2>
-      <button className="text-link" onClick={onOpen}>{action}</button>
+      <Link className="text-link" href={href}>{action}</Link>
       {edge !== "both" && <div className="rail-controls">
         <button className="circle" disabled={edge === "start"} onClick={() => advance(-1)} aria-label={"Ver anteriores en " + label}><ChevronLeft /></button>
         <button className="circle" disabled={edge === "end"} onClick={() => advance(1)} aria-label={"Ver siguientes en " + label}><ChevronRight /></button>
@@ -79,7 +79,8 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
 }) {
   const router = useRouter();
   const home = page === "home";
-  const main = useStorefrontMotion();
+  const route = [page, shop?.id ?? item?.sku].join("/");
+  const main = useStorefrontMotion(route);
   const direction = useRef<1 | -1>(1);
   const [stack, setStack] = useState<(Panel & { scrollTop?: number; trigger?: number })[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -96,8 +97,6 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
     setStack([...stack.slice(0, -1), previous, next]);
   };
   const showProduct = (product: Product) => open({ kind: "product", product });
-  const navigate = (path: string) => { modal.current?.close(); router.push(path); };
-  const goCatalog = () => navigate("/catalogo");
   const close = () => modal.current?.close();
   const clearClosedPanel = async () => {
     const dialog = modal.current;
@@ -171,7 +170,7 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
   const current = home ? active : page === "catalog" ? "catalogo" : "tiendas";
   const routes: Record<string, string> = { inicio: "/#inicio", tiendas: "/tiendas", catalogo: "/catalogo", historias: "/#historias" };
   const navLinks = <>
-    {sections.map(([id, label]) => <Link key={id} href={routes[id]} onClick={close}
+    {sections.map(([id, label]) => <Link key={id} href={routes[id]} onNavigate={close}
       aria-current={current === id ? "location" : undefined}>{label}</Link>)}
     <button onClick={() => open({ kind: "about" })}>Conoce Raíces</button>
   </>;
@@ -196,7 +195,7 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
         <Brand />
         <nav className="desktop-nav" aria-label="Principal">{navLinks}</nav>
         <div className="utilities">
-          <button onClick={() => navigate("/catalogo?buscar=1")} aria-label="Buscar productos"><Search /></button>
+          <Link href="/catalogo?buscar=1" aria-label="Buscar productos"><Search /></Link>
           <button className="desktop-action" onClick={() => open({ kind: "favorites" })} aria-label="Favoritos">
             <Heart fill={favorites.length ? "currentColor" : "none"} />
           </button>
@@ -205,6 +204,9 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
         </div>
       </div>
     </header>
+    <ViewTransition key={route} default="none"
+      enter={{ "store-forward": "page-forward", "store-back": "page-back", default: "none" }}
+      exit={{ "store-forward": "page-forward", "store-back": "page-back", default: "none" }}>
     <main ref={main}>
       {home && <>
       <section className="hero" id="inicio">
@@ -216,16 +218,16 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
           <p>Bordados, tejidos y cuero de los talleres del Valle del Cauca.</p>
           <div className="hero-actions">
             <a className="btn" href="#tiendas">Explorar tiendas <ArrowRight /></a>
-            <button className="text-link" onClick={goCatalog}>Ver catálogo</button>
+            <Link className="text-link" href="/catalogo">Ver catálogo</Link>
           </div>
         </div>
-        {embroiderer && <button className="hero-credit" onClick={() => navigate("/tiendas/" + embroiderer.id)}>
+        {embroiderer && <Link className="hero-credit" href={"/tiendas/" + embroiderer.id}>
           {embroiderer.name} <ArrowUpRight />
-        </button>}
+        </Link>}
       </section>
 
       <section id="tiendas" className="showcase">
-        <Rail label="Nuestras tiendas" action="Ver directorio" onOpen={() => navigate("/tiendas")}>
+        <Rail label="Nuestras tiendas" action="Ver directorio" href="/tiendas">
           {!stores.length && <p className="catalog-status">{status} {!available && <a href="/">Volver a intentar</a>}</p>}
           {stores.map((shop) => <Link key={shop.id} className="facade" href={"/tiendas/" + shop.id}>
             <span className="shop-photo" style={{ backgroundColor: shop.themeColor }}>
@@ -238,11 +240,13 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
       </section>
 
       <section id="catalogo" className="showcase">
-        <Rail label="Productos destacados" action="Ver catálogo" onOpen={goCatalog}>
+        <Rail label="Productos destacados" action="Ver catálogo" href="/catalogo">
           {!featured.length && <p className="catalog-status">{available ? "Aún no hay productos destacados." : status}</p>}
           {featured.map((item) => <article className="highlight" key={item.sku}>
-            <Link href={"/productos/" + item.sku}>
-              <span className="product-photo"><Image src={item.image!} width={440} height={440} alt="" unoptimized /></span>
+            <Link href={"/productos/" + item.sku} photoSku={item.sku}>
+              <ProductPhotoTransition sku={item.sku}>
+                <span className="product-photo"><Image src={item.image!} width={440} height={440} alt="" unoptimized /></span>
+              </ProductPhotoTransition>
               <small>{item.shop.name}</small><h3>{item.name}</h3><p>{money(item.price)}</p>
             </Link>
             <button className="circle save" onClick={() => toggleFavorite(item.sku)} aria-label={"Favorito, " + item.name}
@@ -253,13 +257,13 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
       <section className="showcase" id="historias">
         <div className="section-heading">
           <h2>Historias de oficio</h2>
-          {stores.length > 0 && <button className="text-link" onClick={() => navigate("/tiendas/" + stores[0].id)}>Vivamos la experiencia <ArrowRight /></button>}
+          {stores.length > 0 && <Link className="text-link" href={"/tiendas/" + stores[0].id}>Vivamos la experiencia <ArrowRight /></Link>}
         </div>
         {!stories.length && <p className="catalog-status">{available ? "Aún no hay historias publicadas." : status}</p>}
-        <div className="stories">{stories.map(({ photo, shop }) => <button key={photo} onClick={() => navigate("/tiendas/" + shop.id + "#historia")}>
+        <div className="stories">{stories.map(({ photo, shop }) => <Link key={photo} href={"/tiendas/" + shop.id + "#historia"}>
           <span className="story-photo"><Image src={"/imagenes/" + photo + ".webp"} alt="" width={440} height={360} unoptimized /></span>
           <small>{shop.name}</small><h3>{shop.story}</h3>
-        </button>)}</div>
+        </Link>)}</div>
       </section>
       </>}
       {!home && !available && <section className="showcase"><h1>Catálogo temporalmente no disponible</h1>
@@ -269,11 +273,12 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
         stores={stores} products={products} {...actions} />}
       {item && <ProductPage key={item.sku} item={item} products={products} lines={lines} onAdd={onAdd} {...actions} />}
     </main>
+    </ViewTransition>
     <footer>
       <Brand />
       <nav aria-label="Pie de página">
         <button onClick={() => open({ kind: "about" })}>Conoce Raíces</button>
-        <button onClick={() => navigate("/tiendas")}>Directorio</button>
+        <Link href="/tiendas">Directorio</Link>
         <button onClick={() => open({ kind: "help" })}>Atención al cliente</button>
       </nav>
       <div className="footer-info">
@@ -282,8 +287,8 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
       </div>
     </footer>
     <nav className="mobile-nav" aria-label="Secciones">
-      <a href="/#inicio" aria-current={current === "inicio" ? "location" : undefined}><House />Inicio</a>
-      <a href="/tiendas" aria-current={current === "tiendas" ? "location" : undefined}><Store />Tiendas</a>
+      <Link href="/#inicio" aria-current={current === "inicio" ? "location" : undefined}><House />Inicio</Link>
+      <Link href="/tiendas" aria-current={current === "tiendas" ? "location" : undefined}><Store />Tiendas</Link>
       <Link href="/catalogo" aria-current={current === "catalogo" ? "page" : undefined}><Search />Explorar</Link>
       <button onClick={() => open({kind: "favorites"})}><Heart />Favoritos</button>
       <button onClick={() => open({kind: "basket"})}>{bag}Carrito</button>
@@ -304,26 +309,26 @@ export function Marketplace({ stores, products, available, page, shop, item }: {
         saved={favorites.includes(panel.product.sku)} onSave={() => toggleFavorite(panel.product.sku)} lines={lines}
         onAdd={onAdd} onNavigate={close} />}
       {panel?.kind === "basket" && <Basket lines={lines} stores={stores} products={products} available={available} setLines={setLines}
-        browse={goCatalog} checkout={(shop) => open({ kind: "shipping", shop })} />}
+        onNavigate={close} checkout={(shop) => open({ kind: "shipping", shop })} />}
       {panel?.kind === "shipping" && <Shipping shop={panel.shop} lines={lines} products={products} />}
       {panel?.kind === "favorites" && <><h2 id="panel-title" tabIndex={-1}>Favoritos</h2>
         {favorites.length ? <div className="rows">{products.filter((item) => favorites.includes(item.sku)).map((item) =>
-          <div className="row" key={item.sku}><Link href={"/productos/" + item.sku} onClick={close}>{item.name}<small>{item.shop.name}</small></Link>
+          <div className="row" key={item.sku}><Link href={"/productos/" + item.sku} onNavigate={close}>{item.name}<small>{item.shop.name}</small></Link>
             <button className="circle" aria-label={"Quitar " + item.name} onClick={() => toggleFavorite(item.sku)}><X /></button>
           </div>)}</div> : <p>{available ? "Guarda con el corazón las piezas que te gustaría volver a ver." : status}</p>}
-          <button className="btn primary" onClick={goCatalog}>Explorar catálogo <ArrowRight /></button></>}
+          <Link className="btn primary" href="/catalogo" onNavigate={close}>Explorar catálogo <ArrowRight /></Link></>}
       {panel?.kind === "about" && <><h2 id="panel-title" tabIndex={-1}>Conoce Raíces</h2>
         <p>Raíces reúne a fabricantes de Cartago. Cada tienda prepara y despacha sus propios pedidos.</p>
         <p>Esta demostración usa imágenes creadas con IA y relatos ilustrativos. Los precios, los plazos y las existencias son de prueba. Los pagos están deshabilitados.</p>
-        <button className="btn primary" onClick={() => navigate("/tiendas")}>Ver directorio <ArrowRight /></button></>}
+        <Link className="btn primary" href="/tiendas" onNavigate={close}>Ver directorio <ArrowRight /></Link></>}
       {panel?.kind === "help" && <><h2 id="panel-title" tabIndex={-1}>Atención al cliente</h2>
         <details className="explanation"><summary>¿Por qué hay un envío por tienda?</summary>
           <p>Cada tienda prepara y despacha sus productos por separado. Puedes cotizar un grupo y conservar el resto en el carrito.</p></details>
-        <details className="explanation"><summary>¿Cómo cotizo el envío?</summary>
-          <p>Elige una tienda en el carrito y abre el cotizador de la transportadora. Consulta la tarifa con el peso empacado y tu destino. Vuelve aquí para ingresar el valor en pesos.</p></details>
+        <details className="explanation"><summary>¿Cómo consulto el costo del envío?</summary>
+          <p>Elige una tienda en el carrito y selecciona el destino. En el resumen verás la tarifa de Raíces junto al subtotal de los productos.</p></details>
         <details className="explanation"><summary>¿Qué puedo hacer en la demostración?</summary>
           <p>Puedes guardar productos en este navegador y revisar el total con envío. Los pedidos y los pagos están deshabilitados.</p></details>
-        <button className="btn primary" onClick={goCatalog}>Explorar catálogo</button></>}
+        <Link className="btn primary" href="/catalogo" onNavigate={close}>Explorar catálogo</Link></>}
       </div>
     </dialog>
   </>;

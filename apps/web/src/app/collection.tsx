@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { ProductPhotoTransition, StoreLink as Link } from "./store-link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Heart, Search, ShoppingBag } from "lucide-react";
@@ -14,7 +14,7 @@ type Actions = {
 
 function Trail({ children }: { children: ReactNode }) {
   return <nav className="trail" aria-label="Ruta de navegación">
-    <Link href="/">Inicio</Link><ChevronRight />{children}
+    <Link href="/" back>Inicio</Link><ChevronRight />{children}
   </nav>;
 }
 
@@ -37,7 +37,7 @@ function StoreCover({ shop, stores }: { shop: Shop; stores: Shop[] }) {
   const index = stores.findIndex(s => s.id === shop.id);
   const neighbor = (step: number) => stores[(index + step + stores.length) % stores.length];
   return <>
-    <Trail><Link href="/tiendas">Tiendas</Link><ChevronRight />{shop.name}</Trail>
+    <Trail><Link href="/tiendas" back>Tiendas</Link><ChevronRight />{shop.name}</Trail>
     <section className="store-cover" style={{ backgroundColor: shop.themeColor }}>
       {shop.image && <Image src={shop.image} alt="" fill unoptimized preload />}
       <div>
@@ -48,7 +48,7 @@ function StoreCover({ shop, stores }: { shop: Shop; stores: Shop[] }) {
         </div>
       </div>
       {stores.length > 1 && <nav aria-label="Recorrer tiendas">
-        <Link className="circle" aria-label="Tienda anterior" title={neighbor(-1).name} href={"/tiendas/" + neighbor(-1).id}><ChevronLeft /></Link>
+        <Link className="circle" aria-label="Tienda anterior" title={neighbor(-1).name} href={"/tiendas/" + neighbor(-1).id} back><ChevronLeft /></Link>
         <Link className="circle" aria-label="Tienda siguiente" title={neighbor(1).name} href={"/tiendas/" + neighbor(1).id}><ChevronRight /></Link>
       </nav>}
     </section>
@@ -58,11 +58,13 @@ function StoreCover({ shop, stores }: { shop: Shop; stores: Shop[] }) {
 function ProductGrid({ items, inStore, favorites, toggleFavorite, preview }: Actions & { items: Product[]; inStore: boolean }) {
   return <div className="collection-grid">
     {items.map((item, index) => <article key={item.sku} className="piece">
-      <Link href={"/productos/" + item.sku} prefetch={false}>
-        <div className="piece-image">
-          {item.image ? <Image src={item.image} alt="" width={440} height={440} loading={index < 4 ? "eager" : "lazy"} unoptimized /> : "Imagen pendiente"}
-          {!item.stock && <span>Agotado</span>}
-        </div>
+      <Link href={"/productos/" + item.sku} photoSku={item.sku} prefetch={false}>
+        <ProductPhotoTransition sku={item.sku}>
+          <div className="piece-image">
+            {item.image ? <Image src={item.image} alt="" width={440} height={440} loading={index < 4 ? "eager" : "lazy"} unoptimized /> : "Imagen pendiente"}
+            {!item.stock && <span>Agotado</span>}
+          </div>
+        </ProductPhotoTransition>
         {!inStore && <small>{item.shop.name}</small>}
         <h3>{item.name}</h3>
         <p>{money(item.price)}</p>
@@ -168,7 +170,7 @@ export function ProductPage({ item, products, lines, onAdd, ...actions }: Action
   const related = products.filter(p => p.storeId === item.storeId && p.sku !== item.sku)
     .sort((a,b) => Number(b.category === item.category) - Number(a.category === item.category)).slice(0,4);
   return <div className="commerce">
-    <Trail><Link href="/tiendas">Tiendas</Link><ChevronRight /><Link href={"/tiendas/" + item.storeId}>{item.shop.name}</Link>
+    <Trail><Link href="/tiendas" back>Tiendas</Link><ChevronRight /><Link href={"/tiendas/" + item.storeId} back photoSku={item.sku}>{item.shop.name}</Link>
       <ChevronRight /><span>{item.name}</span></Trail>
     <ProductDetail full item={item} lines={lines} onAdd={onAdd} saved={actions.favorites.includes(item.sku)}
       onSave={() => actions.toggleFavorite(item.sku)} />

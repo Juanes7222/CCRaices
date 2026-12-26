@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { NavigationInput } from "./store-link";
 import "./globals.css";
 import "./shipping.css";
 import "./commerce.css";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es-CO" data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body><NavigationInput />{children}</body>
     </html>
   );
 }
