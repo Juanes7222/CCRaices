@@ -1,5 +1,6 @@
 import { Controller, Get, Module } from "@nestjs/common";
 import { ReadinessService } from "./readiness.service";
+import { CatalogModule } from "./catalog/catalog.module";
 
 @Controller("health")
 class HealthController {
@@ -16,5 +17,5 @@ class HealthController {
   }
 }
 
-@Module({ controllers: [HealthController], providers: [ReadinessService] })
+@Module({ imports: [CatalogModule], controllers: [HealthController], providers: [ReadinessService] })
 export class AppModule {}
