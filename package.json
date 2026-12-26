@@ -16,7 +16,8 @@
     "db:migrate": "pnpm --filter @ccraices/database migrate:local",
     "db:seed:reference": "pnpm --filter @ccraices/database seed:reference",
     "db:demo": "pnpm --filter @ccraices/database demo",
-    "playwright:install": "cross-env PLAYWRIGHT_SKIP_BROWSER_GC=1 playwright install chromium"
+    "playwright:install": "cross-env PLAYWRIGHT_SKIP_BROWSER_GC=1 playwright install chromium",
+    "test:shipping": "playwright test tests/shipping.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

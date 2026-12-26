@@ -2,6 +2,9 @@
   "name": "@ccraices/shared",
   "private": true,
   "exports": {
+    "./shipping": {
+      "types": "./shipping.d.ts"
+    },
     "./catalog": {
       "types": "./catalog.d.ts"
     }

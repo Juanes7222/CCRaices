@@ -1,22 +1,28 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { Destination } from "./storefront";
+import { Collection, StoreDirectory, ProductPage } from "./collection";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Heart,
   Menu, Search, ShoppingBag, Store, X, House,
 } from "lucide-react";
 import { money, stockLeft, type CartLine, type Product, type Shop } from "../data/market";
-import { Catalog, ProductDetail, Basket, ShopDetail } from "./shopping";
+import { ProductDetail, Basket } from "./shopping";
+import { Shipping } from "./shipping";
 import { useStorefrontMotion, animatePanelChange } from "./storefront-motion";
 
-type Panel = { kind: "shop"; shop: Shop } | { kind: "product"; product: Product }
-  | { kind: "catalog" | "favorites" | "basket" | "directory" | "about" | "menu" | "help" };
+type Panel = { kind: "product"; product: Product }
+  | { kind: "shipping"; shop: Shop }
+  | { kind: "favorites" | "basket" | "about" | "menu" | "help" };
 
 const sections = [["inicio", "Inicio"], ["tiendas", "Nuestras tiendas"], ["catalogo", "Catálogo"], ["historias", "Historias"]];
 
 function Brand() {
-  return <a className="brand" href="#inicio" aria-label="Centro Comercial Raíces, inicio">
+  return <a className="brand" href="/#inicio" aria-label="Centro Comercial Raíces, inicio">
     <span className="seal" aria-hidden="true">R</span>
     <span>raíces.<small>Centro comercial digital</small></span>
   </a>;
@@ -68,7 +74,11 @@ function Rail({ children, label, action, onOpen }: RailProps) {
 
 const storageKey = "raices:vitrina-demo:v1";
 
-export function Marketplace({ stores, products, available }: { stores: Shop[]; products: Product[]; available: boolean }) {
+export function Marketplace({ stores, products, available, page, shop, item }: {
+  stores: Shop[]; products: Product[]; available: boolean; page: Destination["kind"]; shop?: Shop; item?: Product;
+}) {
+  const router = useRouter();
+  const home = page === "home";
   const main = useStorefrontMotion();
   const direction = useRef<1 | -1>(1);
   const [stack, setStack] = useState<(Panel & { scrollTop?: number; trigger?: number })[]>([]);
@@ -85,9 +95,9 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
     const previous = { ...panel, scrollTop: dialog.scrollTop, trigger };
     setStack([...stack.slice(0, -1), previous, next]);
   };
-  const showShop = (shop: Shop) => open({ kind: "shop", shop });
   const showProduct = (product: Product) => open({ kind: "product", product });
-  const goCatalog = () => setStack([{ kind: "catalog" }]);
+  const navigate = (path: string) => { modal.current?.close(); router.push(path); };
+  const goCatalog = () => navigate("/catalogo");
   const close = () => modal.current?.close();
   const clearClosedPanel = async () => {
     const dialog = modal.current;
@@ -114,7 +124,7 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
           if (count <= 0) continue;
           const existing = valid.find((entry) => entry.sku === line.sku && entry.variant === line.variant);
           if (existing) existing.count += count;
-          else valid.push({ sku: item.sku, variant: line.variant, count });
+          else valid.push({ storeId: item.storeId, sku: item.sku, variant: line.variant, count });
         }
         setLines(valid);
       }
@@ -128,6 +138,7 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
   }, [available, restored, favorites, lines]);
 
   useEffect(() => {
+    if (!home) return;
     const elements = sections.map(([id]) => document.getElementById(id)!);
     function updateSection() {
       const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
@@ -141,7 +152,7 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
       window.removeEventListener("scroll", updateSection);
       window.removeEventListener("resize", updateSection);
     };
-  }, []);
+  }, [home]);
 
   useLayoutEffect(() => {
     const dialog = modal.current!;
@@ -150,24 +161,27 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
     if (!isSwitching) dialog.showModal();
     dialog.scrollTop = panel.scrollTop ?? 0;
     const previous = panel.trigger == null ? undefined : dialog.querySelectorAll("button")[panel.trigger];
-    const search = panel.kind === "catalog" ? dialog.querySelector<HTMLElement>('input[type="search"]') : null;
-    const target = previous ?? search ?? dialog.querySelector<HTMLElement>("#panel-title");
+    const target = previous ?? dialog.querySelector<HTMLElement>("#panel-title");
     target?.focus({ preventScroll: true });
     const animation = isSwitching && animatePanelChange(dialog, direction.current);
     direction.current = 1;
     return () => { if (animation) animation.cancel(); };
   }, [panel]);
 
+  const current = home ? active : page === "catalog" ? "catalogo" : "tiendas";
+  const routes: Record<string, string> = { inicio: "/#inicio", tiendas: "/tiendas", catalogo: "/catalogo", historias: "/#historias" };
   const navLinks = <>
-    {sections.map(([id, label]) => id === "catalogo"
-      ? <button key={id} onClick={goCatalog} aria-current={active === id ? "location" : undefined}>{label}</button>
-      : <a key={id} href={"#" + id} onClick={close}
-          aria-current={active === id ? "location" : undefined}>{label}</a>)}
+    {sections.map(([id, label]) => <Link key={id} href={routes[id]} onClick={close}
+      aria-current={current === id ? "location" : undefined}>{label}</Link>)}
     <button onClick={() => open({ kind: "about" })}>Conoce Raíces</button>
   </>;
+  const actions = { favorites, toggleFavorite, preview: showProduct };
+  const onAdd = (updated: CartLine[]) => { setLines(updated); open({ kind: "basket" }); };
   const bag = <span className="bag"><ShoppingBag />{quantity > 0 && <span key={quantity}>{quantity}</span>}</span>;
   const embroiderer = stores.find((shop) => shop.id === "juan");
-  const featured = stores.flatMap((shop) => products.find((item) => item.storeId === shop.id && item.image) ?? []);
+  const featuredIds: Record<string, string> = { dana: "dana-10", rosa: "rosa-07", laura: "laura-02" };
+  const featured = stores.flatMap(store => products.find(product =>
+    product.sku === (featuredIds[store.id] ?? store.id + "-01") && product.image) ?? []);
   const stories = [
     { photo: "cuero", slug: "ruben" }, { photo: "bordado", slug: "juan" }, { photo: "tejido", slug: "laura" },
   ].flatMap(({ photo, slug }) => {
@@ -182,7 +196,7 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
         <Brand />
         <nav className="desktop-nav" aria-label="Principal">{navLinks}</nav>
         <div className="utilities">
-          <button onClick={goCatalog} aria-label="Buscar productos"><Search /></button>
+          <button onClick={() => navigate("/catalogo?buscar=1")} aria-label="Buscar productos"><Search /></button>
           <button className="desktop-action" onClick={() => open({ kind: "favorites" })} aria-label="Favoritos">
             <Heart fill={favorites.length ? "currentColor" : "none"} />
           </button>
@@ -192,33 +206,34 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
       </div>
     </header>
     <main ref={main}>
+      {home && <>
       <section className="hero" id="inicio">
         <div className="hero-scene">
           <Image className="hero-img" src="/imagenes/bastidor.webp" alt="Una mano borda una flor en tonos terracota sobre lino" fill sizes="100vw" preload unoptimized />
         </div>
         <div className="hero-copy">
           <h1><span>De Cartago</span> <em>hacia afuera</em></h1>
-          <p>Descubre las tiendas de quienes bordan, tejen y trabajan el cuero en el Valle del Cauca.</p>
+          <p>Bordados, tejidos y cuero de los talleres del Valle del Cauca.</p>
           <div className="hero-actions">
             <a className="btn" href="#tiendas">Explorar tiendas <ArrowRight /></a>
             <button className="text-link" onClick={goCatalog}>Ver catálogo</button>
           </div>
         </div>
-        {embroiderer && <button className="hero-credit" onClick={() => showShop(embroiderer)}>
+        {embroiderer && <button className="hero-credit" onClick={() => navigate("/tiendas/" + embroiderer.id)}>
           {embroiderer.name} <ArrowUpRight />
         </button>}
       </section>
 
       <section id="tiendas" className="showcase">
-        <Rail label="Nuestras tiendas" action="Ver directorio" onOpen={() => open({ kind: "directory" })}>
+        <Rail label="Nuestras tiendas" action="Ver directorio" onOpen={() => navigate("/tiendas")}>
           {!stores.length && <p className="catalog-status">{status} {!available && <a href="/">Volver a intentar</a>}</p>}
-          {stores.map((shop) => <button key={shop.id} className="facade" onClick={() => showShop(shop)}>
+          {stores.map((shop) => <Link key={shop.id} className="facade" href={"/tiendas/" + shop.id}>
             <span className="shop-photo" style={{ backgroundColor: shop.themeColor }}>
               {shop.image && <Image src={shop.image} alt="" fill sizes="(max-width: 680px) 80vw, 340px" unoptimized />}
             </span>
             <span className="shop-title">{shop.name}</span>
-            <small>{shop.category} · Local {shop.unit}</small>
-          </button>)}
+            <small>{shop.category}</small>
+          </Link>)}
         </Rail>
       </section>
 
@@ -226,10 +241,10 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
         <Rail label="Productos destacados" action="Ver catálogo" onOpen={goCatalog}>
           {!featured.length && <p className="catalog-status">{available ? "Aún no hay productos destacados." : status}</p>}
           {featured.map((item) => <article className="highlight" key={item.sku}>
-            <button onClick={() => showProduct(item)}>
+            <Link href={"/productos/" + item.sku}>
               <span className="product-photo"><Image src={item.image!} width={440} height={440} alt="" unoptimized /></span>
               <small>{item.shop.name}</small><h3>{item.name}</h3><p>{money(item.price)}</p>
-            </button>
+            </Link>
             <button className="circle save" onClick={() => toggleFavorite(item.sku)} aria-label={"Favorito, " + item.name}
               aria-pressed={favorites.includes(item.sku)}><Heart /></button>
           </article>)}
@@ -238,29 +253,38 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
       <section className="showcase" id="historias">
         <div className="section-heading">
           <h2>Historias de oficio</h2>
-          {stores.length > 0 && <button className="text-link" onClick={() => showShop(stores[0])}>Vivamos la experiencia <ArrowRight /></button>}
+          {stores.length > 0 && <button className="text-link" onClick={() => navigate("/tiendas/" + stores[0].id)}>Vivamos la experiencia <ArrowRight /></button>}
         </div>
         {!stories.length && <p className="catalog-status">{available ? "Aún no hay historias publicadas." : status}</p>}
-        <div className="stories">{stories.map(({ photo, shop }) => <button key={photo} onClick={() => showShop(shop)}>
+        <div className="stories">{stories.map(({ photo, shop }) => <button key={photo} onClick={() => navigate("/tiendas/" + shop.id + "#historia")}>
           <span className="story-photo"><Image src={"/imagenes/" + photo + ".webp"} alt="" width={440} height={360} unoptimized /></span>
           <small>{shop.name}</small><h3>{shop.story}</h3>
-          {shop.text && <p>{shop.text}</p>}
         </button>)}</div>
       </section>
+      </>}
+      {!home && !available && <section className="showcase"><h1>Catálogo temporalmente no disponible</h1>
+        <button className="text-link" onClick={() => router.refresh()}>Volver a intentar</button></section>}
+      {available && page === "directory" && <StoreDirectory stores={stores} />}
+      {available && (page === "catalog" || shop) && <Collection key={shop?.id ?? "catalog"} shop={shop}
+        stores={stores} products={products} {...actions} />}
+      {item && <ProductPage key={item.sku} item={item} products={products} lines={lines} onAdd={onAdd} {...actions} />}
     </main>
     <footer>
       <Brand />
       <nav aria-label="Pie de página">
         <button onClick={() => open({ kind: "about" })}>Conoce Raíces</button>
-        <button onClick={() => open({ kind: "directory" })}>Directorio</button>
+        <button onClick={() => navigate("/tiendas")}>Directorio</button>
         <button onClick={() => open({ kind: "help" })}>Atención al cliente</button>
       </nav>
-      <p>Cartago, Valle del Cauca · Sitio de demostración · Imágenes conceptuales creadas con IA · Pagos deshabilitados</p>
+      <div className="footer-info">
+        <span>Cartago, Valle del Cauca</span>
+        <button onClick={() => open({ kind: "about" })}>Sitio de demostración</button>
+      </div>
     </footer>
     <nav className="mobile-nav" aria-label="Secciones">
-      <a href="#inicio" aria-current={active === "inicio" ? "location" : undefined}><House />Inicio</a>
-      <a href="#tiendas" aria-current={active === "tiendas" ? "location" : undefined}><Store />Tiendas</a>
-      <button onClick={goCatalog}><Search />Explorar</button>
+      <a href="/#inicio" aria-current={current === "inicio" ? "location" : undefined}><House />Inicio</a>
+      <a href="/tiendas" aria-current={current === "tiendas" ? "location" : undefined}><Store />Tiendas</a>
+      <Link href="/catalogo" aria-current={current === "catalogo" ? "page" : undefined}><Search />Explorar</Link>
       <button onClick={() => open({kind: "favorites"})}><Heart />Favoritos</button>
       <button onClick={() => open({kind: "basket"})}>{bag}Carrito</button>
     </nav>
@@ -276,39 +300,29 @@ export function Marketplace({ stores, products, available }: { stores: Shop[]; p
       <div className="panel-content">
       {panel?.kind === "menu" && <><h2 id="panel-title" tabIndex={-1}>Menú</h2><nav className="menu-links">{navLinks}
         <button onClick={() => open({kind: "help"})}>Atención al cliente</button></nav></>}
-      {panel?.kind === "directory" && <><h2 id="panel-title" tabIndex={-1}>Directorio de tiendas</h2>
-        {!stores.length && <p>{status}</p>}
-        <div className="directory">{stores.map((shop) => <button key={shop.id} onClick={() => showShop(shop)}>
-          {shop.image && <Image src={shop.image} width={280} height={180} alt="" unoptimized />}
-          <small>Local {shop.unit} · {shop.category}</small>
-          <h3>{shop.name}</h3>
-          <span>{shop.description}</span>
-          <span className="text-link">Entrar a la tienda <ArrowRight /></span>
-        </button>)}</div></>}
-      {panel?.kind === "shop" && <ShopDetail shop={panel.shop} stores={stores} products={products} onProduct={showProduct}
-        onChange={(shop, step) => {
-          direction.current = step;
-          setStack([...stack.slice(0, -1), { kind: "shop", shop }]);
-        }} />}
       {panel?.kind === "product" && <ProductDetail key={panel.product.sku} item={panel.product}
         saved={favorites.includes(panel.product.sku)} onSave={() => toggleFavorite(panel.product.sku)} lines={lines}
-        onAdd={(updated) => { setLines(updated); open({kind:"basket"}); }} />}
-      {panel?.kind === "basket" && <Basket lines={lines} stores={stores} products={products} available={available} setLines={setLines} browse={goCatalog} />}
+        onAdd={onAdd} onNavigate={close} />}
+      {panel?.kind === "basket" && <Basket lines={lines} stores={stores} products={products} available={available} setLines={setLines}
+        browse={goCatalog} checkout={(shop) => open({ kind: "shipping", shop })} />}
+      {panel?.kind === "shipping" && <Shipping shop={panel.shop} lines={lines} products={products} />}
       {panel?.kind === "favorites" && <><h2 id="panel-title" tabIndex={-1}>Favoritos</h2>
         {favorites.length ? <div className="rows">{products.filter((item) => favorites.includes(item.sku)).map((item) =>
-          <div className="row" key={item.sku}><button onClick={() => showProduct(item)}>{item.name}<small>{item.shop.name}</small></button>
+          <div className="row" key={item.sku}><Link href={"/productos/" + item.sku} onClick={close}>{item.name}<small>{item.shop.name}</small></Link>
             <button className="circle" aria-label={"Quitar " + item.name} onClick={() => toggleFavorite(item.sku)}><X /></button>
           </div>)}</div> : <p>{available ? "Guarda con el corazón las piezas que te gustaría volver a ver." : status}</p>}
           <button className="btn primary" onClick={goCatalog}>Explorar catálogo <ArrowRight /></button></>}
-      {stack.some((entry) => entry.kind === "catalog") && <div hidden={panel?.kind !== "catalog"}>
-        <Catalog stores={stores} products={products} available={available} onProduct={showProduct} active={panel?.kind === "catalog"} /></div>}
       {panel?.kind === "about" && <><h2 id="panel-title" tabIndex={-1}>Conoce Raíces</h2>
-        <p>En Raíces puedes comprar directamente a los fabricantes de Cartago. Cada tienda prepara y despacha sus pedidos y confirma los detalles de las piezas personalizadas.</p>
-        <p>Estás en una demostración. Las imágenes y los relatos son ilustrativos. Los precios, los plazos y las existencias son de prueba. Los pagos reales están deshabilitados.</p>
-        <button className="btn primary" onClick={() => open({kind: "directory"})}>Ver directorio <ArrowRight /></button></>}
+        <p>Raíces reúne a fabricantes de Cartago. Cada tienda prepara y despacha sus propios pedidos.</p>
+        <p>Esta demostración usa imágenes creadas con IA y relatos ilustrativos. Los precios, los plazos y las existencias son de prueba. Los pagos están deshabilitados.</p>
+        <button className="btn primary" onClick={() => navigate("/tiendas")}>Ver directorio <ArrowRight /></button></>}
       {panel?.kind === "help" && <><h2 id="panel-title" tabIndex={-1}>Atención al cliente</h2>
-        <p>¿Cómo se agrupan los pedidos?</p><p>Cada tienda prepara y despacha sus productos por separado. El transporte se cotiza según el peso y el destino.</p>
-        <p>¿Cómo funciona esta demostración?</p><p>Explora las fichas y guarda productos en tu navegador. Los pedidos, los pagos y el envío de solicitudes están deshabilitados.</p>
+        <details className="explanation"><summary>¿Por qué hay un envío por tienda?</summary>
+          <p>Cada tienda prepara y despacha sus productos por separado. Puedes cotizar un grupo y conservar el resto en el carrito.</p></details>
+        <details className="explanation"><summary>¿Cómo cotizo el envío?</summary>
+          <p>Elige una tienda en el carrito y abre el cotizador de la transportadora. Consulta la tarifa con el peso empacado y tu destino. Vuelve aquí para ingresar el valor en pesos.</p></details>
+        <details className="explanation"><summary>¿Qué puedo hacer en la demostración?</summary>
+          <p>Puedes guardar productos en este navegador y revisar el total con envío. Los pedidos y los pagos están deshabilitados.</p></details>
         <button className="btn primary" onClick={goCatalog}>Explorar catálogo</button></>}
       </div>
     </dialog>

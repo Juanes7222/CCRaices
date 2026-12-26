@@ -57,6 +57,22 @@ Para mostrar el catálogo demo en la web, agrega `CATALOG_DATABASE_URL` al archi
 
 El seed demo comprueba el modo demo y el nombre real de la base. El rol local `ccraices_app` puede leer las vistas de tiendas y productos publicados en `ccraices_demo`. El seed se puede repetir y actualiza las fichas sintéticas de la versión anterior. Conserva las fichas ya importadas y respeta las existencias modificadas.
 
+### Navegación de la tienda
+
+En `/tiendas` se muestran los siete locales. Cada tienda y producto tiene un enlace directo, por ejemplo `/tiendas/ruben` y `/productos/ruben-01`. El catálogo de `/catalogo` permite buscar por nombre, SKU, categoría o tienda. La búsqueda y el orden se conservan en la URL. El botón de bolsa en la cuadrícula abre la vista rápida.
+
+Las 77 imágenes que faltaban se tomaron de la [vista previa de Raíces](https://centro-comercial-raices.para-la-cham-7856.chatgpt.site/) por SKU. Se conservaron las siete imágenes locales existentes. Son recursos ilustrativos de demostración. Al ejecutar `pnpm db:demo` se completan las rutas de imagen vacías en las fichas existentes.
+
+Con la web y la API en ejecución, `pnpm exec playwright test tests/` comprueba la navegación, los filtros, la carga de imágenes, el carrito y la cotización de envío.
+
+### Cotización por tienda en la demo
+
+Desde el carrito, elige **Comprar esta tienda** y completa el departamento y el municipio de prueba. El origen de demostración es Cartago, Valle del Cauca. **Cotizar envío** abre la página de la transportadora en otra pestaña, sin enviarle el contenido del formulario. Confirma la cobertura allí e ingresa el flete manualmente. Al cambiar de tienda, cantidad, destino, transportadora o paquete hay que volver a cotizar.
+
+`POST /shipping/quote` comprueba la tienda, las variantes, las existencias acumuladas por SKU, los precios y los pesos contra el catálogo publicado. Registra los datos de la cotización en `ccraices_demo.shipping_quotes` como `manual-demo`. El rol de aplicación solo tiene permiso de inserción sobre esa tabla en la base demo. Usa referencias ficticias y evita datos personales. La cotización no certifica una tarifa, reserva inventario ni crea un pedido o un pago.
+
+Con la web y la API en ejecución, `pnpm test:shipping` prueba el carrito de dos tiendas, los pesos de dos bolsos `ruben-01`, la invalidación del flete y las validaciones del servidor. Guarda una cotización de prueba en la base demo. Playwright intercepta las páginas externas para probar los enlaces sin depender de su disponibilidad. Antes del despliegue hay que comprobar los destinos y la cobertura en los sitios reales.
+
 ## Validación
 
 ```sh

@@ -1,22 +1,18 @@
-import { createPrismaClient } from "@ccraices/database/client";
 import type { PublicCatalog } from "@ccraices/shared/catalog";
-import { Injectable, Logger, ServiceUnavailableException, type OnApplicationShutdown } from "@nestjs/common";
+import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { CatalogDatabase } from "./catalog.database";
 
 @Injectable()
-export class CatalogService implements OnApplicationShutdown {
+export class CatalogService {
   private readonly logger = new Logger(CatalogService.name);
-  private readonly prisma = this.connect();
-
-  private connect() {
-    const url = process.env.CATALOG_DATABASE_URL ?? process.env.DATABASE_URL;
-    return url ? createPrismaClient(url) : undefined;
-  }
+  constructor(private readonly database: CatalogDatabase) {}
 
   async read(): Promise<PublicCatalog> {
-    if (!this.prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
+    const prisma = this.database.client;
+    if (!prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
 
     try {
-      const [catalog] = await this.prisma.$queryRaw<PublicCatalog[]>`
+      const [catalog] = await prisma.$queryRaw<PublicCatalog[]>`
         SELECT
           COALESCE((
             SELECT jsonb_agg(jsonb_build_object(
@@ -56,9 +52,5 @@ export class CatalogService implements OnApplicationShutdown {
       this.logger.error("No se pudo consultar el catálogo publicado.", error instanceof Error ? error.name : undefined);
       throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
     }
-  }
-
-  async onApplicationShutdown() {
-    await this.prisma?.$disconnect();
   }
 }

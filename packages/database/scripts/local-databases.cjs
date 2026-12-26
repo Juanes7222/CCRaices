@@ -81,6 +81,7 @@ async function main() {
     try {
       await demoAdmin.connect();
       await grantCatalogRead(demoAdmin);
+      await demoAdmin.query("GRANT INSERT ON public.shipping_quotes TO ccraices_app");
       await demoAdmin.query("GRANT CONNECT ON DATABASE ccraices_demo TO ccraices_app");
     } finally {
       await demoAdmin.end();

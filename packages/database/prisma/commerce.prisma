@@ -8,6 +8,19 @@ model Inventory {
   @@map("inventory")
 }
 
+model ShippingQuote {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storeSlug   String   @map("store_slug") @db.VarChar(64)
+  subtotalCop Decimal  @map("subtotal_cop") @db.Decimal(14, 2)
+  freightCop  Decimal  @map("freight_cop") @db.Decimal(14, 2)
+  snapshot    Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  store       Store    @relation(fields: [storeSlug], references: [slug], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([storeSlug, createdAt])
+  @@map("shipping_quotes")
+}
+
 model Cart {
   id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   storeId   String     @map("store_id") @db.Uuid
