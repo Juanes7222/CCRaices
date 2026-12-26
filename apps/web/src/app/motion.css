@@ -1,0 +1,127 @@
+/* The page remains fully visible before hydration and without JavaScript. */
+@keyframes hero-line {
+  from { opacity: 0; transform: translateY(.38em); }
+}
+
+@keyframes hero-support {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes settle {
+  from { transform: scale(1.055); }
+}
+
+@keyframes scroll-scene {
+  to { transform: translateY(12%); }
+}
+
+@keyframes count-change {
+  from { opacity: .5; transform: scale(.92); }
+  45% { opacity: 1; transform: scale(1.16); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-img {
+    animation: settle 1.35s var(--ease) backwards;
+    transform-origin: 70% 53%;
+  }
+  .hero h1 > * { animation: hero-line .68s var(--ease) backwards; }
+  .hero h1 em { animation-delay: 85ms; }
+  .hero-copy p { animation: hero-support .52s var(--ease) 155ms backwards; }
+  .hero-actions { animation: hero-support .49s var(--ease) 210ms backwards; }
+  .hero-actions:focus-within { animation-duration: 0s; animation-delay: 0s; }
+
+  @supports (animation-timeline: view()) {
+    .hero { view-timeline-name: --cover; }
+    .hero-scene {
+      animation: scroll-scene linear both;
+      animation-timeline: --cover;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+
+  /* Stagger the cards without moving the scroll targets. */
+  .section-heading, .track > *, .stories button {
+    transition: opacity .42s ease var(--arrival, 0ms), translate .56s var(--ease) var(--arrival, 0ms),
+                transform .15s var(--ease), color .18s;
+  }
+  .track > :nth-child(2) { --arrival: 70ms; }
+  .track > :nth-child(3) { --arrival: 120ms; }
+  .track > :nth-child(n+4) { --arrival: 155ms; }
+  @starting-style {
+    html:not(:has(.showcase:target)) #tiendas .track > * {
+      opacity: 0;
+      translate: 0 20px;
+    }
+  }
+  @media (min-width: 781px) {
+    .stories button:nth-child(2) { --arrival: 65ms; }
+    .stories button:nth-child(3) { --arrival: 110ms; }
+  }
+  .section-heading[data-waiting], .track[data-waiting] > *, .stories button[data-waiting] {
+    opacity: 0;
+    translate: 0 22px;
+    transition: none;
+  }
+  .section-heading[data-waiting] { translate: 0 12px; }
+  .section-heading:focus-within, .track:focus-within > *, .stories button:focus-visible {
+    opacity: 1;
+    translate: none;
+    transition-delay: 0s;
+  }
+
+  /* Native dialog focus and dismissal also work without discrete transitions. */
+  dialog, dialog::backdrop {
+    --duration: 160ms;
+    opacity: 0;
+    transition: opacity var(--duration) ease, transform var(--duration) var(--ease),
+                overlay var(--duration) allow-discrete, display var(--duration) allow-discrete;
+  }
+  dialog { transform: translateY(9px) scale(.975); }
+  dialog[open], dialog[open]::backdrop {
+    --duration: 230ms;
+    opacity: 1;
+  }
+  dialog[open] { transform: none; }
+  dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
+  @starting-style {
+    dialog[open], dialog[open]::backdrop { opacity: 0; }
+    dialog[open] { transform: translateY(12px) scale(.97); }
+  }
+
+  .desktop-nav > *::after { transition: transform .24s var(--ease); }
+  .bag span { animation: count-change .26s var(--ease); }
+  button[aria-pressed] svg {
+    fill: transparent;
+    transition: fill .16s ease, color .16s ease, transform .24s var(--ease);
+  }
+  button[aria-pressed="true"] svg { fill: var(--rust); transform: scale(1.09); }
+  button:enabled:active, .btn:active { transform: scale(.97); }
+  .facade:enabled:active, .highlight > button:first-child:active,
+  .stories button:enabled:active, .row:enabled:active { transform: scale(.985); }
+  button[aria-pressed]:active svg { transform: scale(.9); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .desktop-nav > :hover::after { transform: scaleX(1); }
+    .showcase img { transition: transform .52s var(--ease); }
+    .showcase button:hover img { transform: scale(1.045); }
+    .shop-title, .highlight h3, .stories h3 { transition: color .18s; }
+    .rail-controls svg, .hero-credit svg, .row > svg { transition: transform .2s var(--ease); }
+    .btn:hover svg, .text-link:hover svg, .directory button:hover svg,
+    .rail-controls button:last-child:enabled:hover svg, button.row:hover > svg { transform: translateX(3px); }
+    .rail-controls button:first-child:enabled:hover svg { transform: translateX(-3px); }
+    .hero-credit:hover svg { transform: translate(2px, -2px); }
+  }
+}
+
+/* Keyboard navigation and reduced motion keep the final layout immediately. */
+html[data-keyboard], html[data-keyboard] .track { scroll-behavior: auto; }
+html[data-keyboard] :is(button, a, .track > *, .section-heading, dialog),
+html[data-keyboard] dialog::backdrop, html[data-keyboard] .desktop-nav > *::after,
+html[data-keyboard] :is(.bag span, button[aria-pressed] svg) {
+  animation-duration: 0s;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html, .track { scroll-behavior: auto; }
+}
