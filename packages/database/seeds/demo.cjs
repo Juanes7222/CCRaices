@@ -41,7 +41,7 @@ async function seedDemo(prisma) {
         const key = { productId_version: { productId, version: 1 } };
         const existing = await tx.productVersion.findUnique({
           where: key,
-          select: { description: true },
+          select: { description: true, imageKey: true },
         });
         const legacy = existing?.description === "Ficha sintética para evaluar el catálogo.";
         const fields = {
@@ -83,6 +83,11 @@ async function seedDemo(prisma) {
           await tx.inventory.updateMany({
             where: { productId, onHand: previousStock, reserved: 0 },
             data: { onHand: item.stock },
+          });
+        } else if (!existing.imageKey && item.imageKey) {
+          await tx.productVersion.update({
+            where: key,
+            data: { imageKey: item.imageKey },
           });
         }
 
