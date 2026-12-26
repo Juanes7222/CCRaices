@@ -9,8 +9,10 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@ccraices/shared": "workspace:*",
     "@hookform/resolvers": "^7.0.29",
     "@tanstack/react-table": "9.3.7",
+    "lucide-react": "^1.96.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

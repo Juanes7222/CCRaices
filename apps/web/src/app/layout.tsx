@@ -4,6 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Centro Comercial Raíces",
+  description: "Descubre las siete tiendas de Raíces, conoce los oficios de Cartago y explora su catálogo de demostración.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

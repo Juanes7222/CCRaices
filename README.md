@@ -10,6 +10,8 @@ Usa Node.js 22.13 o posterior de la rama 22, o Node.js 24, con pnpm 11.11.0 y Do
 pnpm install --frozen-lockfile
 pnpm dev:setup
 pnpm dev:infra
+pnpm db:migrate
+pnpm db:demo
 pnpm dev
 ```
 
@@ -20,6 +22,7 @@ Compose arranca PostgreSQL en `127.0.0.1:5432` y Redis en `127.0.0.1:6379`. `pnp
 - Web en [127.0.0.1:3000](http://127.0.0.1:3000).
 - Liveness de la API en [127.0.0.1:3001/health](http://127.0.0.1:3001/health).
 - Readiness de la API en [127.0.0.1:3001/health/ready](http://127.0.0.1:3001/health/ready). Ejecuta `SELECT 1` en PostgreSQL y `PING` en Redis. Devuelve HTTP 503 si falla alguna conexión.
+- Catálogo público en [127.0.0.1:3001/catalog](http://127.0.0.1:3001/catalog). Devuelve las tiendas y fichas publicadas con el stock disponible. El servidor de Next.js consulta este endpoint al cargar la portada. Si la API escucha en otro origen, configura `CATALOG_API_URL` en `apps/web/.env.local`.
 
 `docker compose stop` detiene los servicios y conserva sus volúmenes.
 
@@ -48,9 +51,11 @@ Las migraciones crean estructura. El seed de referencia carga las 13 categorías
 pnpm db:demo
 ```
 
-Este comando prepara `ccraices_demo` en el PostgreSQL local, aplica las mismas migraciones e importa los catálogos de referencia y las fichas demo. Usa las siete tiendas del Anexo A y genera 12 SKU sintéticos por tienda, con precios, pesos y existencias de prueba. Las rutas de imágenes siguen el inventario del anexo y se guardan como referencias.
+Este comando prepara `ccraices_demo` en el PostgreSQL local, aplica las mismas migraciones e importa los catálogos de referencia y las 84 fichas del Anexo A de la Guía Maestra V2.0. El seed incluye precios, pesos, existencias, variantes y especificaciones de evaluación. El catálogo muestra imágenes cuando la ficha tiene un activo disponible en la web.
 
-El seed demo verifica el modo demo y el nombre real de la base antes de insertar. El comando admite el modo demo o una sesión local sin modo definido. El rol de ejecución de la API y el worker mantiene su conexión a `ccraices` y carece de acceso a `ccraices_demo`. Los seeds pueden repetirse y conservan las filas existentes.
+Para mostrar el catálogo demo en la web, agrega `CATALOG_DATABASE_URL` al archivo `.env.local` de la raíz. Usa el valor de `DATABASE_URL` con el nombre de base cambiado a `ccraices_demo` y reinicia la API. La API usa `DATABASE_URL` como conexión de catálogo si `CATALOG_DATABASE_URL` está ausente.
+
+El seed demo comprueba el modo demo y el nombre real de la base. El rol local `ccraices_app` puede leer las vistas de tiendas y productos publicados en `ccraices_demo`. El seed se puede repetir y actualiza las fichas sintéticas de la versión anterior. Conserva las fichas ya importadas y respeta las existencias modificadas.
 
 ## Validación
 
