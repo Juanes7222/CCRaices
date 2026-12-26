@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ConfirmOrderRequest, ConfirmOrderResult, OrderReceipt } from "@ccraices/shared/orders";
+import type { ConfirmOrderRequest, ConfirmOrderResult, OrderReceipt, OrderStatus } from "@ccraices/shared/orders";
 import type { ShippingQuote } from "@ccraices/shared/shipping";
 import {
   BadRequestException, ConflictException, HttpException, Injectable, Logger,
@@ -11,6 +11,7 @@ import { CatalogService } from "../catalog/catalog.service";
 import { removeConfirmedLines } from "../customers/customer-cart.service";
 import { calculateQuote } from "../shipping/quote";
 import { readFreight, saveQuote } from "../shipping/shipping-quotes";
+import { databaseTime, lockStoreCheckout, orderStatus } from "./order-state";
 
 const checkoutWindowMs = 30 * 60 * 1000;
 const termsVersion = "demo-v1";
@@ -38,7 +39,7 @@ function failureCodes(error: unknown) {
   return { prismaCode, sqlCode, writeConflict: driver?.kind === "TransactionWriteConflict" };
 }
 
-function makeReceipt(id: string, quote: ShippingQuote, stockHoldUntil: Date, now: Date): OrderReceipt {
+function makeReceipt(id: string, quote: ShippingQuote, stockHoldUntil: Date, status: OrderStatus): OrderReceipt {
   return {
     id,
     storeId: quote.storeId,
@@ -46,7 +47,7 @@ function makeReceipt(id: string, quote: ShippingQuote, stockHoldUntil: Date, now
     freightCop: quote.freightCop,
     totalCop: quote.totalCop,
     stockHoldUntil: stockHoldUntil.toISOString(),
-    status: stockHoldUntil > now ? "pending_payment" : "expired",
+    status,
   };
 }
 
@@ -62,11 +63,11 @@ export class OrdersService {
 
     const client = this.database.client;
     if (client) {
-      // A serialized retry makes concurrent orders recheck the stock after the first commits.
+      // Retrying a transaction conflict rechecks the quote and stock.
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           return await client.$transaction(tx => this.confirmInTransaction(tx, customerId, parsed.data), {
-            isolationLevel: "Serializable",
+            isolationLevel: "ReadCommitted",
           });
         } catch (error) {
           if (error instanceof HttpException) throw error;
@@ -81,23 +82,29 @@ export class OrdersService {
   }
 
   private async confirmInTransaction(tx: Transaction, customerId: string, request: ConfirmOrderRequest): Promise<ConfirmOrderResult> {
-    const [saved] = await tx.$queryRaw<{ snapshot: ShippingQuote; createdAt: Date; now: Date }[]>`
-      SELECT snapshot, created_at AS "createdAt", CURRENT_TIMESTAMP AS "now"
+    const [saved] = await tx.$queryRaw<{ snapshot: ShippingQuote; storeSlug: string; createdAt: Date }[]>`
+      SELECT snapshot, store_slug AS "storeSlug", created_at AS "createdAt"
       FROM public.shipping_quotes
       WHERE id = ${request.quoteId}::uuid AND current_database() = 'ccraices_demo'
     `;
     if (!saved) throw new NotFoundException("La cotización no está disponible. Revisa el envío de nuevo.");
+    await lockStoreCheckout(tx, saved.storeSlug);
+    const now = await databaseTime(tx);
 
     const existing = await tx.orderConfirmation.findUnique({
       where: { shippingQuoteId: request.quoteId },
-      select: { orderId: true, customerId: true, stockHoldUntil: true, addressLine: true, addressDetails: true },
+      select: {
+        orderId: true, customerId: true, stockHoldUntil: true, addressLine: true, addressDetails: true,
+        simulatedPayments: { select: { outcome: true } },
+      },
     });
     if (existing) {
       if (existing.customerId !== customerId) throw new NotFoundException("La cotización no está disponible. Revisa el envío de nuevo.");
       if (existing.addressLine !== request.addressLine || existing.addressDetails !== (request.addressDetails ?? null)) {
         throw new ConflictException("Esta cotización ya se confirmó con otra dirección.");
       }
-      return { order: makeReceipt(existing.orderId, saved.snapshot, existing.stockHoldUntil, saved.now) };
+      const status = orderStatus(existing.stockHoldUntil, existing.simulatedPayments, now);
+      return { order: makeReceipt(existing.orderId, saved.snapshot, existing.stockHoldUntil, status) };
     }
 
     const previous = saved.snapshot;
@@ -117,7 +124,7 @@ export class OrdersService {
       const old = previous.lines[index];
       return line.price !== old.price || line.weight !== old.weight || line.packedWeight !== old.packedWeight;
     });
-    const expired = saved.now.getTime() - saved.createdAt.getTime() >= checkoutWindowMs;
+    const expired = now.getTime() - saved.createdAt.getTime() >= checkoutWindowMs;
     if (productChanged || quote.freightCop !== previous.freightCop || expired) {
       await saveQuote(tx, quote);
       return {
@@ -128,7 +135,7 @@ export class OrdersService {
     }
 
     const orderId = randomUUID();
-    const stockHoldUntil = new Date(saved.now.getTime() + checkoutWindowMs);
+    const stockHoldUntil = new Date(now.getTime() + checkoutWindowMs);
     const orders = await tx.$executeRaw`
       INSERT INTO public.orders (id, store_id)
       SELECT ${orderId}::uuid, store_id FROM public.public_catalog_projection
@@ -138,12 +145,21 @@ export class OrdersService {
     if (orders !== 1) throw new ConflictException("La tienda ya no está disponible.");
 
     const inserted = await tx.$executeRaw`
+      WITH requested AS (
+        SELECT *, SUM(count) OVER (PARTITION BY sku) AS total_count
+        FROM jsonb_to_recordset(${JSON.stringify(quote.lines)}::jsonb)
+          AS input(sku text, variant text, count integer, price numeric, weight numeric, "packedWeight" numeric)
+      )
       INSERT INTO public.order_lines
         (order_id, store_id, product_id, product_version_id, sku_snapshot, name_snapshot, variant_snapshot, unit_price_cop, quantity)
       SELECT ${orderId}::uuid, item.store_id, item.product_id, item.product_version_id,
         item.sku, item.name, line.variant, item.price_cop, line.count
-      FROM jsonb_to_recordset(${JSON.stringify(quote.lines)}::jsonb) AS line(sku text, variant text, count integer)
+      FROM requested AS line
       JOIN public.public_catalog_projection AS item ON item.sku = line.sku AND item.store_slug = ${quote.storeId}
+      WHERE item.available_stock >= line.total_count AND item.price_cop = line.price
+        AND item.weight_kg = line.weight AND item.packed_weight_kg = line."packedWeight"
+        AND (item.variants @> jsonb_build_array(jsonb_build_object('label', line.variant))
+          OR (item.variants = '[]'::jsonb AND line.variant = 'Estándar'))
     `;
     if (inserted !== quote.lines.length) throw new ConflictException("El catálogo cambió. Revisa el carrito.");
 
@@ -156,6 +172,6 @@ export class OrdersService {
     `;
     if (!confirmation) throw new RetryConfirmation();
     await removeConfirmedLines(tx, customerId, quote);
-    return { order: makeReceipt(orderId, quote, stockHoldUntil, saved.now) };
+    return { order: makeReceipt(orderId, quote, stockHoldUntil, "pending_payment") };
   }
 }

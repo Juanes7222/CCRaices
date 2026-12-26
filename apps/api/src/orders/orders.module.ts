@@ -4,11 +4,16 @@ import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-a
 import { CustomersModule } from "../customers/customers.module";
 import { OrdersService } from "./orders.service";
 import { OrderHistoryService } from "./order-history.service";
+import { SimulatedPaymentsService } from "./simulated-payments.service";
 
 @Controller("orders")
 @UseGuards(CustomerAuthGuard)
 class OrdersController {
-  constructor(private readonly orders: OrdersService, private readonly history: OrderHistoryService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly history: OrderHistoryService,
+    private readonly payments: SimulatedPaymentsService,
+  ) {}
 
   @Post()
   @Header("Cache-Control", "private, no-store")
@@ -27,7 +32,17 @@ class OrdersController {
   detail(@Req() request: CustomerRequest, @Param("id") id: string) {
     return this.history.detail(request.customer.id, id);
   }
+
+  @Post(":id/simulated-payment")
+  @Header("Cache-Control", "private, no-store")
+  simulatePayment(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.payments.simulate(request.customer.id, id, body);
+  }
 }
 
-@Module({ imports: [CatalogModule, CustomersModule], controllers: [OrdersController], providers: [OrdersService, OrderHistoryService] })
+@Module({
+  imports: [CatalogModule, CustomersModule],
+  controllers: [OrdersController],
+  providers: [OrdersService, OrderHistoryService, SimulatedPaymentsService],
+})
 export class OrdersModule {}

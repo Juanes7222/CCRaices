@@ -94,7 +94,26 @@ model OrderConfirmation {
   order              Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
   shippingQuote      ShippingQuote @relation(fields: [shippingQuoteId], references: [id], onDelete: Restrict)
   customer           Customer?     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  simulatedPayments  SimulatedPayment[]
 
   @@index([customerId])
   @@map("order_confirmations")
+}
+
+enum SimulatedPaymentOutcome {
+  approved
+  rejected
+  expired
+
+  @@map("simulated_payment_outcome")
+}
+
+model SimulatedPayment {
+  orderId   String                  @map("order_id") @db.Uuid
+  outcome   SimulatedPaymentOutcome
+  createdAt DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  confirmation OrderConfirmation    @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+
+  @@id([orderId, outcome])
+  @@map("simulated_payments")
 }

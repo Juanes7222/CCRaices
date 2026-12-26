@@ -77,9 +77,15 @@ Con la web y la API en ejecución, `pnpm test:shipping` prueba el carrito de dos
 
 En el carrito, elige una tienda, completa el destino con una dirección ficticia y revisa el total. Confirma el resumen para ver el número del pedido y el total guardado. El carrito conserva los productos de las demás tiendas.
 
-`POST /orders` requiere una cuenta de cliente. Recibe el identificador de la cotización, la dirección y la aceptación de las condiciones de la demo. En una transacción serializable comprueba existencias, variantes, precios y tarifa de envío. Devuelve una cotización actualizada si cambian los importes y espera otra confirmación. Un reintento con la misma cuenta, cotización y dirección devuelve el mismo pedido.
+`POST /orders` requiere una cuenta de cliente. Recibe el identificador de la cotización, la dirección y la aceptación de las condiciones de la demo. Comprueba existencias, variantes, precios y tarifa de envío en una transacción que comparte un bloqueo por tienda con el pago simulado. Devuelve una cotización actualizada si cambian los importes y espera otra confirmación. Un reintento con la misma cuenta, cotización y dirección devuelve el mismo pedido.
 
 En `ccraices_demo`, `orders` y `order_lines` guardan el pedido y sus piezas. `order_confirmations` vincula la cotización, la dirección y la versión de las condiciones aceptadas. El catálogo descuenta las reservas activas durante 30 minutos. La disponibilidad se recupera al vencer la reserva. El pedido queda pendiente de pago.
+
+### Pago simulado por tienda
+
+Abre el detalle del pedido desde **Mis pedidos** y elige un resultado en **Pago simulado**. Un rechazo mantiene la reserva activa y permite intentar una aprobación. Al simular el vencimiento, el pedido se cierra y se libera el stock. Una aprobación mantiene las unidades comprometidas en el catálogo demo. El estado se muestra en el detalle y en el historial.
+
+`POST /orders/{id}/simulated-payment` comprueba la titularidad y el vencimiento en PostgreSQL. En `ccraices_demo`, guarda como máximo un registro por resultado y pedido. Aprobación y vencimiento son resultados finales excluyentes. Al repetir la solicitud se devuelve el estado vigente. El flujo usa datos de prueba y no conecta con una pasarela.
 
 ### Cuenta de cliente
 

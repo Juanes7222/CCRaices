@@ -5,6 +5,7 @@ import { accountRequest } from "../../account-api";
 import { Storefront } from "../../storefront";
 import { StoreLink } from "../../store-link";
 import { ReservationStatus } from "../../reservation-status";
+import { SimulatedPayment } from "../../simulated-payment";
 import { money } from "../../../data/market";
 
 export const metadata = { title: "Detalle del pedido | Raíces" };
@@ -22,7 +23,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   }
 
   return <Storefront destination={{ kind: "order", id }}>
-    <section className="commerce account-page">
+    <section className="commerce orders-page">
       <div className="order-history">
         <StoreLink href="/mis-pedidos" className="text-link" back><ChevronLeft />Mis pedidos</StoreLink>
         {"error" in result ? <>
@@ -65,9 +66,12 @@ function OrderContent({ order }: { order: OrderDetail }) {
           <dt>Envío</dt><dd>{money(order.freightCop)} COP</dd>
           <dt>Total confirmado</dt><dd>{money(order.totalCop)} COP</dd>
         </dl>
-        <small>Vencimiento de la reserva</small>
-        <time dateTime={order.stockHoldUntil}>{date.format(new Date(order.stockHoldUntil))} (hora de Colombia)</time>
+        {order.status !== "payment_approved" && order.status !== "expired" && <>
+          <small>Vencimiento de la reserva</small>
+          <time dateTime={order.stockHoldUntil}>{date.format(new Date(order.stockHoldUntil))} (hora de Colombia)</time>
+        </>}
         <small>Pedido de prueba</small>
+        <SimulatedPayment order={order} />
       </section>
     </div>
   </>;

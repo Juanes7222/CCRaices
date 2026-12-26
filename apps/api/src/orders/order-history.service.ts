@@ -1,13 +1,15 @@
-import type { OrderDetail, OrderSummary } from "@ccraices/shared/orders";
+import type { OrderDetail, OrderSummary, SimulatedPaymentOutcome } from "@ccraices/shared/orders";
 import type { ShippingQuote } from "@ccraices/shared/shipping";
 import { Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
+import { orderStatus } from "./order-state";
 
 const fields = {
   orderId: true,
   storeNameSnapshot: true,
   stockHoldUntil: true,
+  simulatedPayments: { select: { outcome: true } },
   shippingQuote: { select: { storeSlug: true, subtotalCop: true, freightCop: true } },
   order: { select: { createdAt: true } },
 } as const;
@@ -16,9 +18,10 @@ function summarize(row: {
   orderId: string;
   storeNameSnapshot: string | null;
   stockHoldUntil: Date;
+  simulatedPayments: { outcome: SimulatedPaymentOutcome }[];
   shippingQuote: { storeSlug: string; subtotalCop: unknown; freightCop: unknown };
   order: { createdAt: Date };
-}, now: number): OrderSummary {
+}, now: Date): OrderSummary {
   const subtotalCop = Number(row.shippingQuote.subtotalCop);
   const freightCop = Number(row.shippingQuote.freightCop);
   return {
@@ -27,7 +30,7 @@ function summarize(row: {
     storeName: row.storeNameSnapshot ?? row.shippingQuote.storeSlug,
     createdAt: row.order.createdAt.toISOString(),
     stockHoldUntil: row.stockHoldUntil.toISOString(),
-    status: row.stockHoldUntil.getTime() > now ? "pending_payment" : "expired",
+    status: orderStatus(row.stockHoldUntil, row.simulatedPayments, now),
     subtotalCop, freightCop,
     totalCop: (Math.round(subtotalCop * 100) + Math.round(freightCop * 100)) / 100,
   };
@@ -48,7 +51,7 @@ export class OrderHistoryService {
       select: fields,
       orderBy: [{ order: { createdAt: "desc" } }, { orderId: "desc" }],
     });
-    const now = Date.now();
+    const now = new Date();
     return rows.map(row => summarize(row, now));
   }
 
@@ -71,7 +74,7 @@ export class OrderHistoryService {
 
     const { department, municipality, carrier } = row.shippingQuote.snapshot as unknown as ShippingQuote;
     return {
-      ...summarize(row, Date.now()),
+      ...summarize(row, new Date()),
       addressLine: row.addressLine,
       addressDetails: row.addressDetails,
       department, municipality, carrier,

@@ -235,6 +235,7 @@
   }
 }
 .order-history { max-width: 960px; margin: auto; }
+.orders-page { padding-top: clamp(28px, 5vw, 64px); min-height: 60vh; }
 .history-list { margin-top: 22px; border-top: 1px solid var(--border); }
 .history-list a {
   display: grid;
@@ -257,7 +258,8 @@
   color: var(--olive);
 }
 .order-status::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.order-status[data-expired="true"] { color: var(--muted); }
+.order-status[data-status="pending_payment"], .order-status[data-status="expired"] { color: var(--muted); }
+.order-status[data-status="payment_rejected"] { color: var(--error); }
 .order-detail-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .order-reference { margin-top: 8px; overflow-wrap: anywhere; }
 .order-detail-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: clamp(24px, 5vw, 64px); margin-top: 28px; }
@@ -265,6 +267,19 @@
 .order-detail-grid address { font-style: normal; overflow-wrap: anywhere; }
 .order-detail-grid .order-receipt { margin-top: 0; }
 .order-detail-grid time { display: block; margin: 4px 0 13px; font-size: 14px; }
+.simulated-payment { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
+.simulated-payment p { margin-top: 8px; font-size: 14px; }
+.simulated-payment fieldset { display: grid; gap: 8px; margin-top: 14px; min-width: 0; }
+.simulated-payment label { font-size: 14px; font-weight: 550; }
+.simulated-payment select {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #aba595;
+  border-radius: 6px;
+  background: var(--panel);
+}
+.simulated-payment .btn { margin-top: 4px; }
 .order-products { border-top: 1px solid var(--border); margin-bottom: 28px; }
 .order-products li { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--border); }
 .order-products li > span { white-space: nowrap; }
@@ -278,6 +293,7 @@
   .history-list a { gap: 9px; }
   .history-list h2 { font-size: 22px; }
   .history-amount { gap: 6px; }
+  .history-amount .order-status { justify-content: flex-end; text-align: right; }
   .order-status { font-size: 13px; }
   .order-detail-title { flex-wrap: wrap; }
   .order-detail-title h1 { flex-basis: 100%; }

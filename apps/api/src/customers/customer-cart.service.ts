@@ -13,11 +13,13 @@ const cartSchema = z.strictObject({
 });
 
 export async function removeConfirmedLines(
-  tx: Pick<NonNullable<CatalogDatabase["client"]>, "savedCustomerCart">,
+  tx: Pick<NonNullable<CatalogDatabase["client"]>, "$queryRaw" | "savedCustomerCart">,
   customerId: string,
   quote: ShippingQuote,
 ) {
-  const saved = await tx.savedCustomerCart.findUnique({ where: { customerId }, select: { lines: true } });
+  const [saved] = await tx.$queryRaw<{ lines: unknown }[]>`
+    SELECT lines FROM public.saved_customer_carts WHERE customer_id = ${customerId}::uuid FOR UPDATE
+  `;
   if (!saved) return;
   const parsed = cartSchema.safeParse(saved);
   if (!parsed.success) return;

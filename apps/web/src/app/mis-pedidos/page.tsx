@@ -16,7 +16,7 @@ export default async function OrdersPage() {
   if ("error" in result && result.status === 401) redirect("/mi-cuenta?siguiente=pedidos");
 
   return <Storefront destination={{ kind: "orders" }}>
-    <section className="commerce account-page">
+    <section className="commerce orders-page">
       <div className="order-history">
         <h1>Mis pedidos</h1>
         {"error" in result ? <p className="account-error" role="alert">{result.error}</p> : result.data.length === 0 ? <>

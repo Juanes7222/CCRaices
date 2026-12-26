@@ -268,10 +268,11 @@ export function OrderConfirmation({ order, shopName, onClose }: { order: OrderRe
         <dt>Envío</dt><dd>{money(order.freightCop)} COP</dd>
         <dt>Total confirmado</dt><dd>{money(order.totalCop)} COP</dd>
       </dl>
-      <small>{order.status === "pending_payment" ? `Pendiente de pago. Reserva hasta el ${expiresAt} (hora de Colombia).`
-        : "La reserva de este pedido ya venció."}</small>
+      <small>{order.status === "payment_approved" ? "Pago simulado aprobado."
+        : order.status === "expired" ? "La reserva de este pedido ya venció."
+        : `Reserva hasta el ${expiresAt} (hora de Colombia).`}</small>
     </section>
-    <StoreLink className="btn account-secondary receipt-link" href={"/mis-pedidos/" + order.id} onNavigate={onClose}>Ver detalle del pedido</StoreLink>
-    <button className="btn primary" onClick={onClose}>Seguir comprando <ArrowRight /></button>
+    <StoreLink className="btn primary receipt-link" href={"/mis-pedidos/" + order.id} onNavigate={onClose}>Ver pedido y pago <ArrowRight /></StoreLink>
+    <button className="btn account-secondary" onClick={onClose}>Seguir comprando</button>
   </>;
 }

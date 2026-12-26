@@ -14,7 +14,14 @@ export interface OrderReceipt {
   freightCop: number;
   totalCop: number;
   stockHoldUntil: string;
-  status: "pending_payment" | "expired";
+  status: OrderStatus;
+}
+
+export type OrderStatus = "pending_payment" | "payment_approved" | "payment_rejected" | "expired";
+export type SimulatedPaymentOutcome = "approved" | "rejected" | "expired";
+
+export interface SimulatedPaymentResult {
+  status: Exclude<OrderStatus, "pending_payment">;
 }
 
 export type ConfirmOrderResult =
