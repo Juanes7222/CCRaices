@@ -105,6 +105,8 @@ Con sesión activa puedes elegir un pedido propio. Si lo asocias a un reporte de
 
 La API valida la titularidad del pedido y guarda la radicación en `ccraices_demo`. PostgreSQL comprueba que la línea o el intento de pago pertenezca al pedido asociado. La consulta solo devuelve el radicado, el estado y la fecha. Un reintento del mismo envío recupera su comprobante.
 
+Al radicar se pueden adjuntar hasta dos PDF, JPG o PNG de hasta 2 MB cada uno. La solicitud y sus archivos se guardan en una sola transacción. El personal con sesión activa puede descargarlos desde el expediente en la central.
+
 ### Central interna de PQRS
 
 Ejecuta `pnpm db:demo` para aplicar las migraciones y habilitar el acceso de la API. Crea una cuenta para el personal desde el entorno local e inicia sesión con la contraseña generada.

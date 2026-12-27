@@ -100,7 +100,7 @@
 .pqrs-form { display: grid; gap: 20px; min-width: 0; }
 .pqrs-form label { min-width: 0; font-size: 15px; font-weight: 600; }
 .pqrs-form small { display: inline; margin-left: 5px; font: 400 13px/1.4 "DM Sans Variable", system-ui, sans-serif; }
-.pqrs-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+.pqrs-form :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -122,7 +122,7 @@
 .pqrs-form .pqrs-select select { appearance: none; cursor: pointer; padding-right: 44px; text-overflow: ellipsis; }
 .pqrs-select option { color: var(--ink); }
 .pqrs-select svg { position: absolute; right: 14px; bottom: 14px; pointer-events: none; }
-.pqrs-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus {
+.pqrs-form :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea):focus {
   outline: none;
   border-color: var(--cognac);
   box-shadow: 0 0 0 3px #884a2e22;
@@ -164,6 +164,13 @@
 .support-page details[open] summary svg { transform: rotate(45deg); }
 .pqrs-resolution summary { color: var(--cognac); }
 .pqrs-resolution summary svg { width: 18px; }
+.pqrs-attachments { min-width: 0; }
+.pqrs-attachments p:not(.account-error) { margin-top: 6px; color: var(--muted); font-size: 14px; }
+.pqrs-upload { position: relative; display: inline-flex; align-items: center; padding: 9px 12px; min-height: 44px; border: 1px solid var(--cognac); border-radius: 5px; color: var(--cognac); cursor: pointer; }
+.pqrs-upload:focus-within { outline: 3px solid var(--cognac); outline-offset: 3px; }
+.pqrs-attachments ul { margin-top: 8px; }
+.pqrs-attachments li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); }
+.pqrs-attachments li span { min-width: 0; overflow-wrap: anywhere; }
 .pqrs-contact { min-width: 0; margin-block: 6px; }
 .pqrs-contact legend { font-size: 25px; }
 .pqrs-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }

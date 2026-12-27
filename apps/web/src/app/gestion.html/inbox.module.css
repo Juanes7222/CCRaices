@@ -66,6 +66,8 @@
 .note { white-space: pre-wrap; margin-top: 12px; }
 .products { margin-top: 16px; }
 .products li, .history li { border-top: 1px solid var(--border); padding: 12px 0; }
+.attachments li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; border-top: 1px solid var(--border); }
+.attachments a { min-width: 0; overflow-wrap: anywhere; text-align: left; }
 .products li, .history li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .history li > p:not(.note) { margin-top: 4px; font-size: 14px; color: var(--muted); }
 .empty { color: var(--muted); }

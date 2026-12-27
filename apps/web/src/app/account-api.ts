@@ -20,14 +20,15 @@ export async function accountRequest<T>(
 export async function apiRequest<T>(path: string, options: RequestOptions = {}, token?: string): Promise<ApiResult<T>> {
   const headers = new Headers();
   if (token) headers.set("Authorization", "Bearer " + token);
-  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  const body = options.body instanceof FormData ? options.body : JSON.stringify(options.body);
+  if (typeof body === "string") headers.set("Content-Type", "application/json");
 
   try {
     const origin = process.env.CATALOG_API_URL ?? "http://127.0.0.1:3001";
     const response = await fetch(new URL(path, origin), {
       method: options.method ?? "GET",
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body,
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });

@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronDown, CircleCheck, Copy, FileSearch, PenLine,
 import type { PqrsReceipt, PqrsSummary } from "@ccraices/shared/pqrs";
 import kinds from "@ccraices/shared/pqrs-types.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
+import attachmentLimits from "@ccraices/shared/pqrs-attachments.json";
 import { filePqrs, lookupPqrs } from "./actions";
 
 type Option = { value: string; title: string; detail: string; extra: string };
@@ -128,6 +129,8 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
     name: "", email: "", subject: cancellationRequest ? "Solicitud de cancelación" : "", description: "", requestedResolution: "",
   });
   const [preview, setPreview] = useState(false);
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [attachmentError, setAttachmentError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const [state, action, pending] = useActionState(filePqrs, {});
 
@@ -146,6 +149,32 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
     setPreview(true);
   }
 
+  function addAttachments(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (!files.length) return;
+    if (attachments.length + files.length > attachmentLimits.maxFiles) {
+      setAttachmentError("Puedes adjuntar hasta dos archivos.");
+      return;
+    }
+    if (files.some(file => !file.size || file.size > attachmentLimits.maxBytes)) {
+      setAttachmentError("Selecciona archivos de máximo 2 MB que no estén vacíos.");
+      return;
+    }
+    if (files.some(file => file.name.length > attachmentLimits.maxNameLength
+      || !attachmentLimits.extensions.some(extension => file.name.toLowerCase().endsWith(extension)))) {
+      setAttachmentError("Elige archivos PDF, JPG o PNG con un nombre de hasta 120 caracteres.");
+      return;
+    }
+    setAttachmentError("");
+    setAttachments(current => [...current, ...files]);
+  }
+
+  function submit(form: FormData) {
+    for (const file of attachments) form.append("attachments", file);
+    action(form);
+  }
+
   if (state.data) return <>
     <h2 ref={heading} tabIndex={-1}><CircleCheck aria-hidden />Solicitud radicada</h2>
     <Receipt receipt={state.data} consult={consult} />
@@ -154,7 +183,7 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
 
   return <>
     <h2 ref={heading} tabIndex={-1}>{preview ? "Revisa tu solicitud" : "Cuéntanos qué necesitas"}</h2>
-    {preview ? <form action={action} className="pqrs-form" key="preview">
+    {preview ? <form action={submit} className="pqrs-form" key="preview">
       <input type="hidden" name="requestKey" value={requestKey} />
       <input type="hidden" name="kind" value={kind} />
       {order && <input type="hidden" name="orderId" value={order.id} />}
@@ -168,6 +197,9 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
         {payment && <><dt>Intento de pago</dt><dd>{optionLabel(payment)}</dd></>}
         <dt>Asunto</dt><dd>{draft.subject}</dd>
         <dt>Descripción</dt><dd>{draft.description}</dd>
+        {attachments.length > 0 && <><dt>Adjuntos</dt><dd>
+          <ul>{attachments.map((file, index) => <li key={index}>{file.name}</li>)}</ul>
+        </dd></>}
         {draft.requestedResolution && <><dt>Solución esperada</dt><dd>{draft.requestedResolution}</dd></>}
         <dt>Contacto</dt><dd>{draft.name}<br />{draft.email}</dd>
       </dl>
@@ -210,6 +242,22 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
         <summary><Plus aria-hidden />Añadir una solución esperada <small>Opcional</small></summary>
         <textarea name="requestedResolution" aria-label="Qué esperas que hagamos" defaultValue={draft.requestedResolution} maxLength={400} rows={2} />
       </details>
+      <fieldset className="pqrs-attachments">
+        <label className="pqrs-upload">Adjuntar archivos
+          <input className="sr-only" type="file" multiple accept={attachmentLimits.extensions.join(",")}
+            aria-describedby="pqrs-attachment-help" onChange={event => addAttachments(event.currentTarget)} />
+        </label>
+        <p id="pqrs-attachment-help">Opcional. Hasta dos PDF, JPG o PNG de 2 MB cada uno.</p>
+        {attachmentError && <p role="alert" className="account-error">{attachmentError}</p>}
+        {attachments.length > 0 && <ul>{attachments.map((file, index) => <li key={index}>
+          <span>{file.name}</span>
+          <button type="button" className="text-link" aria-label={"Quitar " + file.name}
+            onClick={() => {
+              setAttachments(current => current.filter((_, position) => position !== index));
+              setAttachmentError("");
+            }}>Quitar</button>
+        </li>)}</ul>}
+      </fieldset>
       <fieldset className="pqrs-contact">
         <legend>Datos de contacto</legend>
         <p>Usa datos ficticios para esta demostración.</p>

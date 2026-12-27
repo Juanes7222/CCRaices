@@ -61,6 +61,14 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
             <span>× {item.count}</span>
           </li>)}</ul>
         </section>}
+        {detail.attachments.length > 0 && <section className={styles.panel} aria-labelledby="case-files">
+          <h2 id="case-files">Adjuntos</h2>
+          <ul className={styles.attachments}>{detail.attachments.map(file => <li key={file.id}>
+            <a className="text-link" href={inboxPath + "/" + id + "/adjuntos/" + file.id}
+              aria-label={"Descargar " + file.name}>{file.name}</a>
+            <small>{Math.max(1, Math.round(file.byteSize / 1024))} KB</small>
+          </li>)}</ul>
+        </section>}
         <section className={styles.panel} aria-labelledby="case-history">
           <h2 id="case-history">Historial de actuaciones</h2>
           {detail.activities.length ? <ol className={styles.history}>{detail.activities.map(event => <li key={event.id}>
