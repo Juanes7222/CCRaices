@@ -47,6 +47,7 @@
 .compare th:first-child { width: 28%; }
 .compare tbody th { font-size: 14px; font-weight: 580; }
 .compare [data-changed="true"] td:last-child { background: #f0f4e9; color: #414f2b; font-weight: 600; }
+.comparePhoto { display: block; max-width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
 .reason { margin-top: 24px; }
 .history ol { padding: 18px 0 18px 6px; }
 .history li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0 0 16px 20px; position: relative; }

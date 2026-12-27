@@ -4,6 +4,7 @@ import type { CatalogAdminDetail } from "@ccraices/shared/supplier-catalog";
 import { StoreLink as Link } from "../../../store-link";
 import { Back } from "../../../proveedores/tienda/catalog-ui";
 import { loadCatalog } from "../../../storefront";
+import { productImage } from "../../../media/photo-path";
 import catalog from "../../../proveedores/tienda/catalog.module.css";
 import { query, readFilters, type Search } from "../queue-filters";
 import { money } from "../../../../data/market";
@@ -32,8 +33,11 @@ export default async function CatalogReview({ params, searchParams }: { params: 
   }
   const request = result.data;
   const { kind, previous, proposal } = request;
-  const image = request.photoId ? "/media/revision/" + request.photoId :
-    previous && products.products.find(item => item.sku === previous.sku)?.image;
+  const proposedPhoto = request.photoId ? "/media/revision/" + request.photoId : null;
+  const publishedPhoto = previous && (previous.imageKey !== undefined ? productImage(previous.imageKey) :
+    products.products.find(item => item.sku === previous.sku)?.image);
+  const comparePhoto = kind === "SOL-02" && !!previous && !!proposedPhoto;
+  const image = comparePhoto ? null : proposedPhoto ?? publishedPhoto;
   return <>
     <Back href={back}>Revisión de catálogo</Back>
     <header className={styles.heading}>
@@ -50,6 +54,14 @@ export default async function CatalogReview({ params, searchParams }: { params: 
           <caption>{previous ? "Comparación de cambios" : "Ficha del producto"}</caption>
           <thead><tr><th scope="col">Campo</th>{previous && <th scope="col">Al radicar</th>}<th scope="col">Propuesta</th></tr></thead>
           <tbody>
+            {comparePhoto && <tr data-changed="true">
+              <th scope="row">Foto del producto</th>
+              <td>{publishedPhoto && (!publishedPhoto.startsWith("/media/") ||
+                (request.status !== "published" && !request.baselineChanged))
+                ? <Image className={styles.comparePhoto} src={publishedPhoto} alt="Foto al radicar" width={96} height={96} unoptimized />
+                : publishedPhoto ? "Foto anterior" : "Sin foto"}</td>
+              <td><Image className={styles.comparePhoto} src={proposedPhoto} alt="Foto propuesta" width={96} height={96} unoptimized /></td>
+            </tr>}
             {kind === "SOL-13" && <tr><th scope="row">Visibilidad</th><td>Publicado</td><td>Retiro del catálogo</td></tr>}
             {fieldNames[kind].filter(field => field !== "reason").map(field => {
               const original = previous && field in previous ? previous[field as keyof typeof previous] : null;
@@ -57,7 +69,7 @@ export default async function CatalogReview({ params, searchParams }: { params: 
               const changed = field === "priceCop" ? Number(original) !== Number(next) : original !== next;
               return <tr key={field} data-changed={!!previous && changed}>
                 <th scope="row">{fieldLabel(field)}</th>
-                {previous && <td>{formatValue(field, original)}</td>}<td>{formatValue(field, next)}</td>
+                {previous && <td>{formatValue(field, original ?? null)}</td>}<td>{formatValue(field, next)}</td>
               </tr>;
             })}
           </tbody>

@@ -14,7 +14,7 @@ import styles from "../catalog.module.css";
 
 export const metadata = { title: "Gestionar producto | Raíces" };
 const actions = [
-  ["SOL-02", "Modificar ficha y categoría", FilePenLine],
+  ["SOL-02", "Modificar ficha y foto", FilePenLine],
   ["SOL-03", "Cambiar precio", Tag],
   ["SOL-04", "Ajustar inventario", Boxes],
   ["SOL-13", "Retirar producto", Archive],
@@ -81,7 +81,7 @@ export default async function ProductPage({ searchParams }: {
               <h2>{group.title}</h2>
               {group.items.map(([type, label, Icon]) =>
               <Link className={styles.change} data-retire={type === "SOL-13"} key={type} href={(permissions?.direct.includes(type) ? catalogPath + "/gestionar?" : requestsPath + "/nueva?") + new URLSearchParams({ tipo: type, sku })}>
-                <Icon aria-hidden />{type === "SOL-02" && direct ? permissions?.direct.includes(type) ? "Editar ficha y categoría" : "Cambiar categoría" : label}<ChevronRight aria-hidden />
+                <Icon aria-hidden />{type === "SOL-02" && directDetails ? "Editar ficha y foto" : label}<ChevronRight aria-hidden />
               </Link>)}
             </section>)}
           </>}

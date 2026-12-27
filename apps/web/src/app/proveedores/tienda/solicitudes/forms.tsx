@@ -3,6 +3,8 @@
 import type { CatalogProductBaseline, CatalogRequestKind } from "@ccraices/shared/supplier-catalog";
 import { useActionState, useState, type ChangeEvent } from "react";
 import { money } from "../../../../data/market";
+import { PhotoInput, usePhoto } from "../../../media/photo-input";
+import { productImage } from "../../../media/photo-path";
 import { CategoryPicker } from "../category-picker";
 import { ProposalProgress } from "./progress";
 import { proposalSteps } from "./steps";
@@ -26,7 +28,7 @@ const placeholders: Record<string, string> = {
   priceCop: "120000", reason: "Explica el motivo en al menos 10 caracteres.",
 };
 
-export function ProposalForm({ context, previous, initial, saved, categories, selectedCategory }: {
+export function ProposalForm({ context, previous, initial, saved, categories, selectedCategory, photoId }: {
   categories?: string[]; selectedCategory?: string;
   step?: number; saved?: boolean; photoId?: string;
   context: Context; previous?: CatalogProductBaseline; initial?: Record<string, string>;
@@ -41,18 +43,23 @@ export function ProposalForm({ context, previous, initial, saved, categories, se
   const steps = proposalSteps(context.kind, direct);
   const active = steps[0];
   const [changed, setChanged] = useState(false);
+  const editsDetails = context.kind === "SOL-02";
+  const publishedPhoto = productImage(previous?.imageKey ?? null);
+  const photo = usePhoto(photoId ? "/media/borradores/" + photoId : publishedPhoto, publishedPhoto);
   const isPrice = context.kind === "SOL-03";
   const price = Number(values.priceCop);
-  return <form action={action} className={catalog.proposalForm}>
+  return <form action={editsDetails ? data => action(photo.attach(data)) : action} className={catalog.proposalForm}>
     {!immediate && <ProposalProgress current={0} steps={steps} />}
     {immediate && context.kind !== "SOL-13" && <p className={catalog.saved}>Se actualizará en la tienda al guardar.</p>}
     <input type="hidden" name="step" value={0} />
     {fieldNames[context.kind].filter(name => !active.fields.includes(name)).map(name =>
       <input type="hidden" key={name} name={name} value={values[name] ?? ""} />)}
-    {initial && <p className={catalog.saved} role="status">{changed ? "Cambios sin guardar" : saved ? "Borrador guardado" : "Editando borrador"}</p>}
+    {initial && <p className={catalog.saved} role="status">{changed || photo.changed ? "Cambios sin guardar" : saved ? "Borrador guardado" : "Editando borrador"}</p>}
     {previous && isPrice && <p className={catalog.reference}>Precio actual <strong>{money(Number(previous.priceCop))}</strong></p>}
     {previous && context.kind === "SOL-04" && <p className={catalog.reference}>Existencia actual <strong>{previous.onHand}</strong></p>}
     <fieldset disabled={pending} className={styles.form}>
+      {editsDetails && <PhotoInput photo={photo} label="Foto del producto" removable={!!photoId}
+        restoreLabel="Volver a la foto publicada" cropSquare />}
       {immediate && context.kind === "SOL-13" && <div className={styles.confirmDossier}>
         <label><input type="checkbox" name="confirmed" value="yes" required /> Retirar de la tienda y conservar el historial.</label>
       </div>}

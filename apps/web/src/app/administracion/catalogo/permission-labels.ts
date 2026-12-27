@@ -5,7 +5,7 @@ export const permissionLabels = {
   requests: "Consultar y enviar solicitudes",
   orders: "Gestionar pedidos y despachos",
   create_product: "Crear y publicar productos",
-  edit_details: "Editar ficha y categoría",
+  edit_details: "Editar ficha, categoría y foto",
   change_price: "Cambiar precios",
   adjust_stock: "Ajustar inventario",
   retire_product: "Retirar productos",

@@ -54,9 +54,12 @@ export async function saveCatalogRequest(
   if (context.directStore && revision === 0 && kind !== "SOL-01") {
     if (kind === "SOL-13" && form.get("confirmed") !== "yes") return { error: "Confirma el retiro del producto." };
     delete values.reason;
-    return applyChange(context.directStore, {
+    const payload = {
       change: { kind, values }, sku, versionId: context.versionId, onHand: context.onHand,
-    });
+    };
+    if (kind !== "SOL-02" || form.get("photo") !== "replace") return applyChange(context.directStore, payload);
+    const upload = photoData(form, "payload", payload);
+    return "error" in upload ? { error: upload.error } : applyChange(context.directStore, upload.data);
   }
   const intent = form.get("intent");
   const step = Number(form.get("step"));
@@ -68,7 +71,7 @@ export async function saveCatalogRequest(
     }
   }
   const payload = { id, sku, revision, proposal: { kind, values } };
-  const upload = kind === "SOL-01" ? photoData(form, "payload", payload) : { data: payload };
+  const upload = kind === "SOL-01" || kind === "SOL-02" ? photoData(form, "payload", payload) : { data: payload };
   if ("error" in upload) return { error: upload.error };
   const result = await accountRequest<{ id: string }>("/supplier/catalog/requests", {
     method: "POST", body: upload.data,
