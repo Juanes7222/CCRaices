@@ -3,20 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { adminRequest } from "../../administracion/catalogo/access";
+import { photoData } from "../../media/photo-data";
 
 type State = { error?: string };
 
 export async function saveProfile(slug: string, revision: number, _: State, form: FormData): Promise<State> {
-  const data = new FormData();
-  const fields = Object.fromEntries(["name", "category", "description", "storyTitle", "storyText", "photo"]
+  const fields = Object.fromEntries(["name", "category", "description", "storyTitle", "storyText"]
     .map(field => [field, form.get(field)]));
-  data.set("profile", JSON.stringify({ ...fields, slug, revision }));
-  const file = form.get("image");
-  if (file instanceof File && file.size) {
-    if (file.size > 4 * 1024 * 1024) return { error: "La foto puede pesar hasta 4 MB." };
-    data.set("photo", file);
-  }
-  const result = await adminRequest<{ slug: string }>("/store-profile", data);
+  const upload = photoData(form, "profile", { ...fields, slug, revision });
+  if ("error" in upload) return { error: upload.error };
+  const result = await adminRequest<{ slug: string }>("/store-profile", upload.data);
   if ("error" in result) return { error: result.error };
   revalidatePath("/proveedores", "layout");
   revalidatePath("/administracion/catalogo", "layout");

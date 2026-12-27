@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { productThumbnail } from "./media/product-thumbnail";
 import { ProductPhotoTransition, StoreLink as Link } from "./store-link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -68,7 +69,7 @@ export function ProductCards({ items, inStore, eager, favorites, toggleFavorite,
     <Link href={"/productos/" + item.sku} photoSku={item.sku} prefetch={false}>
       <ProductPhotoTransition sku={item.sku}>
         <div className="piece-image">
-          {item.image ? <Image src={item.image} alt="" width={440} height={440} loading={eager && index < 4 ? "eager" : "lazy"} unoptimized /> : "Imagen pendiente"}
+          {item.image ? <Image src={productThumbnail(item.image)} alt="" width={440} height={440} loading={eager && index < 4 ? "eager" : "lazy"} unoptimized /> : "Imagen pendiente"}
           {!item.stock && <span>Agotado</span>}
         </div>
       </ProductPhotoTransition>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { productThumbnail } from "./media/product-thumbnail";
 import { useLayoutEffect, useRef, useState, type SubmitEvent } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -135,7 +136,7 @@ function ShippingForm({ shop, group, signedIn, onConfirming, onConfirmed }: Conf
     {group.map(({ item, line }, index) => {
       const price = quote?.lines[index].price ?? item.price;
       return <div className="shipment-item" key={line.sku + line.variant}>
-        {item.image && <Image src={item.image} width={54} height={54} alt="" unoptimized />}
+        {item.image && <Image src={productThumbnail(item.image)} width={54} height={54} alt="" unoptimized />}
         <div>{item.name}
           <small>{line.variant} ({line.count} × {money(price)})</small>
         </div>

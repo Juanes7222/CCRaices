@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { productThumbnail } from "./media/product-thumbnail";
 import { ProductPhotoTransition, StoreLink as Link } from "./store-link";
 import { useState } from "react";
 import { ArrowRight, Heart, Minus, Plus, Trash2 } from "lucide-react";
@@ -88,7 +89,7 @@ export function Basket({ lines, stores, products, available, setLines, onNavigat
       return <section key={shop.id} className="cart-group">
         <h3>{shop.name}</h3>
         {group.map(({ item, line }) => <div className="cart-item" key={line.sku + line.variant}>
-          {item.image && <Image src={item.image} alt="" width={76} height={76} unoptimized />}
+          {item.image && <Image src={productThumbnail(item.image)} alt="" width={76} height={76} unoptimized />}
           <div>{item.name}<small>{line.variant}</small>
             <span className="unit-price">{money(item.price)} por unidad</span>
           </div>

@@ -2,6 +2,7 @@
 
 import type { ProductSummary } from "@ccraices/shared/catalog";
 import Image from "next/image";
+import { productThumbnail } from "../../media/product-thumbnail";
 import { useState } from "react";
 import { ChevronRight, Package, Search, SlidersHorizontal } from "lucide-react";
 import { money } from "../../../data/market";
@@ -55,7 +56,7 @@ export function ProductList({ products, initialSearch, initialStock }: {
         return <li key={item.sku}>
           <Link href={"/proveedores/tienda/producto?" + params} className={styles.product} photoSku={item.image ? item.sku : undefined}>
             {item.image ? <ProductPhotoTransition sku={item.sku}>
-              <Image width={64} height={64} src={item.image} alt="" unoptimized />
+              <Image width={64} height={64} src={productThumbnail(item.image)} alt="" unoptimized />
             </ProductPhotoTransition> : <Package aria-hidden />}
             <div><strong>{item.name}</strong><small>{item.sku}</small></div>
             <span>{money(item.price)}</span>

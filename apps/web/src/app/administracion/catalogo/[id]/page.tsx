@@ -32,7 +32,8 @@ export default async function CatalogReview({ params, searchParams }: { params: 
   }
   const request = result.data;
   const { kind, previous, proposal } = request;
-  const image = previous && products.products.find(item => item.sku === previous.sku)?.image;
+  const image = request.photoId ? "/media/revision/" + request.photoId :
+    previous && products.products.find(item => item.sku === previous.sku)?.image;
   return <>
     <Back href={back}>Revisión de catálogo</Back>
     <header className={styles.heading}>

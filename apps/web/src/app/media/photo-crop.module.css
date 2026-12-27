@@ -1,0 +1,28 @@
+.dialog { width: min(680px, calc(100vw - 24px)); padding: clamp(18px, 3vw, 28px); background: white; }
+.dialog header { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.dialog header h2 { font-size: 23px; text-align: left; }
+.dialog header p, .dialog figcaption { color: var(--muted); font-size: 14px; margin-top: 5px; }
+.dialog .close { display: grid; place-items: center; min-width: 44px; height: 44px; color: var(--cognac); border-radius: 8px; }
+.body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: center; margin-block: 18px; }
+.body figure { margin: 0; min-width: 0; }
+.image { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 9px; background: #eee9de; }
+.image[data-ready="true"] { cursor: grab; touch-action: none; }
+.image[data-ready="true"]:active { cursor: grabbing; }
+.image img { position: absolute; display: block; max-width: none; object-fit: fill; pointer-events: none; user-select: none; }
+.image[data-ready="false"] img { opacity: 0; }
+.image p { margin: 12px; text-align: center; }
+.controls { display: grid; gap: 14px; min-width: 0; }
+.dialog .controls label { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; font-size: 14px; }
+.controls label span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.dialog .controls input[type="range"] { grid-column: 1 / -1; display: block; padding: 0; min-height: 30px; width: 100%; border: 0; background: transparent; accent-color: var(--cognac); }
+.dialog .controls input:disabled { opacity: .5; }
+.reset, .actions { display: flex; align-items: center; gap: 8px; }
+.reset { color: var(--cognac); font-size: 14px; width: fit-content; min-height: 40px; }
+.reset svg { width: 16px; height: 16px; }
+.actions { justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 16px; gap: 14px; }
+.actions button { min-height: 44px; }
+@media (max-width: 580px) {
+  .body { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .body figure { width: min(100%, 300px, 34dvh); justify-self: center; }
+  .controls { gap: 7px; }
+}

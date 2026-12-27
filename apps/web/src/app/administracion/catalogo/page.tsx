@@ -61,7 +61,7 @@ export default async function CatalogInbox({ searchParams }: { searchParams: Pro
         <div className={s.columns} aria-hidden><span>Producto</span><span>Tienda</span><span>Actualización</span></div>
         <ul>
           {requests.map(request => {
-            const image = request.sku && photos.get(request.sku);
+            const image = request.photoId ? "/media/revision/" + request.photoId : request.sku && photos.get(request.sku);
             return <li key={request.id}>
               <Link href={queuePath + "/" + request.id + query(status, store, page)}>
                 <div className={s.item}>

@@ -1,20 +1,7 @@
 .profile { max-width: 1050px; margin-top: 28px; }
 .fields { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: clamp(22px, 3vw, 44px); align-items: start; min-width: 0; }
-.imagePanel { background: var(--paper); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
-.preview { position: relative; display: flex; align-items: end; isolation: isolate; aspect-ratio: 16 / 10; color: white; background: var(--walnut); }
-.preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; z-index: -2; }
-.preview::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #231309ed, #23130900 78%); z-index: -1; }
-.preview > svg { position: absolute; top: 18%; left: 20px; width: 34px; height: 34px; }
-.preview div { padding: 18px 20px; overflow-wrap: anywhere; }
-.preview small { color: #f2ddca; }
-.preview strong { display: block; font: 520 clamp(22px, 2.8vw, 37px)/1.05 var(--display); margin-top: 5px; }
-.imageControls { padding: 16px 20px; }
-.profile .imageControls h2 { font-size: 18px; }
-.imageControls p { color: var(--muted); margin: 5px 0 10px; font-size: 14px; }
-.photoActions, .footer, .photoButton, .saved { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
-.photoButton { min-height: 44px; background: white; border: 1px solid var(--control-border); border-radius: 8px; color: var(--walnut); padding: 8px 12px; gap: 8px; font-size: 14px; font-weight: 620; }
-.photoButton svg, .saved svg { width: 17px; }
-.fileName { margin-top: 8px; overflow-wrap: anywhere; }
+.footer, .saved { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.saved svg { width: 17px; }
 .details { min-width: 0; display: grid; gap: 20px; }
 .details section { gap: 14px; }
 .story { border-block: 1px solid var(--border); }
@@ -24,7 +11,6 @@
 .footer > a { margin-left: auto; }
 .saved { color: var(--olive); font-size: 14px; gap: 5px; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-keyboard], :active-view-transition) .preview img[data-photo-preview] { animation: preview-ready 190ms var(--ease); }
   html:not([data-keyboard]) .saved { animation: saved 170ms var(--ease); }
   @supports (interpolate-size: allow-keywords) and selector(::details-content) {
     html:not([data-keyboard]) .story::details-content {
@@ -37,14 +23,9 @@
     html:not([data-keyboard]) .story[open]::details-content { block-size: auto; opacity: 1; }
   }
 }
-@keyframes preview-ready { from { opacity: .45; } }
 @keyframes saved { from { opacity: 0; transform: translateY(3px); } }
-@media (hover: hover) {
-  .photoButton:hover { background: var(--linen); border-color: var(--cognac); }
-}
 @media (max-width: 680px) {
   .profile { margin-top: 22px; }
   .fields { grid-template-columns: 1fr; }
-  .preview { aspect-ratio: 16 / 8; }
   .footer > a { margin-left: 0; }
 }

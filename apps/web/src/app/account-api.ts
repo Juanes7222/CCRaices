@@ -30,7 +30,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}, 
       headers,
       body,
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(body instanceof FormData ? 16_000 : 10_000),
     });
     if (response.ok) return { data: response.status === 204 ? undefined as T : await response.json() as T };
     const failure = await response.json();

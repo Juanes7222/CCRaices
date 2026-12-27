@@ -4,14 +4,10 @@ import { cache, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { Marketplace } from "./marketplace";
 import { readCustomer } from "./account-api";
-import { storeImage } from "./store-photo";
+import { productImage, storeImage } from "./media/photo-path";
 
 export type Destination = { kind: "home" | "catalog" | "directory" | "account" | "orders" | "support" }
   | { kind: "shop"; slug: string } | { kind: "product"; sku: string } | { kind: "order"; id: string };
-
-function localImage(key: string | null) {
-  return key && /^imagenes\/(?:fachadas|productos)\/[a-z0-9-]+\.webp$/.test(key) ? "/" + key : null;
-}
 
 export const loadCatalog = cache(async function loadCatalog() {
   const origin = process.env.CATALOG_API_URL ?? "http://127.0.0.1:3001";
@@ -30,7 +26,7 @@ export const loadCatalog = cache(async function loadCatalog() {
       return [{
         ...item,
         shop,
-        image: localImage(item.image),
+        image: productImage(item.image),
         variants: item.variants.length ? item.variants : ["Estándar"],
       }];
     });

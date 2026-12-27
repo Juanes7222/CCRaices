@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { productThumbnail } from "../media/product-thumbnail";
 import type { SupplierOrderCounts } from "@ccraices/shared/orders";
 import type { SupplierCatalogRequests } from "@ccraices/shared/supplier-catalog";
 import { ArrowRight, Box, ChevronRight, Package, PackageCheck, Plus, Truck } from "lucide-react";
@@ -61,7 +62,7 @@ export default async function SupplierHome() {
         <header><h2>Inventario</h2><Link href={catalogPath + "?stock=menor"}>Ver todo <ArrowRight aria-hidden /></Link></header>
         {!catalog.available ? <p role="alert">No se pudo cargar el inventario.</p> :
           products.slice(0, 4).map(product => <Link key={product.sku} href={productPath(product.sku)} className={styles.line}>
-            {product.image ? <Image width={50} height={50} alt="" unoptimized src={product.image} /> : <Package aria-hidden />}
+            {product.image ? <Image width={50} height={50} alt="" unoptimized src={productThumbnail(product.image)} /> : <Package aria-hidden />}
             <div>{product.name}<small>{money(product.price)}</small></div>
             <span>{product.stock ? product.stock + " uds." : "Agotado"}</span>
           </Link>)}
