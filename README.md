@@ -95,6 +95,14 @@ En `/mis-pedidos` y `/mis-pedidos/{id}` cada cliente consulta sus pedidos, la di
 
 La configuración local guarda las cuentas y las sesiones en `ccraices_demo`. Las contraseñas se guardan con Argon2id y las sesiones vencen a los siete días. La demo todavía carece de verificación de correo y recuperación de contraseña.
 
+### Atención al cliente y PQRS de prueba
+
+En `/atencion-al-cliente` un visitante o cliente puede revisar su solicitud antes de radicarla. Las pestañas de radicación y consulta conservan el borrador mientras permanezcas en la página. Usa datos ficticios y guarda el radicado con el código privado del comprobante. Para consultar el estado necesitas ambos datos.
+
+Con sesión activa puedes elegir un pedido propio. Si lo asocias a un reporte de producto, garantía o devolución, selecciona la línea de compra con su variante. Para un problema con un pago, elige el intento simulado por resultado, importe y fecha. Si no hay intentos registrados, puedes describir el problema con el pedido. En los demás motivos puedes indicar un producto, un pago o el pedido completo.
+
+La API valida la titularidad del pedido y guarda la radicación en `ccraices_demo`. PostgreSQL comprueba que la línea o el intento de pago pertenezca al pedido asociado. La consulta solo devuelve el radicado, el estado y la fecha. Un reintento del mismo envío recupera su comprobante. Los adjuntos y la gestión interna quedan para una entrega posterior.
+
 ### Acceso con Google
 
 Habilita **Google** en **Authentication → Sign-in method** del proyecto Firebase y agrega el dominio de la web en **Authorized domains**. Para desarrollo, autoriza el host local que uses para abrir Raíces. [Configuración oficial de Google en Firebase](https://firebase.google.com/docs/auth/web/google-signin)
