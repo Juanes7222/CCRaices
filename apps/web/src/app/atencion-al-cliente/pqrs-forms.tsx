@@ -13,6 +13,7 @@ type FormInfo = {
   orders: OrderOption[];
   selectedOrder: string;
   requestKey: string;
+  cancellationRequest: boolean;
   historyStatus: "guest" | "unavailable" | "loaded";
 };
 
@@ -69,6 +70,7 @@ export function PqrsForms(props: FormInfo) {
     {/* Keep both forms mounted so switching tasks preserves the draft and receipt in memory. */}
     <section className="pqrs-panel" role="tabpanel" id="radicar-panel" aria-labelledby="radicar" hidden={task !== "radicar"}>
       <Filing {...props} requestKey={key} key={key}
+        cancellationRequest={key === props.requestKey && props.cancellationRequest}
         startNew={() => {
           setKey(crypto.randomUUID());
           setLookup({ version: 0 });
@@ -117,24 +119,26 @@ function OrderTarget({ order, kind, value, change }: {
   </fieldset>;
 }
 
-function Filing({ orders, selectedOrder, historyStatus, requestKey, startNew, consult }: FormInfo & {
+function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, requestKey, startNew, consult }: FormInfo & {
   startNew: () => void;
   consult: (receipt: PqrsReceipt) => void;
 }) {
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useState(cancellationRequest ? "order_issue" : "");
   const [orderId, setOrderId] = useState(selectedOrder);
   const [target, setTarget] = useState("");
   const order = orders.find(item => item.id === orderId);
   const product = order?.products.find(item => item.value === target);
   const payment = order?.payments.find(item => item.value === target);
-  const [draft, setDraft] = useState({ name: "", email: "", subject: "", description: "", requestedResolution: "" });
+  const [draft, setDraft] = useState({
+    name: "", email: "", subject: cancellationRequest ? "Solicitud de cancelación" : "", description: "", requestedResolution: "",
+  });
   const [preview, setPreview] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const [state, action, pending] = useActionState(filePqrs, {});
 
   useEffect(() => {
-    if (preview || state.data || draft.subject) heading.current?.focus();
-  }, [preview, state.data, draft.subject]);
+    if (preview || state.data || draft.description) heading.current?.focus();
+  }, [preview, state.data, draft.description]);
 
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

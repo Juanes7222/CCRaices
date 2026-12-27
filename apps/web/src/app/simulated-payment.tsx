@@ -9,6 +9,8 @@ export function SimulatedPayment({ order }: { order: OrderReceipt }) {
   const status = useOrderStatus(order);
   const [state, action, pending] = useActionState(simulatePayment.bind(null, order.id), {});
 
+  if (status === "cancelled") return null;
+
   return <section className="simulated-payment" aria-labelledby="simulated-payment-title">
     <h2 id="simulated-payment-title">Pago simulado</h2>
     <div aria-live="polite">

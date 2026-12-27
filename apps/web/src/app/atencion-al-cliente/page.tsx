@@ -22,8 +22,8 @@ const questions = [
   ["¿Dónde encuentro mi código privado?", "Aparece una sola vez en el comprobante al radicar. Guarda una copia junto con el radicado. Necesitarás ambos datos para consultar el estado."],
 ];
 
-export default async function SupportPage({ searchParams }: { searchParams: Promise<{ pedido?: string }> }) {
-  const { pedido } = await searchParams;
+export default async function SupportPage({ searchParams }: { searchParams: Promise<{ pedido?: string; motivo?: string }> }) {
+  const { pedido, motivo } = await searchParams;
   const result = await readCustomer();
   const customer = "data" in result ? result.data : undefined;
   const history = customer ? await accountRequest<PqrsOrder[]>("/support/cases/orders") : undefined;
@@ -44,6 +44,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
     })),
   })) : [];
   const selectedOrder = orders.find(order => order.id === pedido)?.id ?? "";
+  const cancellationRequest = !!selectedOrder && motivo === "cancelacion";
   return <Storefront destination={{ kind: "support" }}>
     <section className="support-page">
       <header className="support-header">
@@ -54,7 +55,8 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
         </div>
       </header>
       <div className="support-inner support-grid">
-        <PqrsForms orders={orders} selectedOrder={selectedOrder} requestKey={randomUUID()} key={selectedOrder}
+        <PqrsForms orders={orders} selectedOrder={selectedOrder} requestKey={randomUUID()}
+          cancellationRequest={cancellationRequest} key={selectedOrder + (cancellationRequest ? "-cancelacion" : "")}
           historyStatus={!history ? "guest" : "error" in history ? "unavailable" : "loaded"} />
         <aside className="support-sidebar">
           <StoreLink className="support-orders" href="/mis-pedidos">

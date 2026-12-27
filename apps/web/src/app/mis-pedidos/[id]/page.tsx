@@ -7,6 +7,7 @@ import { StoreLink } from "../../store-link";
 import { ReservationStatus } from "../../reservation-status";
 import { SimulatedPayment } from "../../simulated-payment";
 import { money } from "../../../data/market";
+import { ReservationActions } from "./reservation-actions";
 
 export const metadata = { title: "Detalle del pedido | Raíces" };
 
@@ -67,12 +68,15 @@ function OrderContent({ order }: { order: OrderDetail }) {
           <dt>Envío</dt><dd>{money(order.freightCop)} COP</dd>
           <dt>Total confirmado</dt><dd>{money(order.totalCop)} COP</dd>
         </dl>
-        {order.status !== "payment_approved" && order.status !== "expired" && <>
+        {(order.status === "pending_payment" || order.status === "payment_rejected") && <>
           <small>Vencimiento de la reserva</small>
           <time dateTime={order.stockHoldUntil}>{date.format(new Date(order.stockHoldUntil))} (hora de Colombia)</time>
         </>}
         <small>Pedido de prueba</small>
         <SimulatedPayment order={order} />
+        <ReservationActions order={order} />
+        {order.status === "payment_approved" && <StoreLink className="text-link"
+          href={"/atencion-al-cliente?pedido=" + order.id + "&motivo=cancelacion#radicar"}>Solicitar cancelación</StoreLink>}
       </section>
     </div>
   </>;

@@ -258,7 +258,7 @@
   color: var(--olive);
 }
 .order-status::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.order-status[data-status="pending_payment"], .order-status[data-status="expired"] { color: var(--muted); }
+.order-status:is([data-status="pending_payment"], [data-status="expired"], [data-status="cancelled"]) { color: var(--muted); }
 .order-status[data-status="payment_rejected"] { color: var(--error); }
 .order-detail-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .order-reference { margin-top: 8px; overflow-wrap: anywhere; }
@@ -280,6 +280,11 @@
   background: var(--panel);
 }
 .simulated-payment .btn { margin-top: 4px; }
+.reservation-cancel { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; }
+.reservation-cancel-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.reservation-cancel-buttons .btn { padding-inline: 14px; }
+.cancel-reservation-button { background: var(--error); color: var(--panel); }
+.cancel-reservation-button:hover:enabled { background: #802b1d; }
 .order-products { border-top: 1px solid var(--border); margin-bottom: 28px; }
 .order-products li { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--border); }
 .order-products li > span { white-space: nowrap; }

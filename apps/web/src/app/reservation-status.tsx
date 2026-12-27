@@ -10,21 +10,22 @@ const label = {
   payment_approved: "Pago simulado aprobado",
   payment_rejected: "Pago simulado rechazado",
   expired: "Reserva vencida",
+  cancelled: "Cancelado",
 };
 
 export function useOrderStatus({ status, stockHoldUntil }: OrderTiming) {
   const [elapsed, setElapsed] = useState(false);
   useEffect(() => {
-    if (status === "payment_approved" || status === "expired") return;
+    if (status !== "pending_payment" && status !== "payment_rejected") return;
     const remaining = Date.parse(stockHoldUntil) - Date.now();
     const timer = window.setTimeout(() => setElapsed(true), Math.max(0, remaining));
     return () => window.clearTimeout(timer);
   }, [status, stockHoldUntil]);
 
-  return elapsed && status !== "payment_approved" ? "expired" : status;
+  return elapsed && (status === "pending_payment" || status === "payment_rejected") ? "expired" : status;
 }
 
 export function ReservationStatus(order: OrderTiming) {
   const status = useOrderStatus(order);
-  return <span className="order-status" data-status={status}>{label[status]}</span>;
+  return <span className="order-status" data-status={status} aria-live="polite">{label[status]}</span>;
 }

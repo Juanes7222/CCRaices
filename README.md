@@ -81,6 +81,8 @@ En el carrito, elige una tienda, completa el destino con una dirección ficticia
 
 En `ccraices_demo`, `orders` y `order_lines` guardan el pedido y sus piezas. `order_confirmations` vincula la cotización, la dirección y la versión de las condiciones aceptadas. El catálogo descuenta las reservas activas durante 30 minutos. La disponibilidad se recupera al vencer la reserva. El pedido queda pendiente de pago.
 
+Desde el detalle en **Mis pedidos**, el titular puede cancelar una reserva activa pendiente de pago o con un pago rechazado. PostgreSQL guarda una sola cancelación por pedido y el catálogo devuelve las unidades a la disponibilidad. Si el pago ya fue aprobado, **Solicitar cancelación** abre una PQRS con el pedido asociado.
+
 ### Pago simulado por tienda
 
 Abre el detalle del pedido desde **Mis pedidos** y elige un resultado en **Pago simulado**. Un rechazo mantiene la reserva activa y permite intentar una aprobación. Al simular el vencimiento, el pedido se cierra y se libera el stock. Una aprobación mantiene las unidades comprometidas en el catálogo demo. El estado se muestra en el detalle y en el historial.
