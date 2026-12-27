@@ -93,6 +93,8 @@ async function main() {
       await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.pqrs_staff_sessions TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_activities TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_attachments TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_reopen_requests TO ccraices_app");
+      await demoAdmin.query("GRANT UPDATE (decision, response, decision_activity_id) ON public.pqrs_reopen_requests TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.customers TO ccraices_app");
       await demoAdmin.query("GRANT UPDATE (google_firebase_uid) ON public.customers TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.customer_sessions TO ccraices_app");

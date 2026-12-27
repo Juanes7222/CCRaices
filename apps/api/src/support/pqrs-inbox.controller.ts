@@ -63,4 +63,11 @@ export class PqrsInboxController {
   record(@Param("id") id: string, @Req() request: StaffRequest, @Body() body: unknown) {
     return this.inbox.record(id, request.staff, body);
   }
+
+  @Post(":id/reopen-requests/:requestId/decision")
+  @Header("Cache-Control", "private, no-store")
+  decideReopening(@Param("id") id: string, @Param("requestId") requestId: string,
+    @Req() request: StaffRequest, @Body() body: unknown) {
+    return this.inbox.decideReopening(id, requestId, request.staff, body);
+  }
 }

@@ -47,6 +47,7 @@ model PqrsCase {
   assignee       PqrsStaff?         @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
   activities     PqrsActivity[]
   attachments    PqrsAttachment[]
+  reopenRequests PqrsReopenRequest[]
 
   @@index([assigneeId])
   @@index([priority(sort: Desc), createdAt, id])
@@ -110,7 +111,32 @@ model PqrsActivity {
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   case            PqrsCase    @relation(fields: [caseId], references: [id], onDelete: Restrict)
   actor           PqrsStaff   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  reopenDecision  PqrsReopenRequest?
 
   @@unique([caseId, revision])
   @@map("pqrs_activities")
+}
+
+enum PqrsReopenDecision {
+  reopened
+  declined
+
+  @@map("pqrs_reopen_decision")
+}
+
+model PqrsReopenRequest {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId             String              @map("case_id") @db.Uuid
+  requestKey         String              @map("request_key") @db.Uuid
+  reason             String              @db.VarChar(2000)
+  requestedAt        DateTime            @default(now()) @map("requested_at") @db.Timestamptz(3)
+  decision           PqrsReopenDecision?
+  response           String?             @db.VarChar(4000)
+  decisionActivityId String?             @unique @map("decision_activity_id") @db.Uuid
+  case               PqrsCase            @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  decisionActivity   PqrsActivity?       @relation(fields: [decisionActivityId], references: [id], onDelete: Restrict)
+
+  @@unique([caseId, requestKey])
+  @@index([caseId, requestedAt(sort: Desc), id])
+  @@map("pqrs_reopen_requests")
 }

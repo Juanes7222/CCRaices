@@ -24,6 +24,7 @@ export interface PqrsInboxItem extends PqrsSummary {
   subject: string;
   priority: PqrsPriority;
   assignee: PqrsStaffMember | null;
+  pendingReopening: boolean;
 }
 
 export interface PqrsInbox {
@@ -40,6 +41,7 @@ export interface PqrsCaseDetail extends PqrsInboxItem {
   description: string;
   requestedResolution: string | null;
   attachments: PqrsAttachment[];
+  reopenRequests: (PqrsReopenRequest & { id: string; decidedBy: string | null })[];
   order: {
     id: string;
     store: string;
@@ -85,4 +87,12 @@ export interface PqrsReceipt extends PqrsSummary {
 
 export interface PqrsLookup extends PqrsSummary {
   responses: { text: string; publishedAt: string }[];
+  canRequestReopening: boolean;
+  reopenRequests: PqrsReopenRequest[];
+}
+
+export interface PqrsReopenRequest {
+  reason: string;
+  requestedAt: string;
+  decision: { outcome: "reopened" | "declined"; response: string; decidedAt: string } | null;
 }

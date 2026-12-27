@@ -46,6 +46,12 @@ class SupportController {
   lookup(@Body() body: unknown) {
     return this.cases.consult(body);
   }
+
+  @Post("reopen-requests")
+  @Header("Cache-Control", "private, no-store")
+  requestReopening(@Body() body: unknown) {
+    return this.cases.requestReopening(body);
+  }
 }
 
 @Module({

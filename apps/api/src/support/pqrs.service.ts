@@ -10,6 +10,7 @@ import { CatalogDatabase } from "../catalog/catalog.database";
 import { CustomerAuthService } from "../customers/customer-auth.service";
 import { pqrsDemoClient } from "./pqrs-demo";
 import type { NewPqrsAttachment } from "./pqrs-attachments";
+import { canReopen, reopenFields, reopenOrder, reopeningText, summarizeReopening } from "./pqrs-reopening";
 
 const singleLine = z.string().trim().regex(/^[^\p{Cc}]+$/u);
 const paragraph = z.string().trim().regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/u);
@@ -32,6 +33,8 @@ const lookup = z.strictObject({
   privateCode: z.string().max(64).transform(value => value.replace(/[\s-]/g, "").toUpperCase())
     .pipe(z.string().regex(/^[0-9A-F]{32}$/)),
 });
+const reopenRequest = lookup.extend({ requestKey: z.uuidv4(), reason: reopeningText.min(10).max(2000) });
+const lookupDenied = "No encontramos una solicitud con ese radicado y código privado.";
 
 const summaryFields = { number: true, status: true, createdAt: true } as const;
 
@@ -45,6 +48,12 @@ export function summarizePqrs(row: { number: bigint; status: PqrsStatus; created
 
 function digest(value: string) {
   return createHash("sha256").update(value).digest("hex");
+}
+
+function lookupCriteria({ reference, privateCode }: z.output<typeof lookup>) {
+  const number = BigInt(reference.slice(4));
+  if (number < 1n || number > 9_223_372_036_854_775_807n) throw new NotFoundException(lookupDenied);
+  return { number, codeDigest: digest(privateCode) };
 }
 
 // Only a retry holding the original request key can recover the same receipt.
@@ -175,14 +184,11 @@ export class PqrsService {
 
   async consult(body: unknown): Promise<PqrsLookup> {
     const parsed = lookup.safeParse(body);
-    const denied = "No encontramos una solicitud con ese radicado y código privado.";
-    if (!parsed.success) throw new NotFoundException(denied);
-    const number = BigInt(parsed.data.reference.slice(4));
-    if (number < 1n || number > 9_223_372_036_854_775_807n) throw new NotFoundException(denied);
+    if (!parsed.success) throw new NotFoundException(lookupDenied);
 
     const client = await pqrsDemoClient(this.database);
     const row = await client.pqrsCase.findUnique({
-      where: { number, codeDigest: digest(parsed.data.privateCode) },
+      where: lookupCriteria(parsed.data),
       select: {
         ...summaryFields,
         activities: {
@@ -190,13 +196,47 @@ export class PqrsService {
           orderBy: { revision: "desc" },
           select: { response: true, createdAt: true },
         },
+        reopenRequests: { orderBy: [...reopenOrder], select: reopenFields },
       },
     });
-    if (!row) throw new NotFoundException(denied);
+    if (!row) throw new NotFoundException(lookupDenied);
     return {
       ...summarizePqrs(row),
       responses: row.activities.flatMap(({ response, createdAt }) =>
         response === null ? [] : [{ text: response, publishedAt: createdAt.toISOString() }]),
+      canRequestReopening: canReopen(row.status) && row.reopenRequests.every(request => request.decision !== null),
+      reopenRequests: row.reopenRequests.map(summarizeReopening),
     };
+  }
+
+  async requestReopening(body: unknown): Promise<PqrsLookup> {
+    const parsed = reopenRequest.safeParse(body);
+    if (!parsed.success) throw new BadRequestException("Revisa el radicado, el código privado y el motivo de la reapertura.");
+    const { requestKey, reason, ...credentials } = parsed.data;
+    const { number, codeDigest } = lookupCriteria(credentials);
+    const db = await pqrsDemoClient(this.database);
+    await db.$transaction(async tx => {
+      const [current] = await tx.$queryRaw<{ id: string; status: PqrsStatus }[]>`
+        SELECT id, status FROM pqrs_cases
+        WHERE reference_number = ${number} AND code_digest = ${codeDigest}
+        FOR UPDATE
+      `;
+      if (!current) throw new NotFoundException(lookupDenied);
+      const caseId = current.id;
+      const saved = await tx.pqrsReopenRequest.findUnique({
+        where: { caseId_requestKey: { caseId, requestKey } }, select: { reason: true },
+      });
+      if (saved) {
+        if (saved.reason === reason) return;
+        throw new ConflictException("Ese envío ya se guardó con otro motivo. Vuelve a consultar el expediente.");
+      }
+      if (!canReopen(current.status)) throw new ConflictException("Solo puedes solicitar la reapertura de un caso resuelto o cerrado.");
+      const pending = await tx.pqrsReopenRequest.findFirst({
+        where: { caseId, decision: null }, select: { id: true },
+      });
+      if (pending) throw new ConflictException("El equipo ya tiene una solicitud de reapertura pendiente para este caso.");
+      await tx.pqrsReopenRequest.create({ data: { caseId, requestKey, reason } });
+    }, { isolationLevel: "ReadCommitted" });
+    return this.consult(credentials);
   }
 }
