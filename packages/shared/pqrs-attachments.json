@@ -1,0 +1,6 @@
+{
+  "maxFiles": 2,
+  "maxBytes": 2097152,
+  "maxNameLength": 120,
+  "extensions": [".pdf", ".png", ".jpg", ".jpeg"]
+}

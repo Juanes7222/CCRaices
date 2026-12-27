@@ -9,6 +9,7 @@ import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { CustomerAuthService } from "../customers/customer-auth.service";
 import { pqrsDemoClient } from "./pqrs-demo";
+import type { NewPqrsAttachment } from "./pqrs-attachments";
 
 const singleLine = z.string().trim().regex(/^[^\p{Cc}]+$/u);
 const paragraph = z.string().trim().regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/u);
@@ -88,7 +89,7 @@ export class PqrsService {
     }));
   }
 
-  async file(body: unknown, authorization?: string): Promise<PqrsReceipt> {
+  async file(body: unknown, authorization?: string, attachments: NewPqrsAttachment[] = []): Promise<PqrsReceipt> {
     const parsed = filing.safeParse(body);
     if (!parsed.success) throw new BadRequestException("Revisa los campos y acepta las condiciones de la demostración.");
     const { requestKey, orderId, orderLineId, paymentOutcome, acceptedDemoConditions, requestedResolution, ...form } = parsed.data;
@@ -136,15 +137,32 @@ export class PqrsService {
         requestedResolution: requestedResolution ?? null,
       };
       const codeSeed = randomBytes(32).toString("hex");
-      await client.pqrsCase.createMany({
-        data: { ...details, requestDigest, codeSeed, codeDigest: digest(codeFor(codeSeed, requestKey)),
-          consentVersion: "pqrs-demo-v1" },
-        skipDuplicates: true,
+      const saved = await client.$transaction(async tx => {
+        const inserted = await tx.pqrsCase.createMany({
+          data: { ...details, requestDigest, codeSeed, codeDigest: digest(codeFor(codeSeed, requestKey)),
+            consentVersion: "pqrs-demo-v1" },
+          skipDuplicates: true,
+        });
+        const existing = await tx.pqrsCase.findUnique({
+          where: { requestDigest, ...details },
+          select: {
+            ...summaryFields, id: true, codeSeed: true,
+            attachments: { orderBy: { position: "asc" }, select: { digest: true, name: true } },
+          },
+        });
+        if (!existing) throw new ConflictException("La radicación anterior tiene otros datos. Usa los datos originales para reintentar.");
+        if (inserted.count && attachments.length) {
+          await tx.pqrsAttachment.createMany({ data: attachments.map(file => ({ ...file, caseId: existing.id })) });
+        }
+        if (!inserted.count && (existing.attachments.length !== attachments.length
+          || attachments.some((file, index) => {
+            const previous = existing.attachments[index];
+            return previous.digest !== file.digest || previous.name !== file.name;
+          }))) {
+          throw new ConflictException("La radicación anterior tiene otros adjuntos. Usa los archivos originales para reintentar.");
+        }
+        return existing;
       });
-      const saved = await client.pqrsCase.findUnique({
-        where: { requestDigest, ...details }, select: { ...summaryFields, codeSeed: true },
-      });
-      if (!saved) throw new ConflictException("La radicación anterior tiene otros datos. Usa los datos originales para reintentar.");
       const code = codeFor(saved.codeSeed, requestKey);
       return { ...summarizePqrs(saved), privateCode: code.match(/.{4}/g)!.join("-") };
     } catch (error) {

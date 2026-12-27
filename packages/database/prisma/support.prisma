@@ -46,12 +46,27 @@ model PqrsCase {
   payment        SimulatedPayment?  @relation(fields: [orderId, paymentOutcome], references: [orderId, outcome], onDelete: Restrict, onUpdate: Restrict)
   assignee       PqrsStaff?         @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
   activities     PqrsActivity[]
+  attachments    PqrsAttachment[]
 
   @@index([assigneeId])
   @@index([priority(sort: Desc), createdAt, id])
   @@index([customerId])
   @@index([orderId])
   @@map("pqrs_cases")
+}
+
+model PqrsAttachment {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId    String   @map("case_id") @db.Uuid
+  position  Int
+  name      String   @db.VarChar(120)
+  byteSize  Int      @map("byte_size")
+  digest    String   @db.Char(64)
+  content   Bytes
+  case      PqrsCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+
+  @@unique([caseId, position])
+  @@map("pqrs_attachments")
 }
 
 model PqrsStaff {

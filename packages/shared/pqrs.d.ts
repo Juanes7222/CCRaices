@@ -39,6 +39,7 @@ export interface PqrsCaseDetail extends PqrsInboxItem {
   email: string;
   description: string;
   requestedResolution: string | null;
+  attachments: PqrsAttachment[];
   order: {
     id: string;
     store: string;
@@ -63,6 +64,12 @@ export interface PqrsCaseDetail extends PqrsInboxItem {
     note: string;
     createdAt: string;
   }[];
+}
+
+export interface PqrsAttachment {
+  id: string;
+  name: string;
+  byteSize: number;
 }
 
 export interface PqrsSummary {

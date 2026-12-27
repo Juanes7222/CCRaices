@@ -1,4 +1,8 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Module, Post, Req, UseGuards } from "@nestjs/common";
+import {
+  Body, Controller, Get, Header, Headers, HttpCode, Module, Post, Req, UploadedFiles, UseGuards, UseInterceptors,
+} from "@nestjs/common";
+import { FilesInterceptor } from "@nestjs/platform-express";
+import limits from "@ccraices/shared/pqrs-attachments.json";
 import { CatalogModule } from "../catalog/catalog.module";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CustomersModule } from "../customers/customers.module";
@@ -6,6 +10,7 @@ import { PqrsService } from "./pqrs.service";
 import { PqrsInboxController, PqrsStaffController } from "./pqrs-inbox.controller";
 import { PqrsInboxService } from "./pqrs-inbox.service";
 import { PqrsStaffAuth, PqrsStaffGuard } from "./pqrs-staff-auth";
+import { readPqrsUpload, type UploadedFile } from "./pqrs-attachments";
 
 @Controller("support/cases")
 class SupportController {
@@ -22,6 +27,17 @@ class SupportController {
   @Header("Cache-Control", "private, no-store")
   file(@Body() body: unknown, @Headers("authorization") authorization?: string) {
     return this.cases.file(body, authorization);
+  }
+
+  @Post("with-attachments")
+  @Header("Cache-Control", "private, no-store")
+  @UseInterceptors(FilesInterceptor("attachments", limits.maxFiles, {
+    limits: { fileSize: limits.maxBytes + 1, fields: 1, fieldSize: 16_384, parts: limits.maxFiles + 2 },
+  }))
+  fileWithAttachments(@Body("payload") payload: unknown, @UploadedFiles() files: UploadedFile[] = [],
+    @Headers("authorization") authorization?: string) {
+    const upload = readPqrsUpload(payload, files);
+    return this.cases.file(upload.body, authorization, upload.attachments);
   }
 
   @Post("lookup")

@@ -86,6 +86,7 @@ export class PqrsInboxService {
         where: { id },
         select: {
           ...inboxFields, revision: true, name: true, email: true, description: true, requestedResolution: true,
+          attachments: { orderBy: { position: "asc" }, select: { id: true, name: true, byteSize: true } },
           paymentOutcome: true, orderLine: { select: { nameSnapshot: true, variantSnapshot: true } },
           order: { select: {
             ...reservationFields, orderId: true, storeNameSnapshot: true,
@@ -103,7 +104,7 @@ export class PqrsInboxService {
     const { order, orderLine } = row;
     return {
       ...inboxItem(row), revision: row.revision, name: row.name, email: row.email,
-      description: row.description, requestedResolution: row.requestedResolution, staff,
+      description: row.description, requestedResolution: row.requestedResolution, attachments: row.attachments, staff,
       order: order && {
         id: order.orderId, store: order.storeNameSnapshot ?? order.shippingQuote.storeSlug,
         createdAt: order.order.createdAt.toISOString(), status: orderStatus(order, new Date()),
@@ -117,6 +118,17 @@ export class PqrsInboxService {
       },
       activities: row.activities.map(event => ({ ...event, createdAt: event.createdAt.toISOString() })),
     };
+  }
+
+  async attachment(caseId: string, id: string) {
+    this.validateId(caseId);
+    this.validateId(id);
+    const db = await pqrsDemoClient(this.database);
+    const file = await db.pqrsAttachment.findUnique({
+      where: { id, caseId }, select: { name: true, byteSize: true, content: true },
+    });
+    if (!file) throw new NotFoundException("Adjunto no encontrado.");
+    return file;
   }
 
   async record(id: string, actor: PqrsStaffMember, body: unknown) {
