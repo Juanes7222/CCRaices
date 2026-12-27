@@ -56,6 +56,7 @@ export async function publish(tx: Tx, storeId: string, proposal: Proposal, previ
     const category = await resolveCategory(tx, storeId, proposal.values.category);
     await replaceCatalogVersion(tx, current.versionId, {
       category: category.name, categoryId: category.id,
+      ...(photoId ? { imageKey: "media/productos/" + photoId } : {}),
       ...("name" in proposal.values ? { name: proposal.values.name, description: proposal.values.description } : {}),
     }, now);
   } else {
@@ -65,7 +66,7 @@ export async function publish(tx: Tx, storeId: string, proposal: Proposal, previ
 }
 
 export async function replaceCatalogVersion(tx: Tx, versionId: string, changes: {
-  name?: string; category?: string; categoryId?: string; description?: string; priceCop?: string;
+  name?: string; category?: string; categoryId?: string; description?: string; priceCop?: string; imageKey?: string;
 }, now: Date) {
   const version = await tx.productVersion.findUniqueOrThrow({
     where: { id: versionId }, include: { variants: { orderBy: { position: "asc" } } },

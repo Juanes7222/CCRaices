@@ -5,6 +5,7 @@ import type { CatalogAdminAccess, CatalogAdminDetail, CatalogAdminQueue, Catalog
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, type OnApplicationShutdown } from "@nestjs/common";
 import { z } from "zod";
 import { databaseTime, lockStoreCheckout } from "../orders/order-state";
+import { photoCropSchema, preparePhoto, type PhotoFile } from "../uploads/photo";
 import { readStoreProfile, saveStoreProfile } from "./store-profile";
 import { checkAccount, manageTeam, readTeam } from "./team";
 import { directSchema } from "./catalog-request-input";
@@ -22,7 +23,10 @@ const capabilities = {
 } satisfies Record<CatalogRequestKind, CatalogCapability>;
 const changes = z.union([
   z.strictObject({ draftId: z.uuidv4(), revision: z.int().positive() }),
-  z.strictObject({ change: directSchema, sku: z.string().min(1).max(64), versionId: z.uuid(), onHand: z.int().nonnegative() }),
+  z.strictObject({
+    change: directSchema, sku: z.string().min(1).max(64), versionId: z.uuid(), onHand: z.int().nonnegative(),
+    photo: z.literal("replace").optional(), crop: photoCropSchema.optional(),
+  }),
 ]);
 
 const queueStatus = z.enum(["submitted", "approved", "declined", "published"]);
@@ -224,18 +228,29 @@ export class CatalogAdminService implements OnApplicationShutdown {
     return manageTeam(await supplierDemoDatabase(this.db), customer, body);
   }
 
-  async applyDirect(customer: CustomerProfile, slug: string, body: unknown) {
+  async applyDirect(customer: CustomerProfile, slug: string, body: unknown, file?: PhotoFile) {
     const input = changes.safeParse(body);
     if (!input.success) throw new BadRequestException("Revisa los datos del producto.");
     const data = input.data;
+    const denied = new ForbiddenException("No tienes permiso para aplicar este cambio. Vuelve a abrir el producto.");
+    const replacement = "change" in data && data.photo === "replace";
+    if (replacement !== Boolean(file) || ("change" in data &&
+      ((replacement && data.change.kind !== "SOL-02") || (data.crop && !file)))) {
+      throw new BadRequestException("Revisa la foto del producto.");
+    }
     const db = await supplierDemoDatabase(this.db);
+    let image: Awaited<ReturnType<typeof preparePhoto>> | undefined;
+    if (file && "change" in data) {
+      const store = await db.store.findUnique({ where: { slug, isPublished: true }, select: { id: true } });
+      if (!store || !allowed(await authorization(db, customer), "edit_details", store.id)) throw denied;
+      image = await preparePhoto(file.buffer, "product", data.crop);
+    }
     return db.$transaction(async tx => {
       await lockSupplierAccount(tx, customer.id);
       const access = await authorization(tx, customer);
       const store = await tx.store.findUnique({ where: { slug, isPublished: true }, select: { id: true } });
       if (!store) throw new NotFoundException("Tienda no encontrada.");
       const storeId = store.id;
-      const denied = new ForbiddenException("No tienes permiso para aplicar este cambio. Vuelve a abrir el producto.");
       const draft = "draftId" in data ? await tx.supplierCatalogRequest.findUnique({
         include: { photo: { select: { id: true } } },
         where: { id: data.draftId, storeId, customerId: customer.id, revision: data.revision,
@@ -269,13 +284,26 @@ export class CatalogAdminService implements OnApplicationShutdown {
         previous = draft.previous as Baseline | null;
       }
       const now = await databaseTime(tx);
-      const productId = await publish(tx, storeId, change, previous, now, draft?.photo?.id);
+      let photoId = draft?.photo?.id;
+      if (image && previous) {
+        const requestId = randomUUID();
+        photoId = randomUUID();
+        // Record the published photo without putting a direct edit in the review queue.
+        await tx.$executeRaw`
+          INSERT INTO public.supplier_catalog_requests
+            (id, customer_id, store_id, product_id, kind, previous, proposal, status, published_at, published_by, updated_at)
+          VALUES (${requestId}::uuid, ${customer.id}::uuid, ${storeId}::uuid, ${previous.productId}::uuid, 'SOL-02',
+            ${JSON.stringify(previous)}::jsonb, ${JSON.stringify(change.values)}::jsonb, 'applied', ${now}, ${customer.id}, ${now})
+        `;
+        await tx.productPhoto.create({ data: { id: photoId, requestId, ...image }, select: { id: true } });
+      }
+      const productId = await publish(tx, storeId, change, previous, now, photoId);
       const sku = change.kind === "SOL-01" ? change.values.sku : previous!.sku;
       if (draft) await tx.supplierCatalogRequest.update({
         where: { id: draft.id }, data: { status: "applied", publishedAt: now, publishedBy: customer.id },
       });
       await audit(tx, { actorId: customer.id, storeId, action: capability, subjectId: productId,
-        details: { sku, draftId: draft?.id ?? null, previous, values: change.values } });
+        details: { sku, draftId: draft?.id ?? null, previous, values: change.values, photoId } });
       return { sku, retired: kind === "SOL-13" };
     });
   }

@@ -6,6 +6,7 @@ export interface CatalogProductBaseline {
   name: string;
   category: string | null;
   description: string | null;
+  imageKey?: string | null;
   priceCop: string;
   versionId: string;
   availableStock: number;

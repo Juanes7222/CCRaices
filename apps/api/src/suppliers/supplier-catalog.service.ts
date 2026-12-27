@@ -17,7 +17,7 @@ export type Baseline = CatalogProductBaseline & { productId: string; versionId: 
 export async function readBaseline(db: Pick<Client, "$queryRaw">, storeId: string, sku: string) {
   const [product] = await db.$queryRaw<Baseline[]>`
     SELECT sku, name, category, description, price_cop AS "priceCop", available_stock AS "availableStock",
-      on_hand AS "onHand", product_id AS "productId", product_version_id AS "versionId"
+      on_hand AS "onHand", product_id AS "productId", product_version_id AS "versionId", image_key AS "imageKey"
     FROM public.supplier_product_baseline WHERE store_id = ${storeId}::uuid AND sku = ${sku}
   `;
   return product;
@@ -136,12 +136,15 @@ export class SupplierCatalogService {
     const result = saveCatalogRequestSchema.safeParse(body);
     if (!result.success) throw new BadRequestException("Revisa los campos de la propuesta.");
     const { id, revision, sku, photo, crop, proposal: { kind, values } } = result.data;
-    if ((photo === "replace") !== !!file || (kind !== "SOL-01" && photo !== "keep") || (crop && !file)) {
+    if ((photo === "replace") !== !!file || (!["SOL-01", "SOL-02"].includes(kind) && photo !== "keep") || (crop && !file)) {
       throw new BadRequestException("Revisa la foto del producto.");
     }
     if ((kind === "SOL-01") === Boolean(sku)) throw new BadRequestException("Revisa el producto asociado.");
     const db = await supplierDemoDatabase(this.database.client);
-    if (file) scope(await membership(db, customerId), customerId);
+    if (file) {
+      const access = await membership(db, customerId);
+      if (!access.requests && !(access.createProduct && kind === "SOL-01")) throw new ForbiddenException("No puedes crear esta solicitud.");
+    }
     const image = file ? await preparePhoto(file.buffer, "product", crop) : null;
     await db.$transaction(async tx => {
       await lockSupplierAccount(tx, customerId);

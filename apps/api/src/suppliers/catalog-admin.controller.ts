@@ -1,4 +1,4 @@
-import { PhotoUpload, webpFile, type PhotoFile } from "../uploads/photo";
+import { PhotoUpload, photoPayload, webpFile, type PhotoFile } from "../uploads/photo";
 import { Body, Controller, Get, Header, Param, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CatalogAdminService } from "./catalog-admin.service";
@@ -72,8 +72,10 @@ export class CatalogAdminController {
 
   @Post("stores/:store/changes")
   @Header("Cache-Control", "private, no-store")
-  apply(@Req() request: CustomerRequest, @Param("store") store: string, @Body() body: unknown) {
-    return this.catalog.applyDirect(request.customer, store, body);
+  @UseInterceptors(PhotoUpload)
+  apply(@Req() request: CustomerRequest, @Param("store") store: string, @Body() body: unknown, @UploadedFile() file?: PhotoFile) {
+    const payload = body && typeof body === "object" && "payload" in body ? photoPayload(body.payload) : body;
+    return this.catalog.applyDirect(request.customer, store, payload, file);
   }
 
   @Get("stores/:store/products/:sku")
