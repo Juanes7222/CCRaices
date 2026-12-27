@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import type { PqrsOrder, PqrsReceipt, PqrsStatus, PqrsSummary } from "@ccraices/shared/pqrs";
+import type { PqrsLookup, PqrsOrder, PqrsReceipt, PqrsStatus, PqrsSummary } from "@ccraices/shared/pqrs";
 import kinds from "@ccraices/shared/pqrs-types.json";
 import {
   BadRequestException, ConflictException, Injectable, Logger,
@@ -173,7 +173,7 @@ export class PqrsService {
     }
   }
 
-  async consult(body: unknown): Promise<PqrsSummary> {
+  async consult(body: unknown): Promise<PqrsLookup> {
     const parsed = lookup.safeParse(body);
     const denied = "No encontramos una solicitud con ese radicado y código privado.";
     if (!parsed.success) throw new NotFoundException(denied);
@@ -183,9 +183,20 @@ export class PqrsService {
     const client = await pqrsDemoClient(this.database);
     const row = await client.pqrsCase.findUnique({
       where: { number, codeDigest: digest(parsed.data.privateCode) },
-      select: summaryFields,
+      select: {
+        ...summaryFields,
+        activities: {
+          where: { response: { not: null } },
+          orderBy: { revision: "desc" },
+          select: { response: true, createdAt: true },
+        },
+      },
     });
     if (!row) throw new NotFoundException(denied);
-    return summarizePqrs(row);
+    return {
+      ...summarizePqrs(row),
+      responses: row.activities.flatMap(({ response, createdAt }) =>
+        response === null ? [] : [{ text: response, publishedAt: createdAt.toISOString() }]),
+    };
   }
 }

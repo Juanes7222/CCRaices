@@ -106,6 +106,7 @@ model PqrsActivity {
   assignee         String?    @db.VarChar(100)
   assigneeId       String?    @map("assignee_id") @db.Uuid
   note            String      @db.VarChar(2000)
+  response        String?     @db.VarChar(4000)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   case            PqrsCase    @relation(fields: [caseId], references: [id], onDelete: Restrict)
   actor           PqrsStaff   @relation(fields: [actorId], references: [id], onDelete: Restrict)

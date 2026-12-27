@@ -15,7 +15,7 @@ const inboxFields = {
 } as const;
 const activityFields = {
   id: true, actorName: true, previousStatus: true, status: true, previousPriority: true,
-  priority: true, previousAssignee: true, assignee: true, note: true, createdAt: true,
+  priority: true, previousAssignee: true, assignee: true, note: true, response: true, createdAt: true,
 } as const;
 const status = z.enum(Object.keys(workflow.status) as (keyof typeof workflow.status)[]);
 const priority = z.enum(Object.keys(workflow.priority) as (keyof typeof workflow.priority)[]);
@@ -27,13 +27,15 @@ const listQuery = z.strictObject({
   assignee: z.union([z.uuid(), z.literal("unassigned")]).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
 });
+const activityText = z.string().trim().regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/u);
 const activityBody = z.strictObject({
   requestId: z.uuidv4(),
   revision: z.number().int().min(0).max(2147483646),
   status,
   priority,
   assigneeId: z.uuid().nullable(),
-  note: z.string().trim().min(3).max(2000).regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/u),
+  note: activityText.max(2000).refine(value => value.length === 0 || value.length >= 3),
+  response: activityText.overwrite(value => value.replace(/\r\n?/g, "\n")).min(3).max(4000).optional(),
 });
 const pageSize = 25;
 
@@ -134,8 +136,12 @@ export class PqrsInboxService {
   async record(id: string, actor: PqrsStaffMember, body: unknown) {
     this.validateId(id);
     const parsed = activityBody.safeParse(body);
-    if (!parsed.success) throw new BadRequestException("Revisa los datos y escribe una actuación de al menos tres caracteres.");
+    if (!parsed.success) throw new BadRequestException("Revisa los campos de la actuación. Cada texto debe tener al menos tres caracteres.");
     const next = parsed.data;
+    const response = next.response ?? null;
+    if (response && next.status !== "responded") {
+      throw new BadRequestException("Selecciona Respondida para publicar una respuesta al cliente.");
+    }
     const db = await pqrsDemoClient(this.database);
     return db.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM pqrs_cases WHERE id = ${id}::uuid FOR UPDATE`;
@@ -148,7 +154,9 @@ export class PqrsInboxService {
       if (saved) {
         if (saved.caseId === id && saved.actorId === actor.id && saved.revision === next.revision + 1
           && saved.status === next.status && saved.priority === next.priority
-          && saved.assigneeId === next.assigneeId && saved.note === next.note) return { revision: saved.revision };
+          && saved.assigneeId === next.assigneeId && saved.note === next.note && saved.response === response) {
+          return { revision: saved.revision };
+        }
         throw new ConflictException("La actuación ya se guardó con otros datos. Recarga el expediente.");
       }
       if (current.revision !== next.revision) {
@@ -157,6 +165,10 @@ export class PqrsInboxService {
       if (next.status !== current.status && !workflow.transitions[current.status].includes(next.status)) {
         throw new ConflictException("El expediente no puede pasar a ese estado desde su estado actual.");
       }
+      if (next.status === "responded" && current.status !== "responded" && !response) {
+        throw new BadRequestException("Escribe la respuesta que el cliente podrá consultar.");
+      }
+      if (!response && !next.note) throw new BadRequestException("Escribe una nota interna para registrar la actuación.");
       const assignee = next.assigneeId === current.assignee?.id ? current.assignee
         : next.assigneeId ? await tx.pqrsStaff.findUnique({
           where: { id: next.assigneeId, active: true }, select: staffFields,
@@ -170,6 +182,7 @@ export class PqrsInboxService {
         id: next.requestId, caseId: id, actorId: actor.id, actorName: actor.name, revision,
         previousStatus: current.status, status: next.status, previousPriority: current.priority, priority: next.priority,
         previousAssignee: current.assignee?.name, assignee: assignee?.name, assigneeId: next.assigneeId, note: next.note,
+        response,
       } });
       return { revision };
     }, { isolationLevel: "ReadCommitted" });

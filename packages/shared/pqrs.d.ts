@@ -62,6 +62,7 @@ export interface PqrsCaseDetail extends PqrsInboxItem {
     previousAssignee: string | null;
     assignee: string | null;
     note: string;
+    response: string | null;
     createdAt: string;
   }[];
 }
@@ -80,4 +81,8 @@ export interface PqrsSummary {
 
 export interface PqrsReceipt extends PqrsSummary {
   privateCode: string;
+}
+
+export interface PqrsLookup extends PqrsSummary {
+  responses: { text: string; publishedAt: string }[];
 }
