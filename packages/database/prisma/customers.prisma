@@ -8,6 +8,7 @@ model Customer {
   sessions     CustomerSession[]
   savedCart    SavedCustomerCart?
   orders       OrderConfirmation[]
+  pqrsCases    PqrsCase[]
 
   @@map("customers")
 }

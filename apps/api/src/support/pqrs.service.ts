@@ -1,0 +1,183 @@
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import type { PqrsOrder, PqrsReceipt, PqrsStatus, PqrsSummary } from "@ccraices/shared/pqrs";
+import kinds from "@ccraices/shared/pqrs-types.json";
+import {
+  BadRequestException, ConflictException, Injectable, Logger,
+  NotFoundException, ServiceUnavailableException, UnauthorizedException,
+} from "@nestjs/common";
+import { z } from "zod";
+import { CatalogDatabase } from "../catalog/catalog.database";
+import { CustomerAuthService } from "../customers/customer-auth.service";
+
+const singleLine = z.string().trim().regex(/^[^\p{Cc}]+$/u);
+const paragraph = z.string().trim().regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/u);
+const filing = z.strictObject({
+  requestKey: z.uuidv4(),
+  kind: z.string().refine(value => Object.hasOwn(kinds, value)),
+  name: singleLine.min(2).max(100),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  subject: singleLine.min(4).max(120),
+  description: paragraph.min(10).max(2000),
+  requestedResolution: paragraph.max(400).optional(),
+  orderId: z.uuid().optional(),
+  orderLineId: z.uuid().optional(),
+  paymentOutcome: z.enum(["approved", "rejected", "expired"]).optional(),
+  acceptedDemoConditions: z.literal(true),
+});
+
+const lookup = z.strictObject({
+  reference: z.string().trim().toUpperCase().regex(/^RAD-\d{1,19}$/),
+  privateCode: z.string().max(64).transform(value => value.replace(/[\s-]/g, "").toUpperCase())
+    .pipe(z.string().regex(/^[0-9A-F]{32}$/)),
+});
+
+const summaryFields = { number: true, status: true, createdAt: true } as const;
+
+function summarize(row: { number: bigint; status: PqrsStatus; createdAt: Date }): PqrsSummary {
+  return {
+    reference: "RAD-" + row.number.toString().padStart(6, "0"),
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function digest(value: string) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+// Only a retry holding the original request key can recover the same receipt.
+function codeFor(seed: string, requestKey: string) {
+  return createHmac("sha256", Buffer.from(seed, "hex")).update(requestKey)
+    .digest("hex").slice(0, 32).toUpperCase();
+}
+
+@Injectable()
+export class PqrsService {
+  private readonly logger = new Logger(PqrsService.name);
+
+  constructor(private readonly database: CatalogDatabase, private readonly accounts: CustomerAuthService) {}
+
+  private async demoClient() {
+    const client = this.database.client;
+    if (client) {
+      const [db] = await client.$queryRaw<{ demo: boolean }[]>`
+        SELECT current_database() = 'ccraices_demo' AS demo
+      `;
+      if (db.demo) return client;
+    }
+    throw new ServiceUnavailableException("La atención de prueba no está disponible.");
+  }
+
+  async orders(customerId: string): Promise<PqrsOrder[]> {
+    const client = await this.demoClient();
+    const rows = await client.orderConfirmation.findMany({
+      where: { customerId },
+      orderBy: [{ order: { createdAt: "desc" } }, { orderId: "desc" }],
+      select: {
+        orderId: true, storeNameSnapshot: true,
+        shippingQuote: { select: { storeSlug: true, subtotalCop: true, freightCop: true } },
+        simulatedPayments: { orderBy: { createdAt: "desc" }, select: { outcome: true, createdAt: true } },
+        order: { select: {
+          createdAt: true,
+          lines: {
+            orderBy: [{ skuSnapshot: "asc" }, { id: "asc" }],
+            select: { id: true, nameSnapshot: true, variantSnapshot: true, skuSnapshot: true },
+          },
+        } },
+      },
+    });
+    return rows.map(({ orderId, storeNameSnapshot, order, shippingQuote, simulatedPayments }) => ({
+      id: orderId,
+      storeName: storeNameSnapshot ?? shippingQuote.storeSlug,
+      createdAt: order.createdAt.toISOString(),
+      totalCop: shippingQuote.subtotalCop.plus(shippingQuote.freightCop).toNumber(),
+      products: order.lines.map(line => ({
+        id: line.id, name: line.nameSnapshot, variant: line.variantSnapshot, sku: line.skuSnapshot,
+      })),
+      payments: simulatedPayments.map(({ outcome, createdAt }) => ({ outcome, createdAt: createdAt.toISOString() })),
+    }));
+  }
+
+  async file(body: unknown, authorization?: string): Promise<PqrsReceipt> {
+    const parsed = filing.safeParse(body);
+    if (!parsed.success) throw new BadRequestException("Revisa los campos y acepta las condiciones de la demostración.");
+    const { requestKey, orderId, orderLineId, paymentOutcome, acceptedDemoConditions, requestedResolution, ...form } = parsed.data;
+    const customer = authorization ? await this.accounts.authenticate(authorization) : null;
+    if ((orderId || orderLineId || paymentOutcome) && !customer) throw new UnauthorizedException("Inicia sesión para asociar un pedido.");
+    if ((!orderId && (orderLineId || paymentOutcome)) || (orderLineId && paymentOutcome)) {
+      throw new BadRequestException("Elige un producto o un pago de tu pedido.");
+    }
+
+    try {
+      const client = await this.demoClient();
+      const requestDigest = digest(requestKey);
+      if (orderId && customer) {
+        const owned = await client.orderConfirmation.findUnique({
+          where: { orderId, customerId: customer.id },
+          select: {
+            order: { select: { lines: { select: { id: true } } } },
+            simulatedPayments: { select: { outcome: true } },
+          },
+        });
+        if (!owned) throw new BadRequestException("Elige un pedido de tu cuenta.");
+        const productIssue = ["product_report", "warranty", "return"].includes(form.kind);
+        if ((productIssue && !orderLineId) || (orderLineId && (form.kind === "payment_issue"
+          || !owned.order.lines.some(line => line.id === orderLineId)))) {
+          throw new BadRequestException("Elige un producto de ese pedido.");
+        }
+        if (paymentOutcome && (productIssue || !owned.simulatedPayments.some(payment => payment.outcome === paymentOutcome))) {
+          throw new BadRequestException("Elige un pago de ese pedido.");
+        }
+        if (form.kind === "payment_issue" && !paymentOutcome && owned.simulatedPayments.length) {
+          // A payment may have appeared after an order-only case was filed.
+          const retry = await client.pqrsCase.findUnique({
+            where: { requestDigest, customerId: customer.id, orderId }, select: { id: true },
+          });
+          if (!retry) throw new BadRequestException("Elige un intento de pago de ese pedido.");
+        }
+      }
+
+      const details = {
+        ...form,
+        customerId: customer?.id ?? null,
+        orderId: orderId ?? null,
+        orderLineId: orderLineId ?? null,
+        paymentOutcome: paymentOutcome ?? null,
+        requestedResolution: requestedResolution ?? null,
+      };
+      const codeSeed = randomBytes(32).toString("hex");
+      await client.pqrsCase.createMany({
+        data: { ...details, requestDigest, codeSeed, codeDigest: digest(codeFor(codeSeed, requestKey)),
+          consentVersion: "pqrs-demo-v1" },
+        skipDuplicates: true,
+      });
+      const saved = await client.pqrsCase.findUnique({
+        where: { requestDigest, ...details }, select: { ...summaryFields, codeSeed: true },
+      });
+      if (!saved) throw new ConflictException("La radicación anterior tiene otros datos. Usa los datos originales para reintentar.");
+      const code = codeFor(saved.codeSeed, requestKey);
+      return { ...summarize(saved), privateCode: code.match(/.{4}/g)!.join("-") };
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof ConflictException
+        || error instanceof ServiceUnavailableException) throw error;
+      this.logger.error("No se pudo radicar una PQRS.");
+      throw new ServiceUnavailableException("No pudimos radicar la solicitud. Puedes reintentar.");
+    }
+  }
+
+  async consult(body: unknown): Promise<PqrsSummary> {
+    const parsed = lookup.safeParse(body);
+    const denied = "No encontramos una solicitud con ese radicado y código privado.";
+    if (!parsed.success) throw new NotFoundException(denied);
+    const number = BigInt(parsed.data.reference.slice(4));
+    if (number < 1n || number > 9_223_372_036_854_775_807n) throw new NotFoundException(denied);
+
+    const client = await this.demoClient();
+    const row = await client.pqrsCase.findUnique({
+      where: { number, codeDigest: digest(parsed.data.privateCode) },
+      select: summaryFields,
+    });
+    if (!row) throw new NotFoundException(denied);
+    return summarize(row);
+  }
+}

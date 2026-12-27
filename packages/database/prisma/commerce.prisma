@@ -75,7 +75,9 @@ model OrderLine {
   order            Order          @relation(fields: [orderId, storeId], references: [id, storeId], onDelete: Restrict, onUpdate: Restrict)
   product          Product        @relation(fields: [productId, storeId], references: [id, storeId], onDelete: Restrict, onUpdate: Restrict)
   productVersion   ProductVersion @relation(fields: [productVersionId, productId], references: [id, productId], onDelete: Restrict, onUpdate: Restrict)
+  pqrsCases        PqrsCase[]
 
+  @@unique([orderId, id])
   @@index([orderId, storeId])
   @@index([productId, storeId])
   @@index([productVersionId, productId])
@@ -95,6 +97,7 @@ model OrderConfirmation {
   shippingQuote      ShippingQuote @relation(fields: [shippingQuoteId], references: [id], onDelete: Restrict)
   customer           Customer?     @relation(fields: [customerId], references: [id], onDelete: Restrict)
   simulatedPayments  SimulatedPayment[]
+  pqrsCases          PqrsCase[]
 
   @@index([customerId])
   @@map("order_confirmations")
@@ -113,6 +116,7 @@ model SimulatedPayment {
   outcome   SimulatedPaymentOutcome
   createdAt DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   confirmation OrderConfirmation    @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  pqrsCases PqrsCase[]
 
   @@id([orderId, outcome])
   @@map("simulated_payments")

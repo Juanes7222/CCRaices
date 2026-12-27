@@ -1,0 +1,37 @@
+enum PqrsStatus {
+  filed
+  in_review
+  resolved
+  closed
+
+  @@map("pqrs_status")
+}
+
+model PqrsCase {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number         BigInt            @unique @default(autoincrement()) @map("reference_number")
+  requestDigest  String            @unique @map("request_digest") @db.Char(64)
+  codeSeed       String            @map("code_seed") @db.Char(64)
+  codeDigest     String            @map("code_digest") @db.Char(64)
+  customerId     String?           @map("customer_id") @db.Uuid
+  orderId        String?           @map("order_id") @db.Uuid
+  orderLineId    String?           @map("order_line_id") @db.Uuid
+  paymentOutcome SimulatedPaymentOutcome? @map("payment_outcome")
+  kind           String            @db.VarChar(32)
+  name           String            @db.VarChar(100)
+  email          String            @db.VarChar(254)
+  subject        String            @db.VarChar(120)
+  description    String            @db.Text
+  requestedResolution String?     @map("requested_resolution") @db.VarChar(400)
+  consentVersion String            @map("consent_version") @db.VarChar(32)
+  status         PqrsStatus        @default(filed)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  customer       Customer?         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  order          OrderConfirmation? @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  orderLine      OrderLine?         @relation(fields: [orderId, orderLineId], references: [orderId, id], onDelete: Restrict, onUpdate: Restrict)
+  payment        SimulatedPayment?  @relation(fields: [orderId, paymentOutcome], references: [orderId, outcome], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([customerId])
+  @@index([orderId])
+  @@map("pqrs_cases")
+}

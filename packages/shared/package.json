@@ -3,6 +3,10 @@
   "private": true,
   "exports": {
     "./colombia.json": "./colombia.json",
+    "./pqrs-types.json": "./pqrs-types.json",
+    "./pqrs": {
+      "types": "./pqrs.d.ts"
+    },
     "./customers": {
       "types": "./customers.d.ts"
     },

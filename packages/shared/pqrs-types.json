@@ -1,0 +1,15 @@
+{
+  "petition": "Petición",
+  "complaint": "Queja",
+  "claim": "Reclamo",
+  "suggestion": "Sugerencia",
+  "compliment": "Felicitación",
+  "warranty": "Garantía",
+  "return": "Devolución",
+  "order_issue": "Inconveniente con un pedido",
+  "payment_issue": "Problema con un pago",
+  "product_report": "Reporte de un producto",
+  "seller_issue": "Problema con un proveedor",
+  "technical_issue": "Problema tecnológico",
+  "other": "Otras solicitudes"
+}
