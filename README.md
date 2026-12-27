@@ -32,6 +32,14 @@ Compose arranca PostgreSQL en `127.0.0.1:5432` y Redis en `127.0.0.1:6379`. `pnp
 - La API y el worker usan `ccraices_app`, un rol de PostgreSQL sin privilegios administrativos. Prisma usa una credencial separada para la CLI local. Redis exige autenticación y limita el acceso de la aplicación a las claves y canales de BullMQ. [Atributos de roles en PostgreSQL](https://www.postgresql.org/docs/18/role-attributes.html) · [ACL de Redis](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/)
 - Los servicios tienen volúmenes nombrados y logs con rotación. Redis usa persistencia AOF y la política `noeviction` para conservar los trabajos de BullMQ. [Logs de Docker](https://docs.docker.com/engine/logging/configure/) · [Configuración de Redis para BullMQ](https://docs.bullmq.io/guide/going-to-production)
 
+## Archivos e imágenes en desarrollo
+
+`pnpm dev:infra` inicia también ClamAV en `127.0.0.1:3310`. El contenedor conserva las firmas en un volumen y las actualiza con FreshClam. Mantén el puerto de ClamD en la interfaz local. Si el servicio está iniciando, revisa `docker compose ps clamav` y `docker compose logs --tail 25 clamav`. La API rechaza nuevas cargas si no recibe una respuesta limpia del antivirus. Los formularios sin archivos siguen disponibles.
+
+Las portadas de tienda y las fotos de productos comparten el selector en `apps/web/src/app/media`, los límites en `packages/shared/photo.json` y el procesamiento en `apps/api/src/uploads`. La API admite JPG, PNG o WebP estáticos de hasta 4 MB y 24 megapíxeles. Tras el análisis, Sharp corrige la orientación y genera WebP sin los metadatos del original. Los productos tienen una versión de hasta 1600 px y una miniatura de hasta 560 px. La foto del borrador requiere una sesión autorizada. La ruta pública sirve únicamente fotos vinculadas a una versión publicada de una tienda visible.
+
+Los adjuntos nuevos de PQRS pasan por el mismo antivirus, pero conservan su formato original como evidencia. El escaneo no es retroactivo.
+
 ## Esquema de PostgreSQL
 
 Con PostgreSQL local en marcha, aplica las migraciones y carga los catálogos de referencia desde la raíz.

@@ -3,15 +3,12 @@ import type { createPrismaClient } from "@ccraices/database/client";
 import type { CustomerProfile } from "@ccraices/shared/customers";
 import type { StoreProfileSettings } from "@ccraices/shared/suppliers";
 import { BadRequestException, ConflictException } from "@nestjs/common";
-import sharp from "sharp";
+import { photoPayload, preparePhoto, type PhotoFile } from "../uploads/photo";
 import { z } from "zod";
 import { lockSupplierAccount } from "./supplier-access";
 import { requireStoreManager } from "./team";
 
 type DB = ReturnType<typeof createPrismaClient>;
-type Upload = { buffer: Buffer };
-export const maxPhotoBytes = 4 * 1024 * 1024;
-const maxStoredBytes = 2 * 1024 * 1024;
 
 const line = (max: number) => z.string().trim().max(max).regex(/^[^\p{Cc}]*$/u);
 const text = (max: number) => z.string().trim().max(max).regex(/^[^\u0000]*$/u);
@@ -26,20 +23,6 @@ const fields = z.strictObject({
   photo: z.enum(["keep", "replace", "restore"]),
 });
 
-async function preparePhoto({ buffer }: Upload) {
-  if (!buffer.length || buffer.length > maxPhotoBytes) throw new BadRequestException("La foto puede pesar hasta 4 MB.");
-  try {
-    const photo = sharp(buffer, { limitInputPixels: 24_000_000, failOn: "warning" });
-    const { format, pages } = await photo.metadata();
-    if (!format || !["jpeg", "png", "webp"].includes(format) || (pages ?? 1) > 1) throw new Error();
-    const content = await photo.rotate().resize({ width: 1600, height: 1200, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 }).toBuffer();
-    if (content.length > maxStoredBytes) throw new Error();
-    return content;
-  } catch {
-    throw new BadRequestException("Selecciona una foto JPG, PNG o WebP válida de hasta 24 megapíxeles.");
-  }
-}
 
 export function readStoreProfile(db: DB, actor: CustomerProfile): Promise<StoreProfileSettings> {
   return db.$transaction(async tx => {
@@ -58,19 +41,13 @@ export function readStoreProfile(db: DB, actor: CustomerProfile): Promise<StoreP
   }, { isolationLevel: "RepeatableRead" });
 }
 
-export async function saveStoreProfile(db: DB, actor: CustomerProfile, input: unknown, file?: Upload) {
-  let payload: unknown;
-  try {
-    payload = typeof input === "string" ? JSON.parse(input) : null;
-  } catch {
-    throw new BadRequestException("Revisa los datos del negocio.");
-  }
-  const parsed = fields.safeParse(payload);
+export async function saveStoreProfile(db: DB, actor: CustomerProfile, input: unknown, file?: PhotoFile) {
+  const parsed = fields.safeParse(photoPayload(input));
   if (!parsed.success) throw new BadRequestException("Revisa los campos y sus límites de caracteres.");
   const { revision, slug, photo, ...profile } = parsed.data;
   if ((photo === "replace") !== Boolean(file)) throw new BadRequestException("Selecciona una foto válida.");
   await requireStoreManager(db, actor);
-  const content = file ? await preparePhoto(file) : undefined;
+  const image = file ? await preparePhoto(file.buffer, "store") : undefined;
 
   return db.$transaction(async tx => {
     await lockSupplierAccount(tx, actor.id);
@@ -83,8 +60,8 @@ export async function saveStoreProfile(db: DB, actor: CustomerProfile, input: un
       },
     });
     if (!updated.count) throw new ConflictException("La configuración cambió. Recarga la página antes de guardar.");
-    if (content) {
-      const data = { id: randomUUID(), content: new Uint8Array(content) };
+    if (image) {
+      const data = { id: randomUUID(), ...image };
       await tx.storeProfilePhoto.upsert({ where: { storeId }, create: { storeId, ...data }, update: data });
     } else if (photo === "restore") {
       await tx.storeProfilePhoto.deleteMany({ where: { storeId } });

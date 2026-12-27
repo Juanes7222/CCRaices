@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { photoCropSchema } from "../uploads/photo";
 
 const name = z.string().trim().min(2).max(160);
 const category = z.string().trim().min(2).max(100);
@@ -46,6 +47,8 @@ export const directSchema = z.discriminatedUnion("kind", [
 ]);
 
 export const saveCatalogRequestSchema = z.strictObject({
+  photo: z.enum(["keep", "replace", "restore"]).default("keep"),
+  crop: photoCropSchema.optional(),
   id: z.uuidv4(),
   revision: z.int().nonnegative(),
   sku: z.string().max(64).optional(),

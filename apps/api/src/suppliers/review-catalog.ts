@@ -13,7 +13,7 @@ type Proposal = z.infer<typeof directSchema> | z.infer<typeof proposalSchema>;
 
 export type CatalogDecision = "approve" | "decline" | "publish";
 
-export async function publish(tx: Tx, storeId: string, proposal: Proposal, previous: Baseline | null, now: Date) {
+export async function publish(tx: Tx, storeId: string, proposal: Proposal, previous: Baseline | null, now: Date, photoId?: string) {
   if (proposal.kind === "SOL-01") {
     const category = await resolveCategory(tx, storeId, proposal.values.category);
     const { sku, name, description, priceCop, onHand, weightKg, packedWeightKg,
@@ -26,6 +26,7 @@ export async function publish(tx: Tx, storeId: string, proposal: Proposal, previ
       inventory: { create: { onHand: Number(onHand) } },
       versions: { create: {
         version: 1, status: "PUBLISHED", publishedAt: now, name, category: category.name, categoryId: category.id,
+        imageKey: photoId ? "media/productos/" + photoId : null,
         description, priceCop, weightKg, packedWeightKg,
         packedLengthCm: lengthCm, packedWidthCm: widthCm, packedHeightCm: heightCm, leadTime,
         variants: { create: variants.split(",").map((label, index) => ({ label: label.trim(), position: index + 1 })) },
@@ -84,13 +85,13 @@ export async function replaceCatalogVersion(tx: Tx, versionId: string, changes: 
 export async function decideCatalog(
   tx: Tx & Pick<DB, "supplierCatalogRequest">, id: string, action: CatalogDecision, actor: string, decision?: string,
 ) {
-  const request = await tx.supplierCatalogRequest.findUniqueOrThrow({ where: { id } });
+  const request = await tx.supplierCatalogRequest.findUniqueOrThrow({ where: { id }, include: { photo: { select: { id: true } } } });
   const now = await databaseTime(tx);
   if (action === "publish") {
     if (request.status === "published") return false;
     if (request.status !== "approved") throw new ConflictException("Primero aprueba la solicitud.");
     const proposal = proposalSchema.parse({ kind: request.kind, values: request.proposal });
-    await publish(tx, request.storeId, proposal, request.previous as Baseline | null, now);
+    await publish(tx, request.storeId, proposal, request.previous as Baseline | null, now, request.photo?.id);
     await tx.supplierCatalogRequest.update({ where: { id }, data: { status: "published", publishedAt: now, publishedBy: actor } });
     return true;
   }

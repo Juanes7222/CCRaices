@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Module, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Module, Param, Post, Put, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { PhotoUpload, photoPayload, webpFile, type PhotoFile } from "../uploads/photo";
 import { CatalogModule } from "../catalog/catalog.module";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CustomersModule } from "../customers/customers.module";
@@ -112,8 +113,17 @@ class SupplierCatalogController {
 
   @Post("requests")
   @Header("Cache-Control", "private, no-store")
-  save(@Req() request: CustomerRequest, @Body() body: unknown) {
-    return this.catalog.save(request.customer.id, body);
+  @UseInterceptors(PhotoUpload)
+  save(@Req() request: CustomerRequest, @Body() body: unknown, @UploadedFile() file?: PhotoFile) {
+    const payload = body && typeof body === "object" && "payload" in body ? photoPayload(body.payload) : body;
+    return this.catalog.save(request.customer.id, payload, file);
+  }
+
+  @Get("photos/:id")
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async photo(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return webpFile(await this.catalog.photo(request.customer.id, id));
   }
 
   @Post("requests/:id/submit")

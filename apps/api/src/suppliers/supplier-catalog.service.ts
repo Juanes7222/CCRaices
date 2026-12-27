@@ -1,6 +1,8 @@
 import type { CatalogProductBaseline, CatalogRequest, CatalogRequestKind, CatalogRequestSummary } from "@ccraices/shared/supplier-catalog";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import { preparePhoto, type PhotoFile } from "../uploads/photo";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { databaseTime } from "../orders/order-state";
 import { createCategory, resolveCategory } from "./product-categories";
@@ -9,7 +11,7 @@ import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
 
 type Client = NonNullable<CatalogDatabase["client"]>;
 type Tx = Pick<Client, "$queryRaw" | "supplierMembership" | "supplierCatalogRequest">;
-type RequestRow = NonNullable<Awaited<ReturnType<Client["supplierCatalogRequest"]["findFirst"]>>>;
+type RequestRow = NonNullable<Awaited<ReturnType<Client["supplierCatalogRequest"]["findFirst"]>>> & { photo?: { id: string } | null };
 export type Baseline = CatalogProductBaseline & { productId: string; versionId: string };
 
 export async function readBaseline(db: Pick<Client, "$queryRaw">, storeId: string, sku: string) {
@@ -41,7 +43,7 @@ function scope(access: Awaited<ReturnType<typeof membership>>, customerId: strin
 export function summarizeCatalogRequest(row: RequestRow): CatalogRequestSummary {
   const proposal = row.proposal as Record<string, string>;
   const previous = row.previous as Baseline | null;
-  return { id: row.id, kind: row.kind as CatalogRequestKind, status: row.status === "applied" ? "published" : row.status,
+  return { id: row.id, photoId: row.photo?.id, kind: row.kind as CatalogRequestKind, status: row.status === "applied" ? "published" : row.status,
     subject: proposal.name || previous?.name || proposal.sku || "Producto nuevo", updatedAt: row.updatedAt.toISOString() };
 }
 
@@ -111,17 +113,36 @@ export class SupplierCatalogService {
     validateId(id);
     const db = await supplierDemoDatabase(this.database.client);
     const access = await membership(db, customerId);
-    const row = await db.supplierCatalogRequest.findUnique({ where: { id, ...scope(access, customerId), status: { not: "applied" } } });
+    const row = await db.supplierCatalogRequest.findUnique({
+      where: { id, ...scope(access, customerId), status: { not: "applied" } }, include: { photo: { select: { id: true } } },
+    });
     if (!row) throw new NotFoundException("Solicitud no encontrada.");
     return { ...catalogRequestDetail(row, row.status === "draft" && row.customerId === customerId), ownRequest: row.customerId === customerId };
   }
 
-  async save(customerId: string, body: unknown) {
+  async photo(customerId: string, id: string) {
+    validateId(id);
+    const db = await supplierDemoDatabase(this.database.client);
+    const access = await membership(db, customerId);
+    const photo = await db.productPhoto.findFirst({
+      where: { id, request: { ...scope(access, customerId), status: { not: "applied" } } },
+      select: { thumbnail: true },
+    });
+    if (!photo) throw new NotFoundException("Foto no encontrada.");
+    return photo.thumbnail;
+  }
+
+  async save(customerId: string, body: unknown, file?: PhotoFile) {
     const result = saveCatalogRequestSchema.safeParse(body);
     if (!result.success) throw new BadRequestException("Revisa los campos de la propuesta.");
-    const { id, revision, sku, proposal: { kind, values } } = result.data;
+    const { id, revision, sku, photo, crop, proposal: { kind, values } } = result.data;
+    if ((photo === "replace") !== !!file || (kind !== "SOL-01" && photo !== "keep") || (crop && !file)) {
+      throw new BadRequestException("Revisa la foto del producto.");
+    }
     if ((kind === "SOL-01") === Boolean(sku)) throw new BadRequestException("Revisa el producto asociado.");
     const db = await supplierDemoDatabase(this.database.client);
+    if (file) scope(await membership(db, customerId), customerId);
+    const image = file ? await preparePhoto(file.buffer, "product", crop) : null;
     await db.$transaction(async tx => {
       await lockSupplierAccount(tx, customerId);
       const { storeId, requests, createProduct } = await membership(tx, customerId);
@@ -146,17 +167,23 @@ export class SupplierCatalogService {
         await tx.supplierCatalogRequest.update({
           where: { id }, data: { proposal: values, revision: { increment: 1 } },
         });
-        return;
+      } else {
+        if (revision !== 0) throw new ConflictException("El borrador ya no está disponible.");
+        const previous = baseline ? JSON.stringify(baseline) : null;
+        const insert = await tx.$executeRaw`
+          INSERT INTO public.supplier_catalog_requests (id, customer_id, store_id, product_id, kind, previous, proposal, updated_at)
+          VALUES (${id}::uuid, ${customerId}::uuid, ${storeId}::uuid, ${baseline?.productId ?? null}::uuid,
+            ${kind}, ${previous}::jsonb, ${JSON.stringify(values)}::jsonb, statement_timestamp())
+          ON CONFLICT (id) DO NOTHING
+        `;
+        if (!insert) throw new ConflictException("Abre la solicitud para consultar la versión guardada.");
       }
-      if (revision !== 0) throw new ConflictException("El borrador ya no está disponible.");
-      const previous = baseline ? JSON.stringify(baseline) : null;
-      const insert = await tx.$executeRaw`
-        INSERT INTO public.supplier_catalog_requests (id, customer_id, store_id, product_id, kind, previous, proposal, updated_at)
-        VALUES (${id}::uuid, ${customerId}::uuid, ${storeId}::uuid, ${baseline?.productId ?? null}::uuid,
-          ${kind}, ${previous}::jsonb, ${JSON.stringify(values)}::jsonb, statement_timestamp())
-        ON CONFLICT (id) DO NOTHING
-      `;
-      if (!insert) throw new ConflictException("Abre la solicitud para consultar la versión guardada.");
+      if (image) {
+        const data = { id: randomUUID(), ...image };
+        await tx.productPhoto.upsert({ where: { requestId: id }, create: { requestId: id, ...data }, update: data });
+      } else if (photo === "restore") {
+        await tx.productPhoto.deleteMany({ where: { requestId: id } });
+      }
     });
     return { id };
   }

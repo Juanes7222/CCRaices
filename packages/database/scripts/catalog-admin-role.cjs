@@ -48,6 +48,7 @@ async function provisionCatalogAdmin(db, databaseUrl) {
       GRANT SELECT ON public.catalog_grants TO ccraices_catalog_admin;
       GRANT INSERT ON public.catalog_audit_events TO ccraices_catalog_admin;
       GRANT SELECT ON public.supplier_catalog_requests, public.product_categories TO ccraices_catalog_admin;
+      GRANT SELECT ON public.product_photos TO ccraices_catalog_admin;
       GRANT UPDATE (status, reviewed_at, reviewed_by, decision, published_at, published_by, updated_at)
         ON public.supplier_catalog_requests TO ccraices_catalog_admin;
       GRANT SELECT, INSERT ON public.products, public.product_versions, public.product_version_variants, public.inventory

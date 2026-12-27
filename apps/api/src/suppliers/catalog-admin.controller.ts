@@ -1,5 +1,4 @@
-import { FileInterceptor } from "@nestjs/platform-express";
-import { maxPhotoBytes } from "./store-profile";
+import { PhotoUpload, webpFile, type PhotoFile } from "../uploads/photo";
 import { Body, Controller, Get, Header, Param, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CatalogAdminService } from "./catalog-admin.service";
@@ -27,6 +26,13 @@ export class CatalogAdminController {
     return this.catalog.detail(request.customer, id);
   }
 
+  @Get("photos/:id")
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async photo(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return webpFile(await this.catalog.photo(request.customer, id));
+  }
+
   @Post("requests/:id")
   @Header("Cache-Control", "private, no-store")
   decide(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
@@ -41,10 +47,8 @@ export class CatalogAdminController {
 
   @Post("store-profile")
   @Header("Cache-Control", "private, no-store")
-  @UseInterceptors(FileInterceptor("photo", {
-    limits: { fileSize: maxPhotoBytes + 1, fields: 1, fieldSize: 16_384, parts: 3 },
-  }))
-  updateStoreProfile(@Req() request: CustomerRequest, @Body("profile") profile: unknown, @UploadedFile() photo?: { buffer: Buffer }) {
+  @UseInterceptors(PhotoUpload)
+  updateStoreProfile(@Req() request: CustomerRequest, @Body("profile") profile: unknown, @UploadedFile() photo?: PhotoFile) {
     return this.catalog.updateStoreProfile(request.customer, profile, photo);
   }
 

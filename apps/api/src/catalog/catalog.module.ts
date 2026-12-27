@@ -1,4 +1,5 @@
-import { Controller, Get, Header, Module, Param, ParseUUIDPipe, StreamableFile } from "@nestjs/common";
+import { Controller, Get, Header, Module, Param, ParseUUIDPipe, Query } from "@nestjs/common";
+import { webpFile } from "../uploads/photo";
 import { CatalogService } from "./catalog.service";
 import { CatalogDatabase } from "./catalog.database";
 
@@ -7,9 +8,15 @@ class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
   @Get("store-photos/:id")
+  @Header("X-Content-Type-Options", "nosniff")
   async storePhoto(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
-    const bytes = await this.catalog.storePhoto(id);
-    return new StreamableFile(bytes, { type: "image/webp", length: bytes.byteLength });
+    return webpFile(await this.catalog.storePhoto(id));
+  }
+
+  @Get("product-photos/:id")
+  @Header("X-Content-Type-Options", "nosniff")
+  async productPhoto(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string, @Query("size") size?: string) {
+    return webpFile(await this.catalog.productPhoto(id, size === "small"));
   }
 
   @Get()

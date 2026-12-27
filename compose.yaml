@@ -1,6 +1,17 @@
 name: ccraices-dev
 
 services:
+  clamav:
+    image: clamav/clamav:stable@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - clamav_signatures:/var/lib/clamav
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+
   postgres:
     image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     environment:
@@ -55,6 +66,7 @@ services:
       driver: local
 
 volumes:
+  clamav_signatures:
   postgres_data:
   redis_data:
 

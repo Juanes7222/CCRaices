@@ -119,7 +119,7 @@ export class CatalogAdminService implements OnApplicationShutdown {
       for (const group of groups) counts[queueStatus.parse(group.status)] = group._count;
       const rows = await tx.supplierCatalogRequest.findMany({
         where: { ...scope, status: status.data },
-        include: { store: { select: { name: true } } },
+        include: { store: { select: { name: true } }, photo: { select: { id: true } } },
         orderBy: [{ submittedAt: "desc" }, { id: "desc" }], skip: (Number(pageInput) - 1) * 20, take: 21,
       });
       return {
@@ -131,6 +131,19 @@ export class CatalogAdminService implements OnApplicationShutdown {
     }, { isolationLevel: "RepeatableRead" });
   }
 
+  async photo(customer: CustomerProfile, id: string) {
+    checkId(id);
+    const db = await supplierDemoDatabase(this.db);
+    const access = await authorization(db, customer);
+    const photo = await db.productPhoto.findFirst({
+      where: { id, request: { status: { notIn: ["draft", "applied"] },
+        ...(access.creator ? {} : { storeId: { in: inboxStores(access) } }) } },
+      select: { thumbnail: true },
+    });
+    if (!photo) throw new NotFoundException("Foto no encontrada.");
+    return photo.thumbnail;
+  }
+
   async detail(customer: CustomerProfile, id: string): Promise<CatalogAdminDetail> {
     checkId(id);
     const db = await supplierDemoDatabase(this.db);
@@ -138,7 +151,7 @@ export class CatalogAdminService implements OnApplicationShutdown {
       const access = await authorization(tx, customer);
       const row = await tx.supplierCatalogRequest.findUnique({
         where: { id, status: { notIn: ["draft", "applied"] }, ...(access.creator ? {} : { storeId: { in: inboxStores(access) } }) },
-        include: { store: { select: { name: true } }, customer: { select: { name: true } } },
+        include: { store: { select: { name: true } }, customer: { select: { name: true } }, photo: { select: { id: true } } },
       });
       if (!row) throw new NotFoundException("Solicitud no encontrada.");
       const actorIds = [row.reviewedBy, row.publishedBy].flatMap(id => id && z.uuid().safeParse(id).success ? [id] : []);
@@ -224,6 +237,7 @@ export class CatalogAdminService implements OnApplicationShutdown {
       const storeId = store.id;
       const denied = new ForbiddenException("No tienes permiso para aplicar este cambio. Vuelve a abrir el producto.");
       const draft = "draftId" in data ? await tx.supplierCatalogRequest.findUnique({
+        include: { photo: { select: { id: true } } },
         where: { id: data.draftId, storeId, customerId: customer.id, revision: data.revision,
           status: { in: ["draft", "submitted"] } },
       }) : null;
@@ -255,7 +269,7 @@ export class CatalogAdminService implements OnApplicationShutdown {
         previous = draft.previous as Baseline | null;
       }
       const now = await databaseTime(tx);
-      const productId = await publish(tx, storeId, change, previous, now);
+      const productId = await publish(tx, storeId, change, previous, now, draft?.photo?.id);
       const sku = change.kind === "SOL-01" ? change.values.sku : previous!.sku;
       if (draft) await tx.supplierCatalogRequest.update({
         where: { id: draft.id }, data: { status: "applied", publishedAt: now, publishedBy: customer.id },

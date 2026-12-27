@@ -14,6 +14,7 @@ export interface CatalogProductBaseline {
 
 export interface CatalogRequestSummary {
   id: string;
+  photoId?: string;
   kind: CatalogRequestKind;
   status: CatalogRequestStatus;
   subject: string;

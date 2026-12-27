@@ -20,7 +20,7 @@ function deployMigrations(url) {
 
 async function grantCatalogRead(client) {
   await client.query(
-    "GRANT SELECT ON public.public_catalog_projection, public.public_store_projection, public.public_store_profile_photos TO ccraices_app",
+    "GRANT SELECT ON public.public_catalog_projection, public.public_store_projection, public.public_store_profile_photos, public.public_product_photos TO ccraices_app",
   );
 }
 
@@ -91,6 +91,7 @@ async function main() {
       await demoAdmin.query("GRANT SELECT (id, name, slug) ON public.stores TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.supplier_memberships TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.supplier_product_baseline TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT, UPDATE (id, content, thumbnail), DELETE ON public.product_photos TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT (store_id, name) ON public.product_categories TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT (id, customer_id, store_id, product_id, kind, previous, proposal, updated_at) ON public.supplier_catalog_requests TO ccraices_app");
       await demoAdmin.query("GRANT UPDATE (previous, proposal, submitted_at, status, revision, updated_at) ON public.supplier_catalog_requests TO ccraices_app");

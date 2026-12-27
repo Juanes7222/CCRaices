@@ -30,9 +30,20 @@ model SupplierCatalogRequest {
   store       Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
   customer    Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
   product     Product? @relation(fields: [productId, storeId], references: [id, storeId], onDelete: Restrict)
+  photo       ProductPhoto?
 
   @@index([storeId, updatedAt(sort: Desc), id])
   @@index([customerId])
   @@index([productId, storeId])
   @@map("supplier_catalog_requests")
+}
+
+model ProductPhoto {
+  id        String @id @db.Uuid
+  requestId String @unique @map("request_id") @db.Uuid
+  request   SupplierCatalogRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  content   Bytes
+  thumbnail Bytes
+
+  @@map("product_photos")
 }

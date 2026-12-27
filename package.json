@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev:setup": "node infra/docker/setup-local.mjs",
-    "dev:infra": "docker compose up --wait --wait-timeout 60",
+    "dev:infra": "docker compose up --wait --wait-timeout 240",
     "dev": "turbo run dev",
     "dev:deno": "turbo run dev:deno",
     "build": "turbo run build",

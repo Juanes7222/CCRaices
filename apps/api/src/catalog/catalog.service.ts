@@ -17,6 +17,17 @@ export class CatalogService {
     return photo.content;
   }
 
+  async productPhoto(id: string, small: boolean) {
+    const prisma = this.database.client;
+    if (!prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
+    const [photo] = await prisma.$queryRaw<{ content: Uint8Array }[]>`
+      SELECT CASE WHEN ${small} THEN thumbnail ELSE content END AS content
+      FROM public.public_product_photos WHERE id = ${id}::uuid
+    `;
+    if (!photo) throw new NotFoundException("Foto no encontrada.");
+    return photo.content;
+  }
+
   async read(prisma: Pick<NonNullable<CatalogDatabase["client"]>, "$queryRaw"> | undefined = this.database.client): Promise<PublicCatalog> {
     if (!prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
 
