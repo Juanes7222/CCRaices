@@ -17,11 +17,11 @@ export function isKind(value?: string): value is CatalogRequestKind {
 }
 
 const fields = {
-  sku: "SKU propuesto", name: "Nombre", category: "Categoría", description: "Descripción",
+  sku: "Código SKU", name: "Nombre", category: "Categoría", description: "Descripción",
   priceCop: "Precio en COP", onHand: "Existencia física", weightKg: "Peso del producto (kg)",
   packedWeightKg: "Peso con empaque (kg)", lengthCm: "Largo del paquete (cm)",
   widthCm: "Ancho del paquete (cm)", heightCm: "Alto del paquete (cm)",
-  leadTime: "Tiempo de preparación", variants: "Variantes separadas por comas", reason: "Motivo de la solicitud",
+  leadTime: "Tiempo de preparación", variants: "Presentación", reason: "Motivo de la solicitud",
 };
 
 export const fieldNames = {

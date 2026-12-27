@@ -1,4 +1,5 @@
 import type { CatalogRequest } from "@ccraices/shared/supplier-catalog";
+import Image from "next/image";
 import { StoreLink as Link } from "../../../../store-link";
 import { money } from "../../../../../data/market";
 import { requestFilter } from "../filters";
@@ -10,6 +11,7 @@ import { catalogRequest, readStore } from "../../catalog-data";
 import { catalogDate, fieldLabel, kinds, statusLabel } from "../../request-fields";
 import { PublishChange, SubmitProposal } from "../forms";
 import { ProductForm } from "../product-form";
+import { ProductReview } from "../product-review";
 import styles from "../../catalog.module.css";
 
 export const metadata = { title: "Detalle de catálogo | Raíces" };
@@ -36,8 +38,13 @@ function Details({ request, edit, step, saved, sent, listQuery, directStore }: {
   const steps = proposalSteps(kind, !!directStore);
   const pending = nextIncomplete(steps, proposal);
   const editing = editable && edit && (pending >= 0 || steps[step] !== undefined);
+  const reviewingProduct = kind === "SOL-01" && editable && !editing && pending < 0;
   const path = requestsPath + "/" + id;
   const editPath = path + "?editar=1&" + (listQuery ? listQuery + "&" : "") + "paso=";
+  if (reviewingProduct) return <ProductReview values={proposal} steps={steps} editPath={editPath} direct={!!directStore} photoId={request.photoId}>
+    {directStore ? <PublishChange store={directStore} id={id} revision={revision} kind={kind} /> :
+      <SubmitProposal id={id} revision={revision} />}
+  </ProductReview>;
   const currentPrice = previous ? Number(previous.priceCop) : 0;
   const proposedPrice = Number(proposal.priceCop);
   const priceDifference = proposedPrice - currentPrice;
@@ -45,10 +52,11 @@ function Details({ request, edit, step, saved, sent, listQuery, directStore }: {
     <header className={styles.dossierTitle}>
       <h1>{editable && !editing ? directStore ? "Revisa el producto" : "Revisa tu propuesta" : kinds[kind]}</h1>
       {!editing && <span className={styles.badge} data-state={status}>{statusLabel[status]}</span>}
-      {previous ? <p>{previous.name} / {previous.sku}</p> : proposal.name && <p>{proposal.name}</p>}
+      {!editing && request.photoId && <Image src={"/media/borradores/" + request.photoId} alt={proposal.name || "Foto del producto"} width={144} height={144} unoptimized />}
+      {previous ? <p>{previous.name} / {previous.sku}</p> : !editing && proposal.name && <p>{proposal.name}</p>}
     </header>
     {editing ? <>
-      <ProductForm key={revision + ":" + step} previous={previous ?? undefined} step={step} saved={saved} context={{ id, kind, revision, listQuery, directStore, sku: previous?.sku }} initial={proposal} />
+      <ProductForm key={revision + ":" + step} previous={previous ?? undefined} step={step} saved={saved} photoId={request.photoId} context={{ id, kind, revision, listQuery, directStore, sku: previous?.sku }} initial={proposal} />
     </> : <>
       {editable && pending < 0 && <ProposalProgress current={steps.length} steps={steps} />}
       {sent && !directStore && status === "submitted" && <p role="status" className={styles.saved}>Solicitud enviada. Puedes consultar la decisión en Solicitudes.</p>}

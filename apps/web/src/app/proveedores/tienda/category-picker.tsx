@@ -8,8 +8,8 @@ import { changeProductCategory, createProductCategory } from "./solicitudes/acti
 import styles from "../supplier.module.css";
 import s from "./category.module.css";
 
-export function CategoryPicker({ options, value, onSelect }: {
-  options: string[]; value: string; onSelect: (name: string) => void;
+export function CategoryPicker({ options, value, onSelect, error: fieldError }: {
+  options: string[]; value: string; onSelect: (name: string) => void; error?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -43,7 +43,8 @@ export function CategoryPicker({ options, value, onSelect }: {
 
   return <div className={s.picker}>
     <label>Categoría
-      <select ref={select} name="category" value={selected ?? ""} required onChange={event => {
+      <select ref={select} name="category" value={selected ?? ""} required
+        aria-invalid={!!fieldError} aria-describedby={fieldError ? "category-error" : undefined} onChange={event => {
         setNotice("");
         onSelect(event.target.value);
       }}>
@@ -51,6 +52,7 @@ export function CategoryPicker({ options, value, onSelect }: {
         {categories.map(name => <option key={name} value={name}>{name}</option>)}
       </select>
     </label>
+    {fieldError && <p role="alert" id="category-error" className={styles.error}>{fieldError}</p>}
     <button className={s.add} type="button" onClick={() => {
       setError("");
       if (input.current) input.current.value = "";

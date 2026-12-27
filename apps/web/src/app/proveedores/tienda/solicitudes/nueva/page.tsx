@@ -22,8 +22,8 @@ export default async function NewProposal({ searchParams }: { searchParams: Prom
   </CatalogWorkspace>;
   return <CatalogWorkspace current={directStore ? "store" : "requests"}>
     <Back href={sku ? productPath(sku) : catalogPath}>{sku ? "Volver al producto" : "Productos"}</Back>
-    <h1>{directStore ? kinds[tipo] : "Solicitud de catálogo"}</h1>
-    {!directStore && <p>{kinds[tipo]}</p>}
+    <h1>{directStore || tipo === "SOL-01" ? kinds[tipo] : "Solicitud de catálogo"}</h1>
+    {!directStore && tipo !== "SOL-01" && <p>{kinds[tipo]}</p>}
     {access.error || original?.error ? <p role="alert">{access.error || original?.error}</p> : <>
       {original?.data && <p className={styles.meta}>{original.data.name} / {original.data.sku}</p>}
       <ProductForm selectedCategory={tipo === "SOL-02" ? categoria : undefined} context={{ id: randomUUID(), kind: tipo, sku, revision: 0, directStore, versionId: original?.data?.versionId, onHand: original?.data?.onHand }}

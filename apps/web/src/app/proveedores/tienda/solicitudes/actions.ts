@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { adminRequest } from "../../../administracion/catalogo/access";
 import { accountRequest } from "../../../account-api";
+import { photoData } from "../../../media/photo-data";
 import { nextIncomplete, proposalSteps } from "./steps";
+import { productError } from "./product-fields";
 import { fieldNames, isKind } from "../request-fields";
 
 const root = "/proveedores/tienda/solicitudes";
@@ -60,28 +62,22 @@ export async function saveCatalogRequest(
   const step = Number(form.get("step"));
   if (!Number.isInteger(step) || !steps[step]) return { error: "Revisa el paso actual." };
   if (intent !== "back" && intent !== "save") {
-    if (steps[step].fields.some(key => !values[key])) return { error: "Completa los campos de este paso." };
-    if (steps[step].fields.includes("variants")) {
-      const names = values.variants.split(",").map(text => text.trim().toLocaleLowerCase("es"));
-      if (names.length > 15 || new Set(names).size !== names.length || names.some(name => name.length < 2 || name.length > 80)) {
-        return { error: "Escribe hasta 15 variantes distintas, de 2 a 80 caracteres cada una." };
-      }
-    }
-    if (steps[step].fields.includes("weightKg")) {
-      if (["weightKg", "packedWeightKg", "lengthCm", "widthCm", "heightCm"].some(key => !(Number(values[key]) > 0))) {
-        return { error: "Los pesos y las medidas deben ser mayores que cero." };
-      }
-      if (Number(values.packedWeightKg) < Number(values.weightKg)) return { error: "El peso con empaque debe incluir el peso del producto." };
+    for (const key of steps[step].fields) {
+      const error = kind === "SOL-01" ? productError(key, values) : !values[key] && "Completa los campos de este paso.";
+      if (error) return { error };
     }
   }
+  const payload = { id, sku, revision, proposal: { kind, values } };
+  const upload = kind === "SOL-01" ? photoData(form, "payload", payload) : { data: payload };
+  if ("error" in upload) return { error: upload.error };
   const result = await accountRequest<{ id: string }>("/supplier/catalog/requests", {
-    method: "POST", body: { id, sku, revision, proposal: { kind, values } },
+    method: "POST", body: upload.data,
   });
   if ("error" in result) return { error: result.error };
   const detail = root + "/" + result.data.id;
   revalidatePath("/proveedores", "layout");
   const missing = nextIncomplete(steps, values);
-  const target = intent === "save" ? step : intent === "back" ? step - 1 : intent === "next" ? step + 1 : missing;
+  const target = intent === "save" ? step : intent === "back" ? step - 1 : missing;
   const query = new URLSearchParams(context.listQuery);
   if (steps[target]) {
     query.set("editar", "1");
