@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { ChevronRight, Package, Search, SlidersHorizontal } from "lucide-react";
 import { money } from "../../../data/market";
-import { StoreLink as Link } from "../../store-link";
+import { StoreLink as Link, ProductPhotoTransition } from "../../store-link";
 import styles from "./catalog.module.css";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -53,8 +53,10 @@ export function ProductList({ products, initialSearch, initialStock }: {
         if (search) params.set("buscar", search);
         if (stock) params.set("stock", stock);
         return <li key={item.sku}>
-          <Link href={"/proveedores/tienda/producto?" + params} className={styles.product}>
-            {item.image ? <Image width={64} height={64} src={item.image} alt="" unoptimized /> : <Package aria-hidden />}
+          <Link href={"/proveedores/tienda/producto?" + params} className={styles.product} photoSku={item.image ? item.sku : undefined}>
+            {item.image ? <ProductPhotoTransition sku={item.sku}>
+              <Image width={64} height={64} src={item.image} alt="" unoptimized />
+            </ProductPhotoTransition> : <Package aria-hidden />}
             <div><strong>{item.name}</strong><small>{item.sku}</small></div>
             <span>{money(item.price)}</span>
             <span data-empty={!item.stock}>{item.stock ? item.stock + (item.stock === 1 ? " unidad" : " unidades") : "Agotado"}</span>

@@ -146,7 +146,7 @@ export function Team({ team }: { team: StoreTeam }) {
         </>}
         {!member && <button className="text-link" disabled={busy} onClick={() => open()}>Cambiar correo</button>}
       </aside>
-      <div className={s.options}>
+      <div key={review ? "confirm" : removing ? "remove" : "edit"} className={s.options}>
         {review ? <>
           <h2>Acceso a {team.storeName}</h2>
           <ul>{keys.map(key => <li key={key}><Check aria-hidden />{permissionLabels[key]}</li>)}</ul>

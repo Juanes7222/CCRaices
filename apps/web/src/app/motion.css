@@ -4,7 +4,8 @@
 }
 
 /* Keep the current page visible while Next.js prepares the next one. */
-.topbar::after {
+[data-portal-header] { position: relative; }
+:is(.topbar, [data-portal-header])::after {
   content: "";
   position: absolute;
   inset: auto 0 -1px;
@@ -13,31 +14,60 @@
   pointer-events: none;
   opacity: 0;
 }
-html:has([data-navigation-pending]) .topbar::after {
+html:has([data-navigation-pending], [data-filter-loading]) :is(.topbar, [data-portal-header])::after {
   opacity: 1;
-  transition: opacity 110ms linear 130ms;
+  transition: opacity 100ms linear 140ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-keyboard]):has([data-navigation-pending], [data-filter-loading]) :is(.topbar, [data-portal-header])::after {
+    transform-origin: left;
+    animation: nav-progress 260ms var(--ease) 140ms both;
+  }
+}
+@keyframes nav-progress {
+  from { transform: scaleX(.18); }
+  to { transform: scaleX(.76); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Keep the navigation bars fixed while the content and product image change. */
   .topbar { view-transition-name: storefront-header; }
   .mobile-nav { view-transition-name: storefront-mobile-nav; }
+  [data-portal-header] { view-transition-name: portal-header; }
+  @media (min-width: 901px) {
+    [data-portal-rail] { view-transition-name: portal-rail; }
+  }
+  @media (max-width: 900px) {
+    [data-portal-menu] { view-transition-name: portal-mobile-menu; }
+  }
 
   ::view-transition { pointer-events: none; }
+  ::view-transition-group(portal-header),
+  ::view-transition-group(portal-rail),
+  ::view-transition-group(portal-mobile-menu),
+  ::view-transition-new(portal-header),
+  ::view-transition-new(portal-rail),
+  ::view-transition-new(portal-mobile-menu),
   ::view-transition-group(root),
   ::view-transition-group(storefront-header),
   ::view-transition-group(storefront-mobile-nav),
   ::view-transition-new(root),
   ::view-transition-new(storefront-header),
   ::view-transition-new(storefront-mobile-nav) { animation: none; }
+  ::view-transition-old(portal-header),
+  ::view-transition-old(portal-rail),
+  ::view-transition-old(portal-mobile-menu),
   ::view-transition-old(root),
   ::view-transition-old(storefront-header),
   ::view-transition-old(storefront-mobile-nav) { display: none; }
-  ::view-transition-group(storefront-header) { z-index: 3; }
-  ::view-transition-group(storefront-mobile-nav) { z-index: 2; }
+  ::view-transition-group(storefront-header), ::view-transition-group(portal-header) { z-index: 3; }
+  ::view-transition-group(storefront-mobile-nav), ::view-transition-group(portal-mobile-menu) { z-index: 2; }
 
   ::view-transition-group(.page-forward),
-  ::view-transition-group(.page-back) { animation: none; }
+  ::view-transition-group(.page-back),
+  ::view-transition-group(.list-fade) { animation: none; }
+  ::view-transition-old(.list-fade) { animation: page-out 85ms ease-out both; }
+  ::view-transition-new(.list-fade) { animation: list-in 160ms var(--ease) both; }
   ::view-transition-old(.page-forward),
   ::view-transition-old(.page-back) { animation: page-out 85ms ease-out both; }
   ::view-transition-new(.page-forward) { --page-offset: 9px; animation: page-in 210ms var(--ease) both; }
@@ -49,6 +79,27 @@ html:has([data-navigation-pending]) .topbar::after {
   }
   ::view-transition-old(.product-photo),
   ::view-transition-new(.product-photo) { animation-duration: 190ms; }
+
+  /* Also cover route commits that skip a native view transition. */
+  html[data-route-direction] { --workspace-offset: 7px; }
+  html[data-route-direction="back"] { --workspace-offset: -7px; }
+  html[data-route-direction]:not([data-keyboard], :active-view-transition) [data-workspace-content] {
+    transition: opacity 185ms var(--ease), translate 185ms var(--ease);
+  }
+  @starting-style {
+    html[data-route-direction]:not([data-keyboard], :active-view-transition) [data-workspace-content] {
+      opacity: .68;
+      translate: var(--workspace-offset) 0;
+    }
+  }
+  html:active-view-transition [data-workspace-content] { transition: none; }
+  @media (max-width: 900px) {
+    @starting-style {
+      html[data-route-direction]:not([data-keyboard], :active-view-transition) [data-workspace-content] {
+        translate: 0 6px;
+      }
+    }
+  }
 
   .piece > a:active .piece-image,
   .store-list > a:active img { transform: scale(.985); }
@@ -133,6 +184,10 @@ html:has([data-navigation-pending]) .topbar::after {
 
 @keyframes page-out {
   to { opacity: 0; }
+}
+
+@keyframes list-in {
+  from { opacity: .45; }
 }
 
 /* Keyboard navigation and reduced motion keep the final layout immediately. */

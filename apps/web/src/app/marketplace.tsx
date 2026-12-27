@@ -5,7 +5,7 @@ import { StoreLink as Link } from "./store-link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Destination } from "./storefront";
 import { Collection, StoreDirectory, ProductPage } from "./collection";
-import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight, ArrowUp, ChevronLeft, Heart, MapPin,
   Menu, Search, ShoppingBag, Store, UserRound, X, House,
@@ -15,6 +15,7 @@ import type { CustomerProfile } from "@ccraices/shared/customers";
 import { ProductDetail, Basket } from "./shopping";
 import type { OrderReceipt } from "@ccraices/shared/orders";
 import { OrderConfirmation, Shipping } from "./shipping";
+import { PageMotion } from "./view-motion";
 import { useStorefrontMotion, animatePanelChange } from "./storefront-motion";
 
 type Panel = { kind: "product"; product: Product }
@@ -156,9 +157,7 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
         </div>
       </div>
     </header>
-    <ViewTransition key={route} default="none"
-      enter={{ "store-forward": "page-forward", "store-back": "page-back", default: "none" }}
-      exit={{ "store-forward": "page-forward", "store-back": "page-back", default: "none" }}>
+    <PageMotion route={route}>
     <main id="arriba" ref={main}>
       {home && <Home stores={stores} products={products} available={available} status={status} {...actions} />}
       {!home && !children && !available && <section className="showcase"><h1>Catálogo temporalmente no disponible</h1>
@@ -169,7 +168,7 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
       {item && <ProductPage key={item.sku} item={item} products={products} lines={lines} onAdd={onAdd} {...actions} />}
       {children}
     </main>
-    </ViewTransition>
+    </PageMotion>
     <footer>
       <div className="footer-origin">
         <Brand />

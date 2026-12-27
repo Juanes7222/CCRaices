@@ -5,6 +5,7 @@ import { Parcel } from "../../atencion-al-cliente/parcel";
 import { money } from "../../../data/market";
 import { accountRequest } from "../../account-api";
 import { FulfillmentBadge } from "../../order-tracking";
+import { FilteredResults } from "../../view-motion";
 import { StoreLink as Link } from "../../store-link";
 import { filters, orderDate, orderQuery, queryString } from "./filters";
 import { MobileFilter } from "../mobile-filter";
@@ -32,29 +33,31 @@ export default async function SupplierOrdersPage({ searchParams }: { searchParam
       <MobileFilter status={status} label="Filtrar pedidos" options={filters} route={route} />
     </div>
     <nav className={styles.filters} aria-label="Filtrar pedidos">{filters.map(([key, label]) =>
-      <Link key={key} href={route + queryString(key)} scroll={false} prefetch={false}
+      <Link key={key} href={route + queryString(key)} scroll={false} filter prefetch={false}
         aria-current={key === status ? "page" : undefined}>{label}</Link>)}</nav>
-    {orders.length ? <div className={styles.orders}>
-      <div aria-hidden="true"><span>Pedido</span><span>Fecha y hora</span><span>Estado</span><span>Productos (COP)</span></div>
-      <ul>{orders.map(order => <li key={order.id}>
-        <Link href={route + "/" + order.id + queryString(status, page)} prefetch={false}>
-          <strong><span className="sr-only">Pedido </span>#{order.id.slice(0, 8).toUpperCase()}</strong>
-          <time dateTime={order.createdAt}>{orderDate.format(new Date(order.createdAt))}</time>
-          <FulfillmentBadge status={order.fulfillmentStatus} />
-          <span><span className="sr-only">Productos en COP </span>{money(order.subtotalCop)}</span>
-          <ChevronRight aria-hidden />
-        </Link>
-      </li>)}</ul>
-    </div> : <div className={styles.empty}>
-      <Parcel />
-      <h3>{page > 1 ? "No hay más pedidos" : status ? "Sin pedidos en este estado" : "Aún no hay pedidos"}</h3>
-      {status || page > 1 ? <Link className="text-link" href={route}>Ver todos los pedidos</Link>
-        : <p>Cuando se apruebe el primer pago, el pedido aparecerá aquí.</p>}
-    </div>}
-    {(page > 1 || hasMore) && <nav className={styles.pagination} aria-label="Páginas de pedidos">
-      {page > 1 && <Link href={route + queryString(status, page - 1)} className="text-link"><ArrowLeft aria-hidden /> Anterior</Link>}
-      <span>Página {page}</span>
-      {hasMore && <Link href={route + queryString(status, page + 1)} className="text-link">Siguiente <ArrowRight aria-hidden /></Link>}
-    </nav>}
+    <FilteredResults selection={status + ":" + page}>
+      {orders.length ? <div className={styles.orders}>
+        <div aria-hidden="true"><span>Pedido</span><span>Fecha y hora</span><span>Estado</span><span>Productos (COP)</span></div>
+        <ul>{orders.map(order => <li key={order.id}>
+          <Link href={route + "/" + order.id + queryString(status, page)} prefetch={false}>
+            <strong><span className="sr-only">Pedido </span>#{order.id.slice(0, 8).toUpperCase()}</strong>
+            <time dateTime={order.createdAt}>{orderDate.format(new Date(order.createdAt))}</time>
+            <FulfillmentBadge status={order.fulfillmentStatus} />
+            <span><span className="sr-only">Productos en COP </span>{money(order.subtotalCop)}</span>
+            <ChevronRight aria-hidden />
+          </Link>
+        </li>)}</ul>
+      </div> : <div className={styles.empty}>
+        <Parcel />
+        <h3>{page > 1 ? "No hay más pedidos" : status ? "Sin pedidos en este estado" : "Aún no hay pedidos"}</h3>
+        {status || page > 1 ? <Link className="text-link" href={route} filter scroll={false}>Ver todos los pedidos</Link>
+          : <p>Cuando se apruebe el primer pago, el pedido aparecerá aquí.</p>}
+      </div>}
+      {(page > 1 || hasMore) && <nav className={styles.pagination} aria-label="Páginas de pedidos">
+        {page > 1 && <Link href={route + queryString(status, page - 1)} filter scroll={false} className="text-link"><ArrowLeft aria-hidden /> Anterior</Link>}
+        <span>Página {page}</span>
+        {hasMore && <Link href={route + queryString(status, page + 1)} filter scroll={false} className="text-link">Siguiente <ArrowRight aria-hidden /></Link>}
+      </nav>}
+    </FilteredResults>
   </CatalogWorkspace>;
 }

@@ -5,7 +5,7 @@ import styles from "./supplier.module.css";
 
 export function PortalShell({ children }: { children: ReactNode }) {
   return <div className={styles.shell}>
-    <header className={styles.header}>
+    <header className={styles.header} data-portal-header>
       <Link href="/proveedores" className={styles.brand}>Raíces <span>Proveedores</span></Link>
       <nav aria-label="Cuenta y tienda">
         <Link href="/">Ir a Raíces <ArrowUpRight aria-hidden /></Link>

@@ -2,7 +2,7 @@ import type { CatalogProductBaseline, DirectCatalogProduct } from "@ccraices/sha
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { Archive, ArrowUpRight, Boxes, ChevronRight, FilePenLine, Package, Tag } from "lucide-react";
-import { StoreLink as Link } from "../../../store-link";
+import { StoreLink as Link, ProductPhotoTransition } from "../../../store-link";
 import { loadCatalog } from "../../../storefront";
 import { money } from "../../../../data/market";
 import { adminRequest, readCatalogAdminAccess } from "../../../administracion/catalogo/access";
@@ -46,13 +46,13 @@ export default async function ProductPage({ searchParams }: {
   if (typeof buscar === "string" && buscar) filters.set("buscar", buscar);
   if (stock === "menor" || stock === "agotado") filters.set("stock", stock);
   const detailPath = productPath(sku) + (filters.size ? "&" + filters : "");
-  return <CatalogWorkspace current="store">
-    <Back href={edit ? detailPath : catalogPath + (filters.size ? "?" + filters : "")}>{edit ? "Volver al producto" : "Productos"}</Back>
+  return <CatalogWorkspace current="store" view={sku + (edit ? ":edit" : "")}>
+    <Back href={edit ? detailPath : catalogPath + (filters.size ? "?" + filters : "")} photoSku={!edit && image ? sku : undefined}>{edit ? "Volver al producto" : "Productos"}</Back>
     {!product || !store ? <p role="alert">{result.error ?? access.error}</p> :
       <div className={styles.detail}>
-        <div className={styles.picture}>
-          {image ? <Image alt={product.name} src={image} fill unoptimized /> : <Package aria-hidden />}
-        </div>
+        {image ? <ProductPhotoTransition sku={sku}>
+          <div className={styles.picture}><Image alt={product.name} src={image} fill unoptimized /></div>
+        </ProductPhotoTransition> : <div className={styles.picture}><Package aria-hidden /></div>}
         <section>
           <p className={styles.meta}>SKU {sku}</p>
           <h1>{product.name}</h1>

@@ -48,7 +48,7 @@ export default async function SupplierHome() {
         <Link className="btn" href={focus[0]}>{focus[1]} <ArrowRight aria-hidden /></Link>
       </div>
     </header>
-    {orders && <section className={styles.block}>
+    {orders && <section className={styles.block} data-dashboard-section>
       <header><h2>Pedidos pendientes</h2><Link href="/proveedores/pedidos">Ver todos <ArrowRight aria-hidden /></Link></header>
       {"data" in orders ? <div className={styles.stages}>
         {stages.map(([key, label, Icon]) => <Link key={key} href={"/proveedores/pedidos" + queryString(key)}>
@@ -57,7 +57,7 @@ export default async function SupplierHome() {
       </div> : <p role="alert">{orders.error}</p>}
     </section>}
     <div className={recent ? styles.columns : undefined}>
-      <section className={styles.block}>
+      <section className={styles.block} data-dashboard-section>
         <header><h2>Inventario</h2><Link href={catalogPath + "?stock=menor"}>Ver todo <ArrowRight aria-hidden /></Link></header>
         {!catalog.available ? <p role="alert">No se pudo cargar el inventario.</p> :
           products.slice(0, 4).map(product => <Link key={product.sku} href={productPath(product.sku)} className={styles.line}>
@@ -67,7 +67,7 @@ export default async function SupplierHome() {
           </Link>)}
         {canRequest && <Link className={styles.shortcut} href={catalogPath + "/gestionar"}><Plus aria-hidden />Añadir producto</Link>}
       </section>
-      {recent && <section className={styles.block}>
+      {recent && <section className={styles.block} data-dashboard-section>
         <header><h2>Solicitudes recientes</h2><Link href={requestsPath}>Ver todas <ArrowRight aria-hidden /></Link></header>
         {"error" in recent && <p role="alert">{recent.error}</p>}
         {recent.data?.requests.slice(0, 4).map(item =>

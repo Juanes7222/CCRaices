@@ -51,7 +51,7 @@
   .profiles button:hover { border-color: var(--walnut); }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .editor, .success { animation: enter 180ms var(--ease); }
+  html:not([data-keyboard]) :is(.options, .success) { animation: enter 165ms var(--ease); }
 }
 @keyframes enter { from { opacity: .65; transform: translateY(4px); } }
 @media (max-width: 900px) {
