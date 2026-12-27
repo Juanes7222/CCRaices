@@ -18,6 +18,12 @@
     "./orders": {
       "types": "./orders.d.ts"
     },
+    "./suppliers": {
+      "types": "./suppliers.d.ts"
+    },
+    "./supplier-catalog": {
+      "types": "./supplier-catalog.d.ts"
+    },
     "./catalog": {
       "types": "./catalog.d.ts"
     }

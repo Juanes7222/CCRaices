@@ -1,0 +1,131 @@
+import { Body, Controller, Get, Header, Module, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { CatalogModule } from "../catalog/catalog.module";
+import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
+import { CustomersModule } from "../customers/customers.module";
+import { CatalogAdminController } from "./catalog-admin.controller";
+import { CatalogAdminService } from "./catalog-admin.service";
+import { SupplierOrdersService } from "./supplier-orders.service";
+import { SupplierCatalogService } from "./supplier-catalog.service";
+import { SupplierRegistrationService } from "./supplier-registration.service";
+
+@Controller("supplier/orders")
+@UseGuards(CustomerAuthGuard)
+class SupplierOrdersController {
+  constructor(private readonly orders: SupplierOrdersService) {}
+
+  @Get()
+  @Header("Cache-Control", "private, no-store")
+  list(@Req() request: CustomerRequest, @Query("page") page?: string, @Query("status") status?: string) {
+    return this.orders.list(request.customer.id, page, status);
+  }
+
+  @Get("summary")
+  @Header("Cache-Control", "private, no-store")
+  summary(@Req() request: CustomerRequest) {
+    return this.orders.summary(request.customer.id);
+  }
+
+  @Get(":id")
+  @Header("Cache-Control", "private, no-store")
+  detail(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return this.orders.detail(request.customer.id, id);
+  }
+
+  @Post(":id/fulfillment")
+  @Header("Cache-Control", "private, no-store")
+  advance(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.orders.advance(request.customer.id, id, body);
+  }
+}
+
+@Controller("supplier/registration")
+@UseGuards(CustomerAuthGuard)
+class SupplierRegistrationController {
+  constructor(private readonly registration: SupplierRegistrationService) {}
+
+  @Get()
+  @Header("Cache-Control", "private, no-store")
+  read(@Req() request: CustomerRequest) {
+    return this.registration.read(request.customer.id);
+  }
+
+  @Post("accept")
+  @Header("Cache-Control", "private, no-store")
+  accept(@Req() request: CustomerRequest, @Body() body: unknown) {
+    return this.registration.accept(request.customer.id, body).then(() => ({ saved: true }));
+  }
+
+  @Put("draft")
+  @Header("Cache-Control", "private, no-store")
+  async draft(@Req() request: CustomerRequest, @Body() body: unknown) {
+    await this.registration.saveDraft(request.customer.id, body);
+    return { saved: true };
+  }
+
+  @Post()
+  @Header("Cache-Control", "private, no-store")
+  apply(@Req() request: CustomerRequest, @Body() body: unknown) {
+    return this.registration.apply(request.customer.id, body);
+  }
+}
+
+@Controller("supplier/catalog")
+@UseGuards(CustomerAuthGuard)
+class SupplierCatalogController {
+  constructor(private readonly catalog: SupplierCatalogService) {}
+
+  @Get()
+  @Header("Cache-Control", "private, no-store")
+  store(@Req() request: CustomerRequest) {
+    return this.catalog.store(request.customer.id);
+  }
+
+  @Get("categories")
+  @Header("Cache-Control", "private, no-store")
+  categories(@Req() request: CustomerRequest) {
+    return this.catalog.categories(request.customer.id);
+  }
+
+  @Post("categories")
+  @Header("Cache-Control", "private, no-store")
+  addCategory(@Req() request: CustomerRequest, @Body() body: unknown) {
+    return this.catalog.addCategory(request.customer.id, body);
+  }
+
+  @Get("products/:sku")
+  @Header("Cache-Control", "private, no-store")
+  product(@Req() request: CustomerRequest, @Param("sku") sku: string) {
+    return this.catalog.product(request.customer.id, sku);
+  }
+
+  @Get("requests")
+  @Header("Cache-Control", "private, no-store")
+  list(@Req() request: CustomerRequest, @Query("page") page = "1", @Query("status") status?: string) {
+    return this.catalog.list(request.customer.id, page, status);
+  }
+
+  @Get("requests/:id")
+  @Header("Cache-Control", "private, no-store")
+  detail(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return this.catalog.detail(request.customer.id, id);
+  }
+
+  @Post("requests")
+  @Header("Cache-Control", "private, no-store")
+  save(@Req() request: CustomerRequest, @Body() body: unknown) {
+    return this.catalog.save(request.customer.id, body);
+  }
+
+  @Post("requests/:id/submit")
+  @Header("Cache-Control", "private, no-store")
+  submit(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.catalog.submit(request.customer.id, id, body);
+  }
+}
+
+@Module({
+  imports: [CatalogModule, CustomersModule],
+  controllers: [SupplierOrdersController, SupplierRegistrationController, SupplierCatalogController, CatalogAdminController],
+  providers: [SupplierOrdersService, SupplierRegistrationService, SupplierCatalogService, CatalogAdminService],
+})
+export class SuppliersModule {}

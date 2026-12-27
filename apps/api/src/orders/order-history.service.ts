@@ -4,6 +4,7 @@ import { Injectable, NotFoundException, ServiceUnavailableException } from "@nes
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { orderStatus, reservationFields } from "./order-state";
+import { fulfillmentFields, fulfillmentOrder, readFulfillmentEvent } from "./fulfillment";
 
 const fields = {
   orderId: true,
@@ -11,6 +12,7 @@ const fields = {
   ...reservationFields,
   shippingQuote: { select: { storeSlug: true, subtotalCop: true, freightCop: true } },
   order: { select: { createdAt: true } },
+  fulfillmentEvents: { select: { stage: true }, orderBy: fulfillmentOrder, take: 1 },
 } as const;
 
 function summarize(row: {
@@ -21,6 +23,7 @@ function summarize(row: {
   cancellation: { createdAt: Date } | null;
   shippingQuote: { storeSlug: string; subtotalCop: unknown; freightCop: unknown };
   order: { createdAt: Date };
+  fulfillmentEvents: { stage: NonNullable<OrderSummary["fulfillmentStatus"]> }[];
 }, now: Date): OrderSummary {
   const subtotalCop = Number(row.shippingQuote.subtotalCop);
   const freightCop = Number(row.shippingQuote.freightCop);
@@ -31,6 +34,7 @@ function summarize(row: {
     createdAt: row.order.createdAt.toISOString(),
     stockHoldUntil: row.stockHoldUntil.toISOString(),
     status: orderStatus(row, now),
+    fulfillmentStatus: row.fulfillmentEvents[0]?.stage ?? null,
     subtotalCop, freightCop,
     totalCop: (Math.round(subtotalCop * 100) + Math.round(freightCop * 100)) / 100,
   };
@@ -63,6 +67,7 @@ export class OrderHistoryService {
         ...fields,
         addressLine: true,
         addressDetails: true,
+        fulfillmentEvents: { orderBy: fulfillmentOrder, select: fulfillmentFields },
         shippingQuote: { select: { ...fields.shippingQuote.select, snapshot: true } },
         order: { select: { createdAt: true, lines: {
           orderBy: [{ skuSnapshot: "asc" }, { id: "asc" }],
@@ -78,6 +83,7 @@ export class OrderHistoryService {
       addressLine: row.addressLine,
       addressDetails: row.addressDetails,
       department, municipality, carrier,
+      fulfillmentEvents: row.fulfillmentEvents.map(readFulfillmentEvent),
       lines: row.order.lines.map(line => ({
         sku: line.skuSnapshot, name: line.nameSnapshot, variant: line.variantSnapshot,
         price: Number(line.unitPriceCop), count: line.quantity,

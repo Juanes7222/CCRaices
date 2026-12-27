@@ -5,6 +5,7 @@ import { ShippingModule } from "./shipping/shipping.module";
 import { OrdersModule } from "./orders/orders.module";
 import { CustomersModule } from "./customers/customers.module";
 import { SupportModule } from "./support/support.module";
+import { SuppliersModule } from "./suppliers/suppliers.module";
 
 @Controller("health")
 class HealthController {
@@ -22,7 +23,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [CatalogModule, ShippingModule, CustomersModule, OrdersModule, SupportModule],
+  imports: [CatalogModule, ShippingModule, CustomersModule, OrdersModule, SupportModule, SuppliersModule],
   controllers: [HealthController],
   providers: [ReadinessService],
 })

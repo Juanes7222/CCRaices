@@ -7,6 +7,11 @@
     "dev:deno": "tsc-watch --onSuccess \"deno run --env-file=../../.env.local --allow-env --allow-read --allow-net dist/main.js\"",
     "build": "tsc",
     "pqrs:staff": "pnpm build && node --env-file=../../.env dist/support/provision-pqrs-staff.js",
+    "supplier:invite": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js invite",
+    "supplier:revoke": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js revoke",
+    "supplier:applications": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js applications",
+    "supplier:catalog": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js catalog",
+    "supplier:creator": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js creator",
     "start": "node --env-file-if-exists=../../.env.local dist/main.js",
     "typecheck": "tsc --noEmit"
   },

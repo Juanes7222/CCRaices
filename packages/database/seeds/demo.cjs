@@ -30,7 +30,15 @@ async function seedDemo(prisma) {
         data: store,
       });
 
-      for (const item of products.filter(({ storeSlug }) => storeSlug === store.slug)) {
+      const items = products.filter(({ storeSlug }) => storeSlug === store.slug);
+      await tx.productCategory.createMany({
+        data: [...new Set(items.map(item => item.category))].map(name => ({ storeId, name })),
+        skipDuplicates: true,
+      });
+      const categories = await tx.productCategory.findMany({ where: { storeId } });
+      for (const item of items) {
+        const category = categories.find(c => c.name.localeCompare(item.category, "es", { sensitivity: "base" }) === 0);
+        if (!category) throw new Error("Falta la categoría demo de " + item.sku);
         const product = await tx.product.upsert({
           where: { sku: item.sku },
           update: {},
@@ -51,7 +59,8 @@ async function seedDemo(prisma) {
         const fields = {
           name: item.name,
           description: item.description,
-          category: item.category,
+          category: category.name,
+          categoryId: category.id,
           displayColor: item.color,
           leadTime: item.leadTime,
           imageKey: item.imageKey ?? null,

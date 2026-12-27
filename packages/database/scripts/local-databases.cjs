@@ -2,6 +2,7 @@ const { spawnSync } = require("node:child_process");
 const { dirname, resolve } = require("node:path");
 const { config } = require("dotenv");
 const { Client } = require("pg");
+const { provisionCatalogAdmin } = require("./catalog-admin-role.cjs");
 
 const demoDatabase = "ccraices_demo";
 
@@ -87,6 +88,18 @@ async function main() {
       await demoAdmin.query("GRANT SELECT, INSERT ON public.order_confirmations TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.simulated_payments TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.order_cancellations TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT (id, name, slug) ON public.stores TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT ON public.supplier_memberships TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT ON public.supplier_product_baseline TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT (store_id, name) ON public.product_categories TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT (id, customer_id, store_id, product_id, kind, previous, proposal, updated_at) ON public.supplier_catalog_requests TO ccraices_app");
+      await demoAdmin.query("GRANT UPDATE (previous, proposal, submitted_at, status, revision, updated_at) ON public.supplier_catalog_requests TO ccraices_app");
+      await demoAdmin.query("GRANT UPDATE (accepted_at, revoked_at) ON public.supplier_memberships TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT ON public.supplier_applications TO ccraices_app");
+      await demoAdmin.query("GRANT INSERT (customer_id, business_name, request_id, reason, dossier) ON public.supplier_applications TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.supplier_application_drafts TO ccraices_app");
+      await demoAdmin.query("GRANT UPDATE (sections, revision, updated_at) ON public.supplier_application_drafts TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.order_fulfillment_events TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_cases TO ccraices_app");
       await demoAdmin.query("GRANT UPDATE (status, priority, revision, assignee_id) ON public.pqrs_cases TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.pqrs_staff TO ccraices_app");
@@ -100,6 +113,7 @@ async function main() {
       await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.customer_sessions TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT, UPDATE ON public.saved_customer_carts TO ccraices_app");
       await demoAdmin.query("GRANT CONNECT ON DATABASE ccraices_demo TO ccraices_app");
+      await provisionCatalogAdmin(demoAdmin, demoUrl);
     } finally {
       await demoAdmin.end();
     }

@@ -1,0 +1,38 @@
+enum SupplierCatalogStatus {
+  draft
+  submitted
+  approved
+  declined
+  published
+  applied
+
+  @@map("supplier_catalog_status")
+}
+
+model SupplierCatalogRequest {
+  id          String   @id @db.Uuid
+  storeId     String   @map("store_id") @db.Uuid
+  customerId  String   @map("customer_id") @db.Uuid
+  productId   String?  @map("product_id") @db.Uuid
+  kind        String   @db.VarChar(6)
+  status      SupplierCatalogStatus @default(draft)
+  previous    Json?
+  proposal    Json
+  revision    Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz(3)
+  reviewedAt  DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  reviewedBy  String? @map("reviewed_by") @db.VarChar(160)
+  decision    String? @db.VarChar(500)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  publishedBy String? @map("published_by") @db.VarChar(160)
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  product     Product? @relation(fields: [productId, storeId], references: [id, storeId], onDelete: Restrict)
+
+  @@index([storeId, updatedAt(sort: Desc), id])
+  @@index([customerId])
+  @@index([productId, storeId])
+  @@map("supplier_catalog_requests")
+}

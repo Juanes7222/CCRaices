@@ -20,9 +20,15 @@ model Store {
   updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   media          StoreMedia[]
   products       Product[]
+  productCategories ProductCategory[]
   carts          Cart[]
   orders         Order[]
   shippingQuotes ShippingQuote[]
+  suppliers      SupplierMembership[]
+  supplierApplications SupplierApplication[]
+  catalogRequests SupplierCatalogRequest[]
+  catalogGrants CatalogGrant[]
+  catalogAuditEvents CatalogAuditEvent[]
 
   @@map("stores")
 }
@@ -47,10 +53,23 @@ model Product {
   inventory  Inventory?
   cartLines  CartLine[]
   orderLines OrderLine[]
+  supplierRequests SupplierCatalogRequest[]
 
   @@unique([id, storeId])
   @@index([storeId])
   @@map("products")
+}
+
+model ProductCategory {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storeId   String           @map("store_id") @db.Uuid
+  name      String           @db.VarChar(100)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  store     Store            @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  versions  ProductVersion[]
+
+  // Unique per store on category_key(name) in PostgreSQL.
+  @@map("product_categories")
 }
 
 model ProductVersion {
@@ -61,6 +80,8 @@ model ProductVersion {
   name             String                  @db.VarChar(160)
   description      String?
   category         String?                 @db.VarChar(100)
+  categoryId       String?                 @map("category_id") @db.Uuid
+  productCategory  ProductCategory?        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   displayColor     String?                 @map("display_color") @db.VarChar(80)
   leadTime         String?                 @map("lead_time") @db.VarChar(80)
   imageKey         String?                 @map("image_key")
@@ -79,6 +100,7 @@ model ProductVersion {
   variants         ProductVersionVariant[]
   orderLines       OrderLine[]
 
+  @@index([categoryId])
   @@unique([productId, version])
   @@unique([id, productId])
   @@map("product_versions")

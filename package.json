@@ -17,6 +17,11 @@
     "db:seed:reference": "pnpm --filter @ccraices/database seed:reference",
     "db:demo": "pnpm --filter @ccraices/database demo",
     "pqrs:staff": "pnpm --filter @ccraices/api pqrs:staff",
+    "supplier:invite": "pnpm --filter @ccraices/api supplier:invite",
+    "supplier:revoke": "pnpm --filter @ccraices/api supplier:revoke",
+    "supplier:applications": "pnpm --filter @ccraices/api supplier:applications",
+    "supplier:catalog": "pnpm --filter @ccraices/api supplier:catalog",
+    "supplier:creator": "pnpm --filter @ccraices/api supplier:creator",
     "playwright:install": "cross-env PLAYWRIGHT_SKIP_BROWSER_GC=1 playwright install chromium",
     "test:shipping": "playwright test tests/shipping.spec.ts"
   },

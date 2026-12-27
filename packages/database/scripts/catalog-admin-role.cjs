@@ -1,0 +1,62 @@
+const { randomBytes } = require("node:crypto");
+const { appendFileSync, readFileSync } = require("node:fs");
+const { resolve } = require("node:path");
+const { parseEnv } = require("node:util");
+
+async function provisionCatalogAdmin(db, databaseUrl) {
+  const envPath = resolve(__dirname, "../../../.env.local");
+  const key = "CATALOG_ADMIN_DATABASE_URL";
+  const role = "ccraices_catalog_admin";
+
+  await db.query("BEGIN");
+  try {
+    await db.query("SELECT pg_advisory_xact_lock(20261227, 4)");
+    const env = parseEnv(readFileSync(envPath, "utf8"));
+    const url = env[key] ? new URL(env[key]) : new URL(databaseUrl);
+    if (!env[key]) {
+      url.username = role;
+      url.password = randomBytes(24).toString("hex");
+    }
+    if (url.username !== role || url.host !== databaseUrl.host || url.pathname !== databaseUrl.pathname
+      || url.protocol !== databaseUrl.protocol || url.search || url.hash || !/^[a-f0-9]{48}$/.test(url.password)) {
+      throw new Error("Revisa CATALOG_ADMIN_DATABASE_URL en la configuración local.");
+    }
+    await db.query(`DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'ccraices_catalog_admin') THEN
+          CREATE ROLE ccraices_catalog_admin LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+        END IF;
+      END $$`);
+    const { rows: [{ ddl }] } = await db.query(
+      "SELECT format('ALTER ROLE ccraices_catalog_admin PASSWORD %L', $1::text) AS ddl", [url.password],
+    );
+    await db.query(ddl);
+    await db.query(`
+      GRANT CONNECT ON DATABASE ccraices_demo TO ccraices_catalog_admin;
+      GRANT USAGE ON SCHEMA public TO ccraices_catalog_admin;
+      GRANT SELECT (id, name, email, google_firebase_uid) ON public.customers TO ccraices_catalog_admin;
+      GRANT SELECT (id, slug, name, is_published) ON public.stores TO ccraices_catalog_admin;
+      GRANT SELECT ON public.catalog_creators, public.supplier_memberships, public.supplier_product_baseline TO ccraices_catalog_admin;
+      GRANT INSERT (id, customer_id, store_id, invited_at, expires_at, permissions),
+        UPDATE (permissions, revision, revoked_at) ON public.supplier_memberships TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT, DELETE, UPDATE (used_at) ON public.team_account_checks TO ccraices_catalog_admin;
+      REVOKE INSERT, UPDATE (granted_at, granted_by, revoked_at) ON public.catalog_grants FROM ccraices_catalog_admin;
+      GRANT SELECT ON public.catalog_grants TO ccraices_catalog_admin;
+      GRANT INSERT ON public.catalog_audit_events TO ccraices_catalog_admin;
+      GRANT SELECT ON public.supplier_catalog_requests, public.product_categories TO ccraices_catalog_admin;
+      GRANT UPDATE (status, reviewed_at, reviewed_by, decision, published_at, published_by, updated_at)
+        ON public.supplier_catalog_requests TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT ON public.products, public.product_versions, public.product_version_variants, public.inventory
+        TO ccraices_catalog_admin;
+      GRANT UPDATE (status, updated_at) ON public.product_versions TO ccraices_catalog_admin;
+      GRANT UPDATE (on_hand, updated_at) ON public.inventory TO ccraices_catalog_admin;
+    `);
+    if (!env[key]) appendFileSync(envPath, "\n" + key + "=" + url.href + "\n", { encoding: "utf8", mode: 0o600 });
+    await db.query("COMMIT");
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
+  }
+}
+
+module.exports = { provisionCatalogAdmin };

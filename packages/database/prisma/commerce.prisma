@@ -98,6 +98,7 @@ model OrderConfirmation {
   customer           Customer?     @relation(fields: [customerId], references: [id], onDelete: Restrict)
   simulatedPayments  SimulatedPayment[]
   cancellation       OrderCancellation?
+  fulfillmentEvents  OrderFulfillmentEvent[]
   pqrsCases          PqrsCase[]
 
   @@index([customerId])

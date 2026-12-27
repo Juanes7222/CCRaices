@@ -36,6 +36,7 @@ export type ConfirmOrderResult =
 export interface OrderSummary extends OrderReceipt {
   storeName: string;
   createdAt: string;
+  fulfillmentStatus: FulfillmentStage | null;
 }
 
 export interface OrderDetail extends OrderSummary {
@@ -44,6 +45,7 @@ export interface OrderDetail extends OrderSummary {
   department: string;
   municipality: string;
   carrier: Carrier;
+  fulfillmentEvents: FulfillmentEvent[];
   lines: {
     sku: string;
     name: string;
@@ -51,4 +53,41 @@ export interface OrderDetail extends OrderSummary {
     price: number;
     count: number;
   }[];
+}
+
+export type FulfillmentStage = "preparing" | "ready" | "shipped";
+export type FulfillmentStatus = FulfillmentStage | "awaiting_preparation";
+
+export interface FulfillmentEvent {
+  stage: FulfillmentStage;
+  createdAt: string;
+  shipment: { carrier: Carrier; trackingNumber: string; trackingUrl: string } | null;
+}
+
+export interface SupplierOrderSummary {
+  id: string;
+  createdAt: string;
+  fulfillmentStatus: FulfillmentStatus;
+  subtotalCop: number;
+}
+
+export type SupplierOrderCounts = Record<Exclude<FulfillmentStatus, "shipped">, number>;
+
+export interface SupplierOrders {
+  storeName: string;
+  storeSlug: string;
+  page: number;
+  hasMore: boolean;
+  orders: SupplierOrderSummary[];
+}
+
+export interface SupplierOrderDetail extends SupplierOrderSummary {
+  storeName: string;
+  addressLine: string;
+  addressDetails: string | null;
+  department: string;
+  municipality: string;
+  carrier: Carrier;
+  lines: OrderDetail["lines"];
+  fulfillmentEvents: FulfillmentEvent[];
 }

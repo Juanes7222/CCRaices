@@ -19,7 +19,7 @@ pnpm dev
 
 Compose arranca PostgreSQL en `127.0.0.1:5432` y Redis en `127.0.0.1:6379`. `pnpm dev` arranca la web, la API y el worker. `pnpm dev:deno` arranca esas aplicaciones con Deno 2.9.10. El modo local de Next.js con Deno usa permisos completos y opciones de compatibilidad con Node.js.
 
-- Web en [127.0.0.1:3000](http://127.0.0.1:3000).
+- Web en [localhost:3000](http://localhost:3000).
 - Liveness de la API en [127.0.0.1:3001/health](http://127.0.0.1:3001/health).
 - Readiness de la API en [127.0.0.1:3001/health/ready](http://127.0.0.1:3001/health/ready). Ejecuta `SELECT 1` en PostgreSQL y `PING` en Redis. Devuelve HTTP 503 si falla alguna conexión.
 - Catálogo público en [127.0.0.1:3001/catalog](http://127.0.0.1:3001/catalog). Devuelve las tiendas y fichas publicadas con el stock disponible. El servidor de Next.js consulta este endpoint al cargar la portada. Si la API escucha en otro origen, configura `CATALOG_API_URL` en `apps/web/.env.local`.
@@ -89,6 +89,77 @@ Abre el detalle del pedido desde **Mis pedidos** y elige un resultado en **Pago 
 
 `POST /orders/{id}/simulated-payment` comprueba la titularidad y el vencimiento en PostgreSQL. En `ccraices_demo`, guarda como máximo un registro por resultado y pedido. Aprobación y vencimiento son resultados finales excluyentes. Al repetir la solicitud se devuelve el estado vigente. El flujo usa datos de prueba y no conecta con una pasarela.
 
+### Postulación de negocios y acceso de proveedores
+
+En el [registro de proveedor](http://localhost:3000/proveedores/registro?modo=postulacion) puedes guardar por secciones los datos de contacto, ubicación, operación y oferta inicial. Antes de radicar, revisa el borrador completo. Después podrás consultar el expediente enviado, el radicado y la decisión desde tu cuenta. Si recibes observaciones, puedes corregir los datos y radicar otra postulación. El expediente anterior se conserva.
+
+La aprobación preliminar no habilita el acceso a pedidos. Quedan pendientes la carga de documentos, la formalización y la activación comercial.
+
+Administración puede revisar las postulaciones en `ccraices_demo` desde la terminal. Una decisión negativa permite corregir y volver a presentar el negocio.
+
+```sh
+pnpm db:demo
+pnpm supplier:applications
+pnpm supplier:applications show ID
+pnpm supplier:applications approve ID
+pnpm supplier:applications decline ID "Motivo de la decisión"
+```
+
+### Equipo de tienda
+
+El dueño o el creador vinculado gestiona el [equipo de su tienda](http://localhost:3000/proveedores/equipo). La API identifica el local a partir de la cuenta que inició sesión.
+
+1. Escribe el correo exacto de una cuenta de Raíces con Google vinculado. Confirma el nombre y el correo que devuelve la aplicación. La comprobación sirve para una invitación durante diez minutos.
+2. Elige un perfil inicial (Catálogo, Bodega, Comercial o Revisión) o marca los permisos uno a uno. Revisa el resumen antes de invitar. El permiso de pedidos incluye direcciones de entrega.
+3. La persona recibe la invitación en [Mi cuenta](http://localhost:3000/mi-cuenta) y en el portal de proveedores. Tiene siete días para aceptarla o rechazarla. Solo obtiene acceso cuando acepta. Cada cuenta admite una única vinculación activa o invitación vigente. Las invitaciones son internas y no se envían correos.
+
+Desde **Equipo** puedes cancelar invitaciones, editar permisos o retirar el acceso. Los cambios se aplican en la siguiente operación incluso con la sesión abierta. Solo el creador puede asignar el rol de dueño a un integrante que ya aceptó.
+
+Para preparar datos locales, el comando de invitación concede pedidos y solicitudes al aceptar. El de revocación cancela la invitación o retira el acceso.
+
+```sh
+pnpm supplier:invite ruben proveedora@example.com
+pnpm supplier:revoke ruben proveedora@example.com
+```
+
+Las solicitudes antiguas que hacían referencia a tiendas existentes se conservan como histórico. No se procesan como postulaciones ni conceden permisos.
+
+El [portal de proveedores](http://localhost:3000/proveedores) muestra el inventario y, según los permisos de cada integrante, los pedidos pendientes y las solicitudes recientes de la tienda vinculada.
+
+En **Pedidos** aparecen los pedidos de la tienda asignada con pago de prueba aprobado. Registra la preparación y cuándo el pedido está listo. Al entregarlo a la transportadora elegida durante la compra, registra el número de guía y un enlace HTTPS de esa transportadora. El titular del pedido ve los movimientos y la guía en **Mis pedidos**.
+
+### Catálogo de proveedores
+
+En [Productos](http://localhost:3000/proveedores/tienda) puedes buscar por nombre, categoría o SKU y filtrar el inventario. Abre un producto para consultar la ficha, el precio y las existencias. El portal separa las acciones que puedes guardar de inmediato de las que debes enviar a revisión.
+
+Cada tienda tiene su propia lista de categorías. Al crear o editar una ficha, selecciona una categoría o usa **Crear categoría**. La opción queda guardada para la tienda en cuanto confirmas y puedes reutilizarla aunque no termines el producto. Los permisos para crear productos, editar fichas completas o proponer cambios permiten añadir categorías. El cambio de categoría de un producto publicado requiere edición de ficha o revisión de una solicitud.
+
+| Acceso | Alcance |
+| --- | --- |
+| Creador de catálogo | Gestiona el catálogo de todas las tiendas y administra el equipo del local al que está vinculado. |
+| Dueño de tienda | Gestiona el equipo, el catálogo y los pedidos de su local. Decide sobre solicitudes ajenas. |
+| Colaborador con edición directa | Puede recibir permisos independientes para alta, ficha y categoría, precio, inventario o retiro. La edición de nombre y descripción se puede delegar por separado. |
+| Revisor o publicador | Decide sobre solicitudes ajenas o publica las que ya tienen aprobación. Ninguno de estos permisos implica edición directa. |
+| Colaborador | Consulta el catálogo de su tienda. Los permisos para solicitar cambios y gestionar pedidos se asignan por separado. |
+
+Los permisos se comprueban de nuevo al guardar. Si la persona adquiere permiso directo, puede aplicar un borrador propio o un cambio propio pendiente desde el portal. Queda registro de la acción sin generar una aprobación. Los permisos de edición y propiedad dejan de ser efectivos al revocar la vinculación. Una invitación posterior requiere delegarlos de nuevo.
+
+**Añadir producto** guarda la ficha, las condiciones de venta y los datos de envío por pasos. En la revisión puedes corregir una sección antes de publicar o enviar a revisión según tus permisos. Desde **Solicitudes** puedes retomar tus borradores, filtrar por estado y consultar el radicado, el comparativo y la decisión.
+
+El equipo puede revisar, aprobar, rechazar y publicar en [Revisión de catálogo](http://localhost:3000/administracion/catalogo) desde el menú del portal. La bandeja muestra los totales por estado y permite filtrar por tienda si la cuenta tiene acceso a varias. La aprobación y la publicación se registran por separado. La publicación comprueba que la versión de origen siga vigente. Los retiros archivan la versión anterior y conservan el historial de pedidos.
+
+Los cambios directos crean una versión pública y dejan registro de la cuenta que los aplicó.
+
+`pnpm db:demo` configura una conexión local con privilegios limitados para la API del panel. Un administrador de la base local habilita inicialmente al creador con `pnpm supplier:creator correo@example.com`. Las operaciones del panel se realizan con la sesión normal de Raíces. La terminal también conserva herramientas para operar sobre la base de demostración.
+
+```sh
+pnpm supplier:catalog
+pnpm supplier:catalog show ID
+pnpm supplier:catalog approve ID
+pnpm supplier:catalog decline ID "Motivo de la decisión"
+pnpm supplier:catalog publish ID
+```
+
 ### Cuenta de cliente
 
 En `/mi-cuenta` puedes registrarte con un correo de prueba, iniciar sesión y cerrar sesión. Una cuenta permite guardar el carrito desde el panel del carrito y recuperarlo al iniciar sesión desde otro navegador. La confirmación del pedido requiere una cuenta. Si inicias sesión desde el resumen, se conservan la dirección y la cotización durante ese paso.
@@ -121,7 +192,7 @@ El flujo distingue revisión, respuesta registrada, resolución y cierre. La rea
 
 ### Acceso con Google
 
-Habilita **Google** en **Authentication → Sign-in method** del proyecto Firebase y agrega el dominio de la web en **Authorized domains**. Para desarrollo, autoriza el host local que uses para abrir Raíces. [Configuración oficial de Google en Firebase](https://firebase.google.com/docs/auth/web/google-signin)
+Habilita **Google** en **Authentication → Sign-in method** del proyecto Firebase y agrega el dominio de la web en **Authorized domains**. Para el acceso con Google en desarrollo, abre [localhost:3000](http://localhost:3000) y autoriza `localhost`. Firebase trata `127.0.0.1` como un host distinto. [Dominios autorizados en Firebase](https://firebase.google.com/docs/auth/faq-and-troubleshooting)
 
 En `apps/web/.env.local`, copia estos valores de la configuración pública de la app web de Firebase.
 

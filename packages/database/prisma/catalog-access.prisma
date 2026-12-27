@@ -1,0 +1,50 @@
+enum CatalogCapability {
+  review
+  publish
+  edit_copy
+  owner
+  create_product
+  edit_details
+  change_price
+  adjust_stock
+  retire_product
+
+  @@map("catalog_capability")
+}
+
+model CatalogCreator {
+  customerId String   @id @map("customer_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  grants CatalogGrant[]
+  @@map("catalog_creators")
+}
+
+model CatalogGrant {
+  customerId String            @map("customer_id") @db.Uuid
+  storeId    String            @map("store_id") @db.Uuid
+  capability CatalogCapability
+  grantedBy  String            @map("granted_by") @db.Uuid
+  grantedAt  DateTime          @map("granted_at") @db.Timestamptz(3)
+  revokedAt  DateTime?         @map("revoked_at") @db.Timestamptz(3)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  creator CatalogCreator @relation(fields: [grantedBy], references: [customerId], onDelete: Restrict)
+  @@id([customerId, storeId, capability])
+  @@index([storeId])
+  @@map("catalog_grants")
+}
+
+model CatalogAuditEvent {
+  id         String   @id @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  storeId    String   @map("store_id") @db.Uuid
+  action     String   @db.VarChar(30)
+  subjectId  String   @map("subject_id") @db.Uuid
+  details    Json
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor Customer @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  @@index([storeId, createdAt])
+  @@map("catalog_audit_events")
+}
