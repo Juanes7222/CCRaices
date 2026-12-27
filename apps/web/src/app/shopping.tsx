@@ -112,5 +112,6 @@ export function Basket({ lines, stores, products, available, setLines, onNavigat
       <SavedCart key={customer?.id ?? "guest"} customer={customer} lines={lines} products={products}
         setLines={setLines} onNavigate={onNavigate} />}
     <Link className={lines.length ? "btn text-link" : "btn primary"} href="/catalogo" onNavigate={onNavigate}>Explorar catálogo <ArrowRight /></Link>
+    <Link className="text-link" href="/atencion-al-cliente" onNavigate={onNavigate}>Atención al cliente</Link>
   </>;
 }

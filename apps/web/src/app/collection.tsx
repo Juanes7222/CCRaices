@@ -45,6 +45,7 @@ function StoreCover({ shop, stores }: { shop: Shop; stores: Shop[] }) {
         <div className="store-caption">
           <span>{shop.category}</span>
           {shop.text && <a href="#historia">Nuestra historia</a>}
+          <Link href="/atencion-al-cliente">Atención al cliente</Link>
         </div>
       </div>
       {stores.length > 1 && <nav aria-label="Recorrer tiendas">

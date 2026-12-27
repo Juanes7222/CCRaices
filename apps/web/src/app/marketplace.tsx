@@ -20,7 +20,7 @@ import { useStorefrontMotion, animatePanelChange } from "./storefront-motion";
 type Panel = { kind: "product"; product: Product }
   | { kind: "shipping"; shop: Shop }
   | { kind: "order"; order: OrderReceipt; shopName: string }
-  | { kind: "favorites" | "basket" | "about" | "menu" | "help" };
+  | { kind: "favorites" | "basket" | "about" | "menu" };
 
 const sections = [["inicio", "Inicio"], ["tiendas", "Nuestras tiendas"], ["catalogo", "Catálogo"], ["historias", "Historias"]];
 
@@ -125,12 +125,14 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
   }, [panel]);
 
   const current = home ? active : page === "catalog" ? "catalogo"
-    : page === "account" || page === "orders" || page === "order" ? "cuenta" : "tiendas";
+    : page === "support" ? "atencion"
+      : page === "account" || page === "orders" || page === "order" ? "cuenta" : "tiendas";
   const routes: Record<string, string> = { inicio: "/#inicio", tiendas: "/tiendas", catalogo: "/catalogo", historias: "/#historias" };
   const navLinks = <>
     {sections.map(([id, label]) => <Link key={id} href={routes[id]} onNavigate={close}
       aria-current={current === id ? "location" : undefined}>{label}</Link>)}
     <button onClick={() => open({ kind: "about" })}>Conoce Raíces</button>
+    <Link href="/atencion-al-cliente" onNavigate={close} aria-current={current === "atencion" ? "page" : undefined}>Atención al cliente</Link>
   </>;
   const actions = { favorites, toggleFavorite, preview: showProduct };
   const onAdd = (updated: CartLine[]) => { setLines(updated); open({ kind: "basket" }); };
@@ -177,8 +179,8 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
         <Link href="/tiendas">Directorio de tiendas</Link>
         <Link href="/catalogo">Catálogo completo</Link>
         <Link href="/mis-pedidos">Mis pedidos</Link>
+        <Link href="/atencion-al-cliente">Atención al cliente y PQRS</Link>
         <button onClick={() => open({ kind: "about" })}>Conoce Raíces</button>
-        <button onClick={() => open({ kind: "help" })}>Atención al cliente</button>
         <button onClick={() => open({ kind: "about" })}>Sitio de demostración</button>
       </nav>
       <a className="back-to-top" href="#arriba" aria-label="Volver arriba" title="Volver arriba"><ArrowUp /></a>
@@ -204,8 +206,7 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
       <div className="panel-content">
       {panel?.kind === "menu" && <><h2 id="panel-title" tabIndex={-1}>Menú</h2><nav className="menu-links">{navLinks}
         <Link href="/mi-cuenta" onNavigate={close}>Mi cuenta</Link>
-        <Link href="/mis-pedidos" onNavigate={close}>Mis pedidos</Link>
-        <button onClick={() => open({kind: "help"})}>Atención al cliente</button></nav></>}
+        <Link href="/mis-pedidos" onNavigate={close}>Mis pedidos</Link></nav></>}
       {panel?.kind === "product" && <ProductDetail key={panel.product.sku} item={panel.product}
         saved={favorites.includes(panel.product.sku)} onSave={() => toggleFavorite(panel.product.sku)} lines={lines}
         onAdd={onAdd} onNavigate={close} />}
@@ -232,14 +233,6 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
         <p>Raíces reúne a fabricantes de Cartago. Cada tienda prepara y despacha sus propios pedidos.</p>
         <p>Esta demostración usa imágenes creadas con IA y relatos ilustrativos. Los precios, los plazos y las existencias son de prueba. Los pagos están deshabilitados.</p>
         <Link className="btn primary" href="/tiendas" onNavigate={close}>Ver directorio <ArrowRight /></Link></>}
-      {panel?.kind === "help" && <><h2 id="panel-title" tabIndex={-1}>Atención al cliente</h2>
-        <details className="explanation"><summary>¿Por qué hay un envío por tienda?</summary>
-          <p>Cada tienda prepara y despacha sus productos por separado. Puedes cotizar un grupo y conservar el resto en el carrito.</p></details>
-        <details className="explanation"><summary>¿Cómo consulto el costo del envío?</summary>
-          <p>Elige una tienda en el carrito y selecciona el destino. En el resumen verás la tarifa de Raíces junto al subtotal de los productos.</p></details>
-        <details className="explanation"><summary>¿Qué puedo hacer en la demostración?</summary>
-          <p>Puedes guardar productos, revisar el total con envío y confirmar un pedido de prueba. La demostración no realiza cobros ni despachos.</p></details>
-        <Link className="btn primary" href="/catalogo" onNavigate={close}>Explorar catálogo</Link></>}
       </div>
     </dialog>
   </>;

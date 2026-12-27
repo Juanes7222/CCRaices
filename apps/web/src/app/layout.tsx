@@ -8,6 +8,7 @@ import "./shipping.css";
 import "./commerce.css";
 import "./account.css";
 import "./home.css";
+import "./atencion-al-cliente/support.css";
 import "./motion.css";
 
 export const metadata: Metadata = {

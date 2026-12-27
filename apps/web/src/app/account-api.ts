@@ -9,9 +9,9 @@ type ApiResult<T> = { data: T } | { status: number; error: string };
 
 export async function accountRequest<T>(
   path: string,
-  options: { method?: "GET" | "POST" | "PUT"; body?: unknown; anonymous?: boolean } = {},
+  options: { method?: "GET" | "POST" | "PUT"; body?: unknown; anonymous?: true | "optional" } = {},
 ): Promise<ApiResult<T>> {
-  const token = options.anonymous ? undefined : (await cookies()).get(customerCookie)?.value;
+  const token = options.anonymous === true ? undefined : (await cookies()).get(customerCookie)?.value;
   if (!options.anonymous && !token) return { status: 401, error: "Inicia sesión para continuar." };
   const headers = new Headers();
   if (token) headers.set("Authorization", "Bearer " + token);

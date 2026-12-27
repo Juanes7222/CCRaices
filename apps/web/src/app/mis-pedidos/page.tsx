@@ -38,6 +38,7 @@ export default async function OrdersPage() {
             </StoreLink>
           </li>)}
         </ul>}
+        <StoreLink className="text-link" href="/atencion-al-cliente">Atención al cliente</StoreLink>
       </div>
     </section>
   </Storefront>;

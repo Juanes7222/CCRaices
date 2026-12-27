@@ -59,6 +59,7 @@ function OrderContent({ order }: { order: OrderDetail }) {
           {place}
         </address>
         <small>{order.carrier}</small>
+        <StoreLink className="text-link" href={"/atencion-al-cliente?pedido=" + order.id + "#radicar"}>Pedir ayuda con este pedido</StoreLink>
       </section>
       <section className="order-receipt" aria-label="Resumen del pedido">
         <dl>

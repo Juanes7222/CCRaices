@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Marketplace } from "./marketplace";
 import { readCustomer } from "./account-api";
 
-export type Destination = { kind: "home" | "catalog" | "directory" | "account" | "orders" }
+export type Destination = { kind: "home" | "catalog" | "directory" | "account" | "orders" | "support" }
   | { kind: "shop"; slug: string } | { kind: "product"; sku: string } | { kind: "order"; id: string };
 
 function localImage(key: string | null) {
