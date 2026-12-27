@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowRight, Check, ChevronDown, CircleCheck, Copy, FileSearch, PenLine, Plus } from "lucide-react";
-import type { PqrsReceipt, PqrsSummary } from "@ccraices/shared/pqrs";
+import type { PqrsReceipt } from "@ccraices/shared/pqrs";
 import kinds from "@ccraices/shared/pqrs-types.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
 import attachmentLimits from "@ccraices/shared/pqrs-attachments.json";
@@ -320,11 +320,20 @@ function PqrsLookup({ receipt }: { receipt?: PqrsReceipt }) {
     </form>
     {!edited && !pending && <div ref={feedback}>
       {state.error && <p role="alert" className="account-error">{state.error}</p>}
-      {state.data && <div className="pqrs-result" role="status">
-        <strong><Check aria-hidden />{workflow.status[state.data.status]}</strong>
-        <span>{state.data.reference}</span>
-        <time dateTime={state.data.createdAt}>{date.format(new Date(state.data.createdAt))}</time>
-      </div>}
+      {state.data && <>
+        <div className="pqrs-result" role="status">
+          <strong><Check aria-hidden />{workflow.status[state.data.status]}</strong>
+          <span>{state.data.reference}</span>
+          <time dateTime={state.data.createdAt}>{date.format(new Date(state.data.createdAt))}</time>
+        </div>
+        {!!state.data.responses?.length && <section className="pqrs-responses" aria-labelledby="pqrs-response-title">
+          <h3 id="pqrs-response-title">Respuestas de Atención al cliente</h3>
+          <ol>{state.data.responses.map(({ publishedAt, text }, index) => <li key={publishedAt + "-" + index}>
+            <time dateTime={publishedAt}>{date.format(new Date(publishedAt))}</time>
+            <p>{text}</p>
+          </li>)}</ol>
+        </section>}
+      </>}
     </div>}
   </>;
 }

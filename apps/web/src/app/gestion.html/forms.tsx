@@ -27,15 +27,18 @@ export function ActivityForm({ detail, requestId }: { detail: ActivityDraft; req
   const [priority, setPriority] = useState(detail.priority);
   const [assignee, setAssignee] = useState(detail.assignee?.id ?? "");
   const [note, setNote] = useState("");
+  const [response, setResponse] = useState("");
   const statusOptions = [detail.status, ...workflow.transitions[detail.status]] as PqrsStatus[];
   const formerAssignee = detail.assignee && !detail.staff.some(staff => staff.id === detail.assignee?.id) ? detail.assignee : null;
+  const canRespond = status === "responded";
+  const requiresResponse = canRespond && status !== detail.status;
+  const publishing = requiresResponse || (canRespond && response.trim().length > 0);
 
-  let noteLabel = "Actuación o motivo del cambio";
+  let noteHelp;
   if (status !== detail.status) {
-    if (status === "responded") noteLabel = "Respuesta registrada";
-    if (status === "resolved") noteLabel = "Solución ejecutada";
-    if (status === "closed") noteLabel = "Verificación y motivo de cierre";
-    if (status === "in_review" && detail.status !== "filed") noteLabel = "Motivo de reapertura";
+    if (status === "resolved") noteHelp = "Describe la solución ejecutada.";
+    if (status === "closed") noteHelp = "Registra la verificación y el motivo de cierre.";
+    if (status === "in_review" && detail.status !== "filed") noteHelp = "Indica el motivo de reapertura.";
   }
 
   return <form action={action}>
@@ -62,11 +65,21 @@ export function ActivityForm({ detail, requestId }: { detail: ActivityDraft; req
           {Object.entries(workflow.priority).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select>
       </div>
-      <label>{noteLabel}
-        <textarea rows={5} name="note" value={note} onChange={event => setNote(event.target.value)} minLength={3} maxLength={2000} required />
+      {canRespond && <div className={styles.responseField}>
+        <label htmlFor="activity-response">Respuesta al cliente</label>
+        <p id="activity-response-help">La persona que tenga el radicado y el código privado podrá leerla.</p>
+        <textarea id="activity-response" rows={6} name="response" value={response}
+          onChange={event => setResponse(event.target.value)} minLength={3} maxLength={4000}
+          aria-describedby="activity-response-help" required={requiresResponse} />
+      </div>}
+      <label>Nota interna{publishing ? " (opcional)" : ""}
+        {noteHelp && <span className={styles.formHelp}>{noteHelp}</span>}
+        <textarea rows={4} name="note" value={note} onChange={event => setNote(event.target.value)}
+          minLength={3} maxLength={2000} required={!publishing} />
       </label>
       {result.error && <p role="alert" className={styles.error}>{result.error}</p>}
-      <button className="btn primary">{pending ? "Guardando…" : "Guardar actuación"}</button>
+      <button className="btn primary">{pending ? (publishing ? "Publicando…" : "Guardando…")
+        : (publishing ? "Publicar respuesta" : "Guardar actuación")}</button>
     </fieldset>
   </form>;
 }

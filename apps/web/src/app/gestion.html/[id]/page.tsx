@@ -76,7 +76,11 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
             {event.previousStatus !== event.status && <p>Estado de {workflow.status[event.previousStatus]} a {workflow.status[event.status]}</p>}
             {event.previousPriority !== event.priority && <p>Prioridad de {workflow.priority[event.previousPriority]} a {workflow.priority[event.priority]}</p>}
             {event.previousAssignee !== event.assignee && <p>{event.assignee ? "Asignación a " + event.assignee : "Asignación retirada"}</p>}
-            <p className={styles.note}>{event.note}</p>
+            {event.response && <div className={styles.publishedResponse}>
+              <strong>Respuesta publicada</strong>
+              <p className={styles.note}>{event.response}</p>
+            </div>}
+            {event.note && <p className={styles.note}><strong>Nota interna</strong>{"\n"}{event.note}</p>}
           </li>)}</ol> : <p className={styles.empty}>Aún no hay actuaciones registradas.</p>}
         </section>
       </div>

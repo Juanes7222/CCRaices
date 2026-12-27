@@ -36,6 +36,7 @@ export async function recordActivity(id: string, _: FormState, form: FormData): 
       priority: form.get("priority"),
       assigneeId: form.get("assigneeId") || null,
       note: form.get("note"),
+      response: String(form.get("response") ?? "").trim() || undefined,
     },
   });
   if ("error" in result) {

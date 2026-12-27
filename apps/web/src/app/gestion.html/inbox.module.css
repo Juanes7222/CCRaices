@@ -41,6 +41,16 @@
   background: var(--panel);
 }
 .form textarea { resize: vertical; }
+.responseField, .publishedResponse {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--linen);
+}
+.responseField { display: grid; gap: 6px; }
+.responseField p, .formHelp { color: var(--muted); font-size: 14px; font-weight: 400; }
+.history li > .publishedResponse { display: block; margin-top: 12px; }
+.publishedResponse .note { margin-top: 6px; }
 .form > button { justify-self: start; }
 .filters a { justify-self: start; }
 .tableScroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }

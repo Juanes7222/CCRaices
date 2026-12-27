@@ -191,6 +191,12 @@
 .pqrs-result { display: grid; gap: 4px; background: #edf0e5; }
 .pqrs-result strong { display: flex; gap: 8px; align-items: center; color: var(--olive); font-size: 19px; }
 .pqrs-result :is(span, time) { color: var(--muted); font-size: 15px; }
+.pqrs-responses { margin-top: 20px; }
+.pqrs-responses h3 { margin-bottom: 10px; color: var(--walnut); font-size: 21px; }
+.pqrs-responses ol { display: grid; gap: 10px; list-style: none; padding: 0; }
+.pqrs-responses li { padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px; }
+.pqrs-responses time { color: var(--muted); font-size: 14px; }
+.pqrs-responses p { margin-top: 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .pqrs-new { margin-top: 14px; }
 
 /* Help with an existing purchase */

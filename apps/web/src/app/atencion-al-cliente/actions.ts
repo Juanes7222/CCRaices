@@ -1,6 +1,6 @@
 "use server";
 
-import type { PqrsReceipt, PqrsSummary } from "@ccraices/shared/pqrs";
+import type { PqrsLookup, PqrsReceipt } from "@ccraices/shared/pqrs";
 import limits from "@ccraices/shared/pqrs-attachments.json";
 import { accountRequest } from "../account-api";
 
@@ -39,8 +39,8 @@ export async function filePqrs(_state: Result<PqrsReceipt>, form: FormData): Pro
   return "data" in result ? { data: result.data } : { error: result.error };
 }
 
-export async function lookupPqrs(_state: Result<PqrsSummary>, form: FormData): Promise<Result<PqrsSummary>> {
-  const result = await accountRequest<PqrsSummary>("/support/cases/lookup", {
+export async function lookupPqrs(_state: Result<PqrsLookup>, form: FormData): Promise<Result<PqrsLookup>> {
+  const result = await accountRequest<PqrsLookup>("/support/cases/lookup", {
     method: "POST",
     anonymous: true,
     body: { reference: form.get("reference"), privateCode: form.get("privateCode") },
