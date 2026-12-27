@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { CustomerAuthService } from "../customers/customer-auth.service";
+import { pqrsDemoClient } from "./pqrs-demo";
 
 const singleLine = z.string().trim().regex(/^[^\p{Cc}]+$/u);
 const paragraph = z.string().trim().regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/u);
@@ -33,7 +34,7 @@ const lookup = z.strictObject({
 
 const summaryFields = { number: true, status: true, createdAt: true } as const;
 
-function summarize(row: { number: bigint; status: PqrsStatus; createdAt: Date }): PqrsSummary {
+export function summarizePqrs(row: { number: bigint; status: PqrsStatus; createdAt: Date }): PqrsSummary {
   return {
     reference: "RAD-" + row.number.toString().padStart(6, "0"),
     status: row.status,
@@ -57,19 +58,8 @@ export class PqrsService {
 
   constructor(private readonly database: CatalogDatabase, private readonly accounts: CustomerAuthService) {}
 
-  private async demoClient() {
-    const client = this.database.client;
-    if (client) {
-      const [db] = await client.$queryRaw<{ demo: boolean }[]>`
-        SELECT current_database() = 'ccraices_demo' AS demo
-      `;
-      if (db.demo) return client;
-    }
-    throw new ServiceUnavailableException("La atención de prueba no está disponible.");
-  }
-
   async orders(customerId: string): Promise<PqrsOrder[]> {
-    const client = await this.demoClient();
+    const client = await pqrsDemoClient(this.database);
     const rows = await client.orderConfirmation.findMany({
       where: { customerId },
       orderBy: [{ order: { createdAt: "desc" } }, { orderId: "desc" }],
@@ -109,7 +99,7 @@ export class PqrsService {
     }
 
     try {
-      const client = await this.demoClient();
+      const client = await pqrsDemoClient(this.database);
       const requestDigest = digest(requestKey);
       if (orderId && customer) {
         const owned = await client.orderConfirmation.findUnique({
@@ -156,7 +146,7 @@ export class PqrsService {
       });
       if (!saved) throw new ConflictException("La radicación anterior tiene otros datos. Usa los datos originales para reintentar.");
       const code = codeFor(saved.codeSeed, requestKey);
-      return { ...summarize(saved), privateCode: code.match(/.{4}/g)!.join("-") };
+      return { ...summarizePqrs(saved), privateCode: code.match(/.{4}/g)!.join("-") };
     } catch (error) {
       if (error instanceof BadRequestException || error instanceof ConflictException
         || error instanceof ServiceUnavailableException) throw error;
@@ -172,12 +162,12 @@ export class PqrsService {
     const number = BigInt(parsed.data.reference.slice(4));
     if (number < 1n || number > 9_223_372_036_854_775_807n) throw new NotFoundException(denied);
 
-    const client = await this.demoClient();
+    const client = await pqrsDemoClient(this.database);
     const row = await client.pqrsCase.findUnique({
       where: { number, codeDigest: digest(parsed.data.privateCode) },
       select: summaryFields,
     });
     if (!row) throw new NotFoundException(denied);
-    return summarize(row);
+    return summarizePqrs(row);
   }
 }

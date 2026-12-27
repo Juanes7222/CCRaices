@@ -6,6 +6,7 @@
     "dev": "tsc-watch --onSuccess \"node --env-file-if-exists=../../.env.local dist/main.js\"",
     "dev:deno": "tsc-watch --onSuccess \"deno run --env-file=../../.env.local --allow-env --allow-read --allow-net dist/main.js\"",
     "build": "tsc",
+    "pqrs:staff": "pnpm build && node --env-file=../../.env dist/support/provision-pqrs-staff.js",
     "start": "node --env-file-if-exists=../../.env.local dist/main.js",
     "typecheck": "tsc --noEmit"
   },

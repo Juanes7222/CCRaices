@@ -1,0 +1,169 @@
+import type { PqrsCaseDetail, PqrsInbox, PqrsStaffMember } from "@ccraices/shared/pqrs";
+import kinds from "@ccraices/shared/pqrs-types.json";
+import workflow from "@ccraices/shared/pqrs-workflow.json";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { z } from "zod";
+import { CatalogDatabase } from "../catalog/catalog.database";
+import { orderStatus, reservationFields } from "../orders/order-state";
+import { pqrsDemoClient } from "./pqrs-demo";
+import { summarizePqrs } from "./pqrs.service";
+
+const staffFields = { id: true, name: true } as const;
+const inboxFields = {
+  id: true, number: true, ticketNumber: true, subject: true, kind: true, status: true,
+  priority: true, createdAt: true, assignee: { select: staffFields },
+} as const;
+const activityFields = {
+  id: true, actorName: true, previousStatus: true, status: true, previousPriority: true,
+  priority: true, previousAssignee: true, assignee: true, note: true, createdAt: true,
+} as const;
+const status = z.enum(Object.keys(workflow.status) as (keyof typeof workflow.status)[]);
+const priority = z.enum(Object.keys(workflow.priority) as (keyof typeof workflow.priority)[]);
+const listQuery = z.strictObject({
+  q: z.string().trim().max(120).optional(),
+  status: status.optional(),
+  priority: priority.optional(),
+  kind: z.string().refine(value => Object.hasOwn(kinds, value)).optional(),
+  assignee: z.union([z.uuid(), z.literal("unassigned")]).optional(),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+});
+const activityBody = z.strictObject({
+  requestId: z.uuidv4(),
+  revision: z.number().int().min(0).max(2147483646),
+  status,
+  priority,
+  assigneeId: z.uuid().nullable(),
+  note: z.string().trim().min(3).max(2000).regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/u),
+});
+const pageSize = 25;
+
+function search(q?: string) {
+  if (!q) return {};
+  const identifier = /^(RAD|TKT)-(\d{1,19})$/i.exec(q);
+  if (identifier) {
+    const number = BigInt(identifier[2]);
+    const value = number <= 9223372036854775807n ? number : 0n;
+    return identifier[1].toUpperCase() === "RAD" ? { number: value } : { ticketNumber: value };
+  }
+  return { subject: { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const } };
+}
+
+function inboxItem(row: Parameters<typeof summarizePqrs>[0] & {
+  id: string; ticketNumber: bigint; subject: string; kind: string;
+  priority: keyof typeof workflow.priority; assignee: PqrsStaffMember | null;
+}) {
+  return {
+    ...summarizePqrs(row), id: row.id, subject: row.subject, kind: row.kind, priority: row.priority,
+    assignee: row.assignee, ticket: "TKT-" + row.ticketNumber.toString().padStart(6, "0"),
+  };
+}
+
+@Injectable()
+export class PqrsInboxService {
+  constructor(private readonly database: CatalogDatabase) {}
+
+  async list(query: unknown): Promise<PqrsInbox> {
+    const parsed = listQuery.safeParse(query);
+    if (!parsed.success) throw new BadRequestException("Revisa los filtros de la bandeja.");
+    const { q, page, assignee, ...filters } = parsed.data;
+    const db = await pqrsDemoClient(this.database);
+    const [rows, staff] = await Promise.all([
+      db.pqrsCase.findMany({
+        where: { ...filters, ...search(q), assigneeId: assignee === "unassigned" ? null : assignee },
+        orderBy: [{ priority: "desc" }, { createdAt: "asc" }, { id: "asc" }],
+        skip: (page - 1) * pageSize, take: pageSize + 1, select: inboxFields,
+      }),
+      db.pqrsStaff.findMany({ where: { active: true }, orderBy: [{ name: "asc" }, { id: "asc" }], select: staffFields }),
+    ]);
+    return { cases: rows.slice(0, pageSize).map(inboxItem), page, hasMore: rows.length > pageSize, staff };
+  }
+
+  async detail(id: string): Promise<PqrsCaseDetail> {
+    this.validateId(id);
+    const db = await pqrsDemoClient(this.database);
+    const [row, staff] = await Promise.all([
+      db.pqrsCase.findUnique({
+        where: { id },
+        select: {
+          ...inboxFields, revision: true, name: true, email: true, description: true, requestedResolution: true,
+          paymentOutcome: true, orderLine: { select: { nameSnapshot: true, variantSnapshot: true } },
+          order: { select: {
+            ...reservationFields, orderId: true, storeNameSnapshot: true,
+            shippingQuote: { select: { storeSlug: true, subtotalCop: true, freightCop: true } },
+            order: { select: { createdAt: true, lines: { orderBy: [{ skuSnapshot: "asc" }, { id: "asc" }],
+              select: { nameSnapshot: true, variantSnapshot: true, skuSnapshot: true, quantity: true } } } },
+          } },
+          activities: { orderBy: { revision: "desc" }, select: activityFields },
+        },
+      }),
+      db.pqrsStaff.findMany({ where: { active: true }, orderBy: [{ name: "asc" }, { id: "asc" }], select: staffFields }),
+    ]);
+    if (!row) throw new NotFoundException("Expediente no encontrado.");
+
+    const { order, orderLine } = row;
+    return {
+      ...inboxItem(row), revision: row.revision, name: row.name, email: row.email,
+      description: row.description, requestedResolution: row.requestedResolution, staff,
+      order: order && {
+        id: order.orderId, store: order.storeNameSnapshot ?? order.shippingQuote.storeSlug,
+        createdAt: order.order.createdAt.toISOString(), status: orderStatus(order, new Date()),
+        stockHoldUntil: order.stockHoldUntil.toISOString(),
+        totalCop: order.shippingQuote.subtotalCop.plus(order.shippingQuote.freightCop).toNumber(),
+        product: orderLine && [orderLine.nameSnapshot, orderLine.variantSnapshot].filter(Boolean).join(", "),
+        payment: row.paymentOutcome,
+        items: order.order.lines.map(line => ({
+          sku: line.skuSnapshot, name: line.nameSnapshot, variant: line.variantSnapshot, count: line.quantity,
+        })),
+      },
+      activities: row.activities.map(event => ({ ...event, createdAt: event.createdAt.toISOString() })),
+    };
+  }
+
+  async record(id: string, actor: PqrsStaffMember, body: unknown) {
+    this.validateId(id);
+    const parsed = activityBody.safeParse(body);
+    if (!parsed.success) throw new BadRequestException("Revisa los datos y escribe una actuación de al menos tres caracteres.");
+    const next = parsed.data;
+    const db = await pqrsDemoClient(this.database);
+    return db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM pqrs_cases WHERE id = ${id}::uuid FOR UPDATE`;
+      const current = await tx.pqrsCase.findUnique({
+        where: { id },
+        select: { status: true, priority: true, revision: true, assignee: { select: staffFields } },
+      });
+      if (!current) throw new NotFoundException("Expediente no encontrado.");
+      const saved = await tx.pqrsActivity.findUnique({ where: { id: next.requestId } });
+      if (saved) {
+        if (saved.caseId === id && saved.actorId === actor.id && saved.revision === next.revision + 1
+          && saved.status === next.status && saved.priority === next.priority
+          && saved.assigneeId === next.assigneeId && saved.note === next.note) return { revision: saved.revision };
+        throw new ConflictException("La actuación ya se guardó con otros datos. Recarga el expediente.");
+      }
+      if (current.revision !== next.revision) {
+        throw new ConflictException("Otra actuación cambió el expediente. Recárgalo antes de continuar.");
+      }
+      if (next.status !== current.status && !workflow.transitions[current.status].includes(next.status)) {
+        throw new ConflictException("El expediente no puede pasar a ese estado desde su estado actual.");
+      }
+      const assignee = next.assigneeId === current.assignee?.id ? current.assignee
+        : next.assigneeId ? await tx.pqrsStaff.findUnique({
+          where: { id: next.assigneeId, active: true }, select: staffFields,
+        }) : null;
+      if (next.assigneeId && !assignee) throw new BadRequestException("Elige una cuenta de personal activa.");
+      const revision = current.revision + 1;
+      await tx.pqrsCase.update({ where: { id }, data: {
+        status: next.status, priority: next.priority, assigneeId: next.assigneeId, revision,
+      } });
+      await tx.pqrsActivity.create({ data: {
+        id: next.requestId, caseId: id, actorId: actor.id, actorName: actor.name, revision,
+        previousStatus: current.status, status: next.status, previousPriority: current.priority, priority: next.priority,
+        previousAssignee: current.assignee?.name, assignee: assignee?.name, assigneeId: next.assigneeId, note: next.note,
+      } });
+      return { revision };
+    }, { isolationLevel: "ReadCommitted" });
+  }
+
+  private validateId(id: string) {
+    if (!z.uuid().safeParse(id).success) throw new NotFoundException("Expediente no encontrado.");
+  }
+}

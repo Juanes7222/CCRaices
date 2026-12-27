@@ -4,6 +4,7 @@
   "exports": {
     "./colombia.json": "./colombia.json",
     "./pqrs-types.json": "./pqrs-types.json",
+    "./pqrs-workflow.json": "./pqrs-workflow.json",
     "./pqrs": {
       "types": "./pqrs.d.ts"
     },

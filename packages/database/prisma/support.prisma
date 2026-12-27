@@ -3,13 +3,24 @@ enum PqrsStatus {
   in_review
   resolved
   closed
+  responded
 
   @@map("pqrs_status")
+}
+
+enum PqrsPriority {
+  low
+  normal
+  high
+  critical
+
+  @@map("pqrs_priority")
 }
 
 model PqrsCase {
   id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   number         BigInt            @unique @default(autoincrement()) @map("reference_number")
+  ticketNumber   BigInt            @unique @default(autoincrement()) @map("ticket_number")
   requestDigest  String            @unique @map("request_digest") @db.Char(64)
   codeSeed       String            @map("code_seed") @db.Char(64)
   codeDigest     String            @map("code_digest") @db.Char(64)
@@ -25,13 +36,65 @@ model PqrsCase {
   requestedResolution String?     @map("requested_resolution") @db.VarChar(400)
   consentVersion String            @map("consent_version") @db.VarChar(32)
   status         PqrsStatus        @default(filed)
+  priority       PqrsPriority      @default(normal)
+  revision       Int               @default(0)
+  assigneeId     String?           @map("assignee_id") @db.Uuid
   createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   customer       Customer?         @relation(fields: [customerId], references: [id], onDelete: Restrict)
   order          OrderConfirmation? @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
   orderLine      OrderLine?         @relation(fields: [orderId, orderLineId], references: [orderId, id], onDelete: Restrict, onUpdate: Restrict)
   payment        SimulatedPayment?  @relation(fields: [orderId, paymentOutcome], references: [orderId, outcome], onDelete: Restrict, onUpdate: Restrict)
+  assignee       PqrsStaff?         @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
+  activities     PqrsActivity[]
 
+  @@index([assigneeId])
+  @@index([priority(sort: Desc), createdAt, id])
   @@index([customerId])
   @@index([orderId])
   @@map("pqrs_cases")
+}
+
+model PqrsStaff {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String            @db.VarChar(100)
+  email        String            @unique @db.VarChar(254)
+  passwordHash String            @map("password_hash")
+  active       Boolean           @default(true)
+  assigned     PqrsCase[]
+  sessions     PqrsStaffSession[]
+  activities   PqrsActivity[]
+
+  @@map("pqrs_staff")
+}
+
+model PqrsStaffSession {
+  tokenDigest String     @id @map("token_digest") @db.Char(64)
+  staffId     String     @map("staff_id") @db.Uuid
+  expiresAt   DateTime   @map("expires_at") @db.Timestamptz(3)
+  staff       PqrsStaff  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, expiresAt])
+  @@map("pqrs_staff_sessions")
+}
+
+model PqrsActivity {
+  id              String      @id @db.Uuid
+  caseId          String      @map("case_id") @db.Uuid
+  actorId         String      @map("actor_id") @db.Uuid
+  actorName       String      @map("actor_name") @db.VarChar(100)
+  revision        Int
+  previousStatus  PqrsStatus  @map("previous_status")
+  status          PqrsStatus
+  previousPriority PqrsPriority @map("previous_priority")
+  priority        PqrsPriority
+  previousAssignee String?    @map("previous_assignee") @db.VarChar(100)
+  assignee         String?    @db.VarChar(100)
+  assigneeId       String?    @map("assignee_id") @db.Uuid
+  note            String      @db.VarChar(2000)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  case            PqrsCase    @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  actor           PqrsStaff   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([caseId, revision])
+  @@map("pqrs_activities")
 }

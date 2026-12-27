@@ -1,0 +1,17 @@
+{
+  "status": {
+    "filed": "Radicada",
+    "in_review": "En revisión",
+    "responded": "Respondida",
+    "resolved": "Resuelta",
+    "closed": "Cerrada"
+  },
+  "priority": { "low": "Baja", "normal": "Normal", "high": "Alta", "critical": "Crítica" },
+  "transitions": {
+    "filed": ["in_review"],
+    "in_review": ["responded"],
+    "responded": ["resolved", "in_review"],
+    "resolved": ["closed", "in_review"],
+    "closed": ["in_review"]
+  }
+}

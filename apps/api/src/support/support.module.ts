@@ -3,6 +3,9 @@ import { CatalogModule } from "../catalog/catalog.module";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CustomersModule } from "../customers/customers.module";
 import { PqrsService } from "./pqrs.service";
+import { PqrsInboxController, PqrsStaffController } from "./pqrs-inbox.controller";
+import { PqrsInboxService } from "./pqrs-inbox.service";
+import { PqrsStaffAuth, PqrsStaffGuard } from "./pqrs-staff-auth";
 
 @Controller("support/cases")
 class SupportController {
@@ -29,5 +32,9 @@ class SupportController {
   }
 }
 
-@Module({ imports: [CatalogModule, CustomersModule], controllers: [SupportController], providers: [PqrsService] })
+@Module({
+  imports: [CatalogModule, CustomersModule],
+  controllers: [SupportController, PqrsInboxController, PqrsStaffController],
+  providers: [PqrsService, PqrsInboxService, PqrsStaffAuth, PqrsStaffGuard],
+})
 export class SupportModule {}

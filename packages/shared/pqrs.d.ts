@@ -1,4 +1,4 @@
-import type { SimulatedPaymentOutcome } from "./orders";
+import type { OrderStatus, SimulatedPaymentOutcome } from "./orders";
 
 export interface PqrsOrder {
   id: string;
@@ -9,7 +9,61 @@ export interface PqrsOrder {
   payments: { outcome: SimulatedPaymentOutcome; createdAt: string }[];
 }
 
-export type PqrsStatus = "filed" | "in_review" | "resolved" | "closed";
+export type PqrsStatus = "filed" | "in_review" | "responded" | "resolved" | "closed";
+export type PqrsPriority = "low" | "normal" | "high" | "critical";
+
+export interface PqrsStaffMember {
+  id: string;
+  name: string;
+}
+
+export interface PqrsInboxItem extends PqrsSummary {
+  id: string;
+  ticket: string;
+  kind: string;
+  subject: string;
+  priority: PqrsPriority;
+  assignee: PqrsStaffMember | null;
+}
+
+export interface PqrsInbox {
+  cases: PqrsInboxItem[];
+  staff: PqrsStaffMember[];
+  page: number;
+  hasMore: boolean;
+}
+
+export interface PqrsCaseDetail extends PqrsInboxItem {
+  revision: number;
+  name: string;
+  email: string;
+  description: string;
+  requestedResolution: string | null;
+  order: {
+    id: string;
+    store: string;
+    createdAt: string;
+    totalCop: number;
+    status: OrderStatus;
+    stockHoldUntil: string;
+    items: { name: string; variant: string | null; sku: string; count: number }[];
+    product: string | null;
+    payment: SimulatedPaymentOutcome | null;
+  } | null;
+  staff: PqrsStaffMember[];
+  activities: {
+    id: string;
+    actorName: string;
+    previousStatus: PqrsStatus;
+    status: PqrsStatus;
+    previousPriority: PqrsPriority;
+    priority: PqrsPriority;
+    previousAssignee: string | null;
+    assignee: string | null;
+    note: string;
+    createdAt: string;
+  }[];
+}
 
 export interface PqrsSummary {
   reference: string;
