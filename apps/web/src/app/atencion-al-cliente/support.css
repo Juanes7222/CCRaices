@@ -197,6 +197,9 @@
 .pqrs-responses li { padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px; }
 .pqrs-responses time { color: var(--muted); font-size: 14px; }
 .pqrs-responses p { margin-top: 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.pqrs-reopen-date { display: block; }
+.pqrs-reopen-decision { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.pqrs-responses > :is(button, fieldset) { margin-top: 12px; }
 .pqrs-new { margin-top: 14px; }
 
 /* Help with an existing purchase */

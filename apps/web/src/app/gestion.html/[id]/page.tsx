@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { money } from "../../../data/market";
 import { ReservationStatus } from "../../reservation-status";
-import { ActivityForm } from "../forms";
+import { ActivityForm, ReopeningDecisionForm } from "../forms";
 import { inboxPath, staffRequest } from "../staff-api";
 import styles from "../inbox.module.css";
 
@@ -22,7 +22,7 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
     return <p className={styles.error} role="alert">{result.error}</p>;
   }
   const detail = result.data;
-  const { revision, status, priority, assignee, staff } = detail;
+  const { revision, status, priority, assignee, staff, pendingReopening } = detail;
   return <>
     <Link href={inboxPath} className="text-link">Volver a la bandeja</Link>
     <div className={styles.caseHeading}>
@@ -45,6 +45,22 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
           <p className={styles.note}>{detail.description}</p>
           {detail.requestedResolution && <><h3>Solución esperada</h3><p className={styles.note}>{detail.requestedResolution}</p></>}
         </section>
+        {!!detail.reopenRequests?.length && <section className={styles.panel} aria-labelledby="case-reopening">
+          <h2 id="case-reopening">Solicitudes de reapertura</h2>
+          <ol className={styles.history}>{detail.reopenRequests.map(request => <li key={request.id}>
+            <div>
+              <strong>{request.decision ? (request.decision.outcome === "reopened" ? "Caso reabierto" : "Se mantuvo el estado")
+                : "Pendiente de decisión"}</strong>
+              <time dateTime={request.requestedAt}>{date.format(new Date(request.requestedAt))}</time>
+            </div>
+            <p className={styles.note}>{request.reason}</p>
+            {request.decision ? <div className={styles.publishedResponse}>
+              <strong>Respuesta de {request.decidedBy}</strong>{" "}
+              <time dateTime={request.decision.decidedAt}>{date.format(new Date(request.decision.decidedAt))}</time>
+              <p className={styles.note}>{request.decision.response}</p>
+            </div> : <ReopeningDecisionForm caseId={id} requestId={request.id} revision={revision} />}
+          </li>)}</ol>
+        </section>}
         {detail.order && <section className={styles.panel} aria-labelledby="case-order">
           <h2 id="case-order">Pedido asociado</h2>
           <dl className={styles.facts}>
@@ -86,7 +102,7 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
       </div>
       <section className={styles.panel} aria-labelledby="case-activity">
         <h2 id="case-activity">Registrar actuación</h2>
-        <ActivityForm detail={{ id, revision, status, priority, assignee, staff }} requestId={randomUUID()} key={revision} />
+        <ActivityForm detail={{ id, revision, status, priority, assignee, staff, pendingReopening }} requestId={randomUUID()} key={revision} />
       </section>
     </div>
   </>;

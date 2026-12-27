@@ -48,6 +48,24 @@ export async function recordActivity(id: string, _: FormState, form: FormData): 
   return {};
 }
 
+export async function decideReopening(id: string, requestId: string, _: FormState, form: FormData): Promise<FormState> {
+  const result = await staffRequest(inboxEndpoint(id) + "/reopen-requests/" + encodeURIComponent(requestId) + "/decision", {
+    method: "POST",
+    body: {
+      revision: Number(form.get("revision") ?? -1),
+      outcome: form.get("outcome"),
+      response: form.get("response"),
+    },
+  });
+  if ("error" in result) {
+    if (result.status === 401) redirect(inboxPath);
+    return { error: result.error };
+  }
+  revalidatePath(inboxPath);
+  revalidatePath(inboxPath + "/" + encodeURIComponent(id));
+  return {};
+}
+
 function inboxEndpoint(id: string) {
   return "/support/inbox/" + encodeURIComponent(id);
 }

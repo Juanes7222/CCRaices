@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import type { PqrsCaseDetail, PqrsStatus } from "@ccraices/shared/pqrs";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
-import { loginStaff, recordActivity } from "./actions";
+import { decideReopening, loginStaff, recordActivity } from "./actions";
 import styles from "./inbox.module.css";
 
 export function StaffLogin() {
@@ -19,7 +19,7 @@ export function StaffLogin() {
   </section>;
 }
 
-type ActivityDraft = Pick<PqrsCaseDetail, "id" | "revision" | "priority" | "status" | "assignee" | "staff">;
+type ActivityDraft = Pick<PqrsCaseDetail, "id" | "revision" | "priority" | "status" | "assignee" | "staff" | "pendingReopening">;
 
 export function ActivityForm({ detail, requestId }: { detail: ActivityDraft; requestId: string }) {
   const [result, action, pending] = useActionState(recordActivity.bind(null, detail.id), {});
@@ -28,7 +28,8 @@ export function ActivityForm({ detail, requestId }: { detail: ActivityDraft; req
   const [assignee, setAssignee] = useState(detail.assignee?.id ?? "");
   const [note, setNote] = useState("");
   const [response, setResponse] = useState("");
-  const statusOptions = [detail.status, ...workflow.transitions[detail.status]] as PqrsStatus[];
+  const transitions = detail.pendingReopening ? [] : workflow.transitions[detail.status];
+  const statusOptions = [detail.status, ...transitions] as PqrsStatus[];
   const formerAssignee = detail.assignee && !detail.staff.some(staff => staff.id === detail.assignee?.id) ? detail.assignee : null;
   const canRespond = status === "responded";
   const requiresResponse = canRespond && status !== detail.status;
@@ -80,6 +81,30 @@ export function ActivityForm({ detail, requestId }: { detail: ActivityDraft; req
       {result.error && <p role="alert" className={styles.error}>{result.error}</p>}
       <button className="btn primary">{pending ? (publishing ? "Publicando…" : "Guardando…")
         : (publishing ? "Publicar respuesta" : "Guardar actuación")}</button>
+    </fieldset>
+  </form>;
+}
+
+export function ReopeningDecisionForm({ caseId, requestId, revision }: { caseId: string; requestId: string; revision: number }) {
+  const [result, action, pending] = useActionState(decideReopening.bind(null, caseId, requestId), {});
+  const [outcome, setOutcome] = useState("");
+  const [response, setResponse] = useState("");
+  return <form action={action} className={styles.reopeningForm}>
+    <input type="hidden" name="revision" value={revision} />
+    <fieldset className={styles.form} disabled={pending}>
+      <label>Decisión de reapertura
+        <select name="outcome" value={outcome} onChange={event => setOutcome(event.target.value)} required>
+          <option value="">Selecciona una decisión</option>
+          <option value="reopened">Reabrir y pasar a revisión</option>
+          <option value="declined">Mantener el estado del caso</option>
+        </select>
+      </label>
+      <label>Respuesta al cliente
+        <textarea name="response" rows={4} value={response} onChange={event => setResponse(event.target.value)}
+          minLength={3} maxLength={4000} required />
+      </label>
+      {result.error && <p role="alert" className={styles.error}>{result.error}</p>}
+      <button className="btn primary">{pending ? "Publicando…" : "Publicar decisión"}</button>
     </fieldset>
   </form>;
 }

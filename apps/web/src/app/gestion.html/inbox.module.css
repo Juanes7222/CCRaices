@@ -53,6 +53,10 @@
 .publishedResponse .note { margin-top: 6px; }
 .form > button { justify-self: start; }
 .filters a { justify-self: start; }
+.inboxViews { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; }
+.inboxViews [aria-current="page"] { color: var(--walnut); font-weight: 700; }
+.pendingReopening { display: block; color: var(--walnut); font-weight: 650; }
+.reopeningForm { margin-top: 14px; }
 .tableScroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
 .table { width: 100%; min-width: 660px; text-align: left; border-collapse: collapse; font-size: 15px; }
 .table :is(th, td) { padding: 13px 16px; vertical-align: top; }

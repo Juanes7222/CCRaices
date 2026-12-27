@@ -2,11 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowRight, Check, ChevronDown, CircleCheck, Copy, FileSearch, PenLine, Plus } from "lucide-react";
-import type { PqrsReceipt } from "@ccraices/shared/pqrs";
+import type { PqrsLookup as LookupResult, PqrsReceipt } from "@ccraices/shared/pqrs";
 import kinds from "@ccraices/shared/pqrs-types.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
 import attachmentLimits from "@ccraices/shared/pqrs-attachments.json";
-import { filePqrs, lookupPqrs } from "./actions";
+import { filePqrs, lookupPqrs, requestPqrsReopening, type Result } from "./actions";
 
 type Option = { value: string; title: string; detail: string; extra: string };
 const optionLabel = (item: Option) => item.title + ", " + item.detail + " (" + item.extra + ")";
@@ -295,11 +295,28 @@ function Receipt({ receipt, consult }: { receipt: PqrsReceipt; consult: (receipt
   </>;
 }
 
+type LookupState = Result<LookupResult> & { reopeningError?: string };
+
 function PqrsLookup({ receipt }: { receipt?: PqrsReceipt }) {
-  const [state, action, pending] = useActionState(lookupPqrs, {});
+  const [state, action, pending] = useActionState<LookupState, FormData>(async (previous, form) => {
+    if (form.get("intent") === "reopen") {
+      const result = await requestPqrsReopening(form);
+      if (result.error) return { data: previous.data, reopeningError: result.error };
+      setReopenKey("");
+      setReason("");
+      return result;
+    }
+    const result = await lookupPqrs(previous, form);
+    setReopenKey("");
+    setReason("");
+    setEdited(false);
+    return result;
+  }, {});
   const [reference, setReference] = useState(receipt?.reference ?? "");
   const [code, setCode] = useState(receipt?.privateCode ?? "");
   const [edited, setEdited] = useState(false);
+  const [reopenKey, setReopenKey] = useState("");
+  const [reason, setReason] = useState("");
   const feedback = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -309,31 +326,66 @@ function PqrsLookup({ receipt }: { receipt?: PqrsReceipt }) {
   return <>
     <h2>Estado de tu solicitud</h2>
     <p>{receipt && !edited ? "Completamos los datos con tu comprobante." : "Ingresa los dos datos de tu comprobante."}</p>
-    <form action={action} onSubmit={() => setEdited(false)}>
+    <form action={action}>
       <fieldset className="pqrs-form" disabled={pending}>
         <label>Radicado<input name="reference" autoCapitalize="characters" placeholder="RAD-000001"
           value={reference} onChange={event => { setReference(event.target.value); setEdited(true); }} maxLength={23} required /></label>
         <label>Código privado<input name="privateCode" type="password" autoComplete="off" spellCheck={false}
           value={code} onChange={event => { setCode(event.target.value); setEdited(true); }} maxLength={64} required /></label>
-        <button className="btn primary">{pending ? "Consultando…" : "Consultar estado"} <ArrowRight /></button>
+        <button className="btn primary" formNoValidate={!!reopenKey}>
+          {pending && !reopenKey ? "Consultando…" : "Consultar estado"} <ArrowRight />
+        </button>
       </fieldset>
+      {!edited && <div ref={feedback}>
+        {state.error && <p role="alert" className="account-error">{state.error}</p>}
+        {state.data && <>
+          <div className="pqrs-result" role="status">
+            <strong><Check aria-hidden />{workflow.status[state.data.status]}</strong>
+            <span>{state.data.reference}</span>
+            <time dateTime={state.data.createdAt}>{date.format(new Date(state.data.createdAt))}</time>
+          </div>
+          {!!state.data.responses?.length && <section className="pqrs-responses" aria-labelledby="pqrs-response-title">
+            <h3 id="pqrs-response-title">Respuestas de Atención al cliente</h3>
+            <ol>{state.data.responses.map(({ publishedAt, text }, index) => <li key={publishedAt + "-" + index}>
+              <time dateTime={publishedAt}>{date.format(new Date(publishedAt))}</time>
+              <p>{text}</p>
+            </li>)}</ol>
+          </section>}
+          {(state.data.canRequestReopening || !!state.data.reopenRequests?.length) &&
+            <section className="pqrs-responses" aria-labelledby="pqrs-reopen-title">
+              <h3 id="pqrs-reopen-title">Reapertura</h3>
+              {!!state.data.reopenRequests?.length && <ol>{state.data.reopenRequests.map(({ requestedAt, reason, decision }, index) =>
+                <li key={requestedAt + "-" + index}>
+                  <strong role={decision ? undefined : "status"}>{decision
+                    ? (decision.outcome === "reopened" ? "Caso reabierto" : "Reapertura no aprobada")
+                    : "Solicitud pendiente de revisión"}</strong>
+                  <time className="pqrs-reopen-date" dateTime={requestedAt}>Solicitada el {date.format(new Date(requestedAt))}</time>
+                  <p>{reason}</p>
+                  {decision && <div className="pqrs-reopen-decision">
+                    <time dateTime={decision.decidedAt}>Respuesta del {date.format(new Date(decision.decidedAt))}</time>
+                    <p>{decision.response}</p>
+                  </div>}
+                </li>)}</ol>}
+              {state.data.canRequestReopening && !reopenKey && <button type="button" className="btn account-secondary"
+                disabled={pending} onClick={() => setReopenKey(crypto.randomUUID())}>Solicitar reapertura</button>}
+              {state.data.canRequestReopening && reopenKey && <fieldset className="pqrs-form" disabled={pending}>
+                <input type="hidden" name="reopenKey" value={reopenKey} />
+                <label>¿Qué quedó sin resolver?
+                  <textarea name="reason" rows={4} minLength={10} maxLength={2000} required
+                    value={reason} onChange={event => setReason(event.target.value)} />
+                </label>
+                {state.reopeningError && <p role="alert" className="account-error">{state.reopeningError}</p>}
+                <div className="pqrs-actions">
+                  <button name="intent" value="reopen" className="btn primary">
+                    {pending ? "Enviando…" : "Enviar solicitud"}
+                  </button>
+                  <button type="button" className="btn account-secondary"
+                    onClick={() => { setReopenKey(""); setReason(""); }}>Cancelar</button>
+                </div>
+              </fieldset>}
+            </section>}
+        </>}
+      </div>}
     </form>
-    {!edited && !pending && <div ref={feedback}>
-      {state.error && <p role="alert" className="account-error">{state.error}</p>}
-      {state.data && <>
-        <div className="pqrs-result" role="status">
-          <strong><Check aria-hidden />{workflow.status[state.data.status]}</strong>
-          <span>{state.data.reference}</span>
-          <time dateTime={state.data.createdAt}>{date.format(new Date(state.data.createdAt))}</time>
-        </div>
-        {!!state.data.responses?.length && <section className="pqrs-responses" aria-labelledby="pqrs-response-title">
-          <h3 id="pqrs-response-title">Respuestas de Atención al cliente</h3>
-          <ol>{state.data.responses.map(({ publishedAt, text }, index) => <li key={publishedAt + "-" + index}>
-            <time dateTime={publishedAt}>{date.format(new Date(publishedAt))}</time>
-            <p>{text}</p>
-          </li>)}</ol>
-        </section>}
-      </>}
-    </div>}
   </>;
 }

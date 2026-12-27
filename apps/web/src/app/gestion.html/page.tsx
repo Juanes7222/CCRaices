@@ -7,7 +7,7 @@ import { inboxPath, readStaff, staffRequest } from "./staff-api";
 import styles from "./inbox.module.css";
 
 const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeZone: "America/Bogota" });
-const filters = ["q", "status", "priority", "kind", "assignee", "page"] as const;
+const filters = ["q", "status", "priority", "kind", "assignee", "page", "reopening"] as const;
 
 export default async function PqrsInboxPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -30,6 +30,7 @@ export default async function PqrsInboxPage({ searchParams }: {
   </>;
 
   const { cases, staff: operators, page, hasMore } = result.data;
+  const onlyPendingReopenings = query.get("reopening") === "pending";
   function pageLink(next: number) {
     const nextQuery = new URLSearchParams(query);
     nextQuery.set("page", String(next));
@@ -38,7 +39,13 @@ export default async function PqrsInboxPage({ searchParams }: {
 
   return <>
     <h1>Bandeja de PQRS</h1>
+    <nav className={styles.inboxViews} aria-label="Vistas de la bandeja">
+      <Link className="text-link" href={inboxPath} aria-current={!onlyPendingReopenings ? "page" : undefined}>Todos los casos</Link>
+      <Link className="text-link" href={inboxPath + "?reopening=pending"}
+        aria-current={onlyPendingReopenings ? "page" : undefined}>Reaperturas pendientes</Link>
+    </nav>
     <form method="get" action={inboxPath} className={styles.filters} aria-label="Filtrar expedientes">
+      {onlyPendingReopenings && <input type="hidden" name="reopening" value="pending" />}
       <label className={styles.search}>Buscar expediente
         <input type="search" name="q" defaultValue={query.get("q") ?? ""} maxLength={120} placeholder="Radicado, ticket o asunto" />
       </label>
@@ -68,7 +75,8 @@ export default async function PqrsInboxPage({ searchParams }: {
         </select>
       </label>
       <button className="btn primary">Filtrar</button>
-      {query.size > 0 && <Link className="text-link" href={inboxPath}>Limpiar filtros</Link>}
+      {query.size > (onlyPendingReopenings ? 1 : 0) && <Link className="text-link"
+        href={inboxPath + (onlyPendingReopenings ? "?reopening=pending" : "")}>Limpiar filtros</Link>}
     </form>
 
     {!cases.length ? <p className={styles.empty}>No hay expedientes para esta búsqueda.</p> :
@@ -81,7 +89,9 @@ export default async function PqrsInboxPage({ searchParams }: {
               <small>{item.reference} / {item.ticket}</small>
               <small>{kinds[item.kind as keyof typeof kinds] ?? item.kind}</small>
             </td>
-            <td>{workflow.status[item.status]}</td>
+            <td>{workflow.status[item.status]}
+              {item.pendingReopening && <small className={styles.pendingReopening}>Reapertura pendiente</small>}
+            </td>
             <td><span className={styles.priority} data-priority={item.priority}>{workflow.priority[item.priority]}</span></td>
             <td>{item.assignee?.name ?? "Sin asignar"}</td>
             <td><time dateTime={item.createdAt}>{date.format(new Date(item.createdAt))}</time></td>

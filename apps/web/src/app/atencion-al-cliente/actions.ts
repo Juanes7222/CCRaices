@@ -47,3 +47,14 @@ export async function lookupPqrs(_state: Result<PqrsLookup>, form: FormData): Pr
   });
   return "data" in result ? { data: result.data } : { error: result.error };
 }
+
+export async function requestPqrsReopening(form: FormData): Promise<Result<PqrsLookup>> {
+  const result = await accountRequest<PqrsLookup>("/support/cases/reopen-requests", {
+    method: "POST", anonymous: true,
+    body: {
+      reference: form.get("reference"), privateCode: form.get("privateCode"),
+      requestKey: form.get("reopenKey"), reason: form.get("reason"),
+    },
+  });
+  return "data" in result ? { data: result.data } : { error: result.error };
+}
