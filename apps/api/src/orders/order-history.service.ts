@@ -3,13 +3,12 @@ import type { ShippingQuote } from "@ccraices/shared/shipping";
 import { Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
-import { orderStatus } from "./order-state";
+import { orderStatus, reservationFields } from "./order-state";
 
 const fields = {
   orderId: true,
   storeNameSnapshot: true,
-  stockHoldUntil: true,
-  simulatedPayments: { select: { outcome: true } },
+  ...reservationFields,
   shippingQuote: { select: { storeSlug: true, subtotalCop: true, freightCop: true } },
   order: { select: { createdAt: true } },
 } as const;
@@ -19,6 +18,7 @@ function summarize(row: {
   storeNameSnapshot: string | null;
   stockHoldUntil: Date;
   simulatedPayments: { outcome: SimulatedPaymentOutcome }[];
+  cancellation: { createdAt: Date } | null;
   shippingQuote: { storeSlug: string; subtotalCop: unknown; freightCop: unknown };
   order: { createdAt: Date };
 }, now: Date): OrderSummary {
@@ -30,7 +30,7 @@ function summarize(row: {
     storeName: row.storeNameSnapshot ?? row.shippingQuote.storeSlug,
     createdAt: row.order.createdAt.toISOString(),
     stockHoldUntil: row.stockHoldUntil.toISOString(),
-    status: orderStatus(row.stockHoldUntil, row.simulatedPayments, now),
+    status: orderStatus(row, now),
     subtotalCop, freightCop,
     totalCop: (Math.round(subtotalCop * 100) + Math.round(freightCop * 100)) / 100,
   };

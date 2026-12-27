@@ -11,7 +11,7 @@ import { CatalogService } from "../catalog/catalog.service";
 import { removeConfirmedLines } from "../customers/customer-cart.service";
 import { calculateQuote } from "../shipping/quote";
 import { readFreight, saveQuote } from "../shipping/shipping-quotes";
-import { databaseTime, lockStoreCheckout, orderStatus } from "./order-state";
+import { databaseTime, lockStoreCheckout, orderStatus, reservationFields } from "./order-state";
 
 const checkoutWindowMs = 30 * 60 * 1000;
 const termsVersion = "demo-v1";
@@ -94,8 +94,7 @@ export class OrdersService {
     const existing = await tx.orderConfirmation.findUnique({
       where: { shippingQuoteId: request.quoteId },
       select: {
-        orderId: true, customerId: true, stockHoldUntil: true, addressLine: true, addressDetails: true,
-        simulatedPayments: { select: { outcome: true } },
+        ...reservationFields, orderId: true, customerId: true, addressLine: true, addressDetails: true,
       },
     });
     if (existing) {
@@ -103,7 +102,7 @@ export class OrdersService {
       if (existing.addressLine !== request.addressLine || existing.addressDetails !== (request.addressDetails ?? null)) {
         throw new ConflictException("Esta cotización ya se confirmó con otra dirección.");
       }
-      const status = orderStatus(existing.stockHoldUntil, existing.simulatedPayments, now);
+      const status = orderStatus(existing, now);
       return { order: makeReceipt(existing.orderId, saved.snapshot, existing.stockHoldUntil, status) };
     }
 

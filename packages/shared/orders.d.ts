@@ -17,7 +17,12 @@ export interface OrderReceipt {
   status: OrderStatus;
 }
 
-export type OrderStatus = "pending_payment" | "payment_approved" | "payment_rejected" | "expired";
+export type OrderStatus = "pending_payment" | "payment_approved" | "payment_rejected" | "expired" | "cancelled";
+export type ActiveReservationStatus = Extract<OrderStatus, "pending_payment" | "payment_rejected">;
+
+export interface CancelReservationResult {
+  status: "cancelled";
+}
 export type SimulatedPaymentOutcome = "approved" | "rejected" | "expired";
 
 export interface SimulatedPaymentResult {

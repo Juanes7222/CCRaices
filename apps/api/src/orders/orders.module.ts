@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Header, Module, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, HttpCode, Module, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { CatalogModule } from "../catalog/catalog.module";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CustomersModule } from "../customers/customers.module";
 import { OrdersService } from "./orders.service";
 import { OrderHistoryService } from "./order-history.service";
 import { SimulatedPaymentsService } from "./simulated-payments.service";
+import { ReservationCancellationService } from "./reservation-cancellation.service";
 
 @Controller("orders")
 @UseGuards(CustomerAuthGuard)
@@ -13,6 +14,7 @@ class OrdersController {
     private readonly orders: OrdersService,
     private readonly history: OrderHistoryService,
     private readonly payments: SimulatedPaymentsService,
+    private readonly reservations: ReservationCancellationService,
   ) {}
 
   @Post()
@@ -38,11 +40,18 @@ class OrdersController {
   simulatePayment(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
     return this.payments.simulate(request.customer.id, id, body);
   }
+
+  @Post(":id/cancel-reservation")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  cancelReservation(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return this.reservations.cancel(request.customer.id, id);
+  }
 }
 
 @Module({
   imports: [CatalogModule, CustomersModule],
   controllers: [OrdersController],
-  providers: [OrdersService, OrderHistoryService, SimulatedPaymentsService],
+  providers: [OrdersService, OrderHistoryService, SimulatedPaymentsService, ReservationCancellationService],
 })
 export class OrdersModule {}

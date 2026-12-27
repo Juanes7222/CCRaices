@@ -97,10 +97,19 @@ model OrderConfirmation {
   shippingQuote      ShippingQuote @relation(fields: [shippingQuoteId], references: [id], onDelete: Restrict)
   customer           Customer?     @relation(fields: [customerId], references: [id], onDelete: Restrict)
   simulatedPayments  SimulatedPayment[]
+  cancellation       OrderCancellation?
   pqrsCases          PqrsCase[]
 
   @@index([customerId])
   @@map("order_confirmations")
+}
+
+model OrderCancellation {
+  orderId      String            @id @map("order_id") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  confirmation OrderConfirmation @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+
+  @@map("order_cancellations")
 }
 
 enum SimulatedPaymentOutcome {
