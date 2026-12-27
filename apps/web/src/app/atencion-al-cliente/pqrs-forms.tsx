@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, type FormEvent, type Keybo
 import { ArrowRight, Check, ChevronDown, CircleCheck, Copy, FileSearch, PenLine, Plus } from "lucide-react";
 import type { PqrsReceipt, PqrsSummary } from "@ccraices/shared/pqrs";
 import kinds from "@ccraices/shared/pqrs-types.json";
+import workflow from "@ccraices/shared/pqrs-workflow.json";
 import { filePqrs, lookupPqrs } from "./actions";
 
 type Option = { value: string; title: string; detail: string; extra: string };
@@ -18,12 +19,6 @@ type FormInfo = {
 };
 
 const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
-const statusLabel: Record<PqrsSummary["status"], string> = {
-  filed: "Radicada",
-  in_review: "En revisión",
-  resolved: "Resuelta",
-  closed: "Cerrada",
-};
 
 const tabs = [
   { id: "radicar", label: "Radicar una PQRS", Icon: PenLine },
@@ -278,7 +273,7 @@ function PqrsLookup({ receipt }: { receipt?: PqrsReceipt }) {
     {!edited && !pending && <div ref={feedback}>
       {state.error && <p role="alert" className="account-error">{state.error}</p>}
       {state.data && <div className="pqrs-result" role="status">
-        <strong><Check aria-hidden />{statusLabel[state.data.status]}</strong>
+        <strong><Check aria-hidden />{workflow.status[state.data.status]}</strong>
         <span>{state.data.reference}</span>
         <time dateTime={state.data.createdAt}>{date.format(new Date(state.data.createdAt))}</time>
       </div>}

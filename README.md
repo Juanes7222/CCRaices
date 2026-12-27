@@ -103,7 +103,19 @@ En `/atencion-al-cliente` un visitante o cliente puede revisar su solicitud ante
 
 Con sesión activa puedes elegir un pedido propio. Si lo asocias a un reporte de producto, garantía o devolución, selecciona la línea de compra con su variante. Para un problema con un pago, elige el intento simulado por resultado, importe y fecha. Si no hay intentos registrados, puedes describir el problema con el pedido. En los demás motivos puedes indicar un producto, un pago o el pedido completo.
 
-La API valida la titularidad del pedido y guarda la radicación en `ccraices_demo`. PostgreSQL comprueba que la línea o el intento de pago pertenezca al pedido asociado. La consulta solo devuelve el radicado, el estado y la fecha. Un reintento del mismo envío recupera su comprobante. Los adjuntos y la gestión interna quedan para una entrega posterior.
+La API valida la titularidad del pedido y guarda la radicación en `ccraices_demo`. PostgreSQL comprueba que la línea o el intento de pago pertenezca al pedido asociado. La consulta solo devuelve el radicado, el estado y la fecha. Un reintento del mismo envío recupera su comprobante.
+
+### Central interna de PQRS
+
+Ejecuta `pnpm db:demo` para aplicar las migraciones y habilitar el acceso de la API. Crea una cuenta para el personal desde el entorno local e inicia sesión con la contraseña generada.
+
+```sh
+pnpm pqrs:staff persona@example.com "Nombre del personal"
+```
+
+En [la central local](http://127.0.0.1:3000/gestion.html) se puede buscar por radicado, ticket o asunto y combinar filtros por estado, tipo, prioridad y responsable. El expediente muestra el pedido asociado y registra cada actuación con su autor, fecha y motivo.
+
+El flujo distingue revisión, respuesta registrada, resolución y cierre. La reapertura conserva el historial. La consulta pública muestra el estado actualizado y el equipo conserva el detalle de las actuaciones dentro de la central.
 
 ### Acceso con Google
 

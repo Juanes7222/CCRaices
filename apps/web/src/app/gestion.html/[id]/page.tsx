@@ -1,0 +1,81 @@
+import { randomUUID } from "node:crypto";
+import type { PqrsCaseDetail } from "@ccraices/shared/pqrs";
+import kinds from "@ccraices/shared/pqrs-types.json";
+import workflow from "@ccraices/shared/pqrs-workflow.json";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { money } from "../../../data/market";
+import { ReservationStatus } from "../../reservation-status";
+import { ActivityForm } from "../forms";
+import { inboxPath, staffRequest } from "../staff-api";
+import styles from "../inbox.module.css";
+
+const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
+const paymentLabel = { approved: "Pago aprobado", rejected: "Pago rechazado", expired: "Reserva vencida" };
+
+export default async function PqrsDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const result = await staffRequest<PqrsCaseDetail>("/support/inbox/" + encodeURIComponent(id));
+  if ("error" in result) {
+    if (result.status === 401) redirect(inboxPath);
+    if (result.status === 404) notFound();
+    return <p className={styles.error} role="alert">{result.error}</p>;
+  }
+  const detail = result.data;
+  const { revision, status, priority, assignee, staff } = detail;
+  return <>
+    <Link href={inboxPath} className="text-link">Volver a la bandeja</Link>
+    <div className={styles.caseHeading}>
+      <p>{detail.reference} / {detail.ticket}</p>
+      <h1>{detail.subject}</h1>
+      <p>{kinds[detail.kind as keyof typeof kinds] ?? detail.kind} <span className={styles.priority}
+        data-priority={detail.priority}>{workflow.priority[detail.priority]}</span></p>
+    </div>
+    <div className={styles.columns}>
+      <div className={styles.sections}>
+        <section className={styles.panel} aria-labelledby="case-summary">
+          <h2 id="case-summary">Solicitud</h2>
+          <dl className={styles.facts}>
+            <div><dt>Estado</dt><dd>{workflow.status[detail.status]}</dd></div>
+            <div><dt>Responsable</dt><dd>{detail.assignee?.name ?? "Sin asignar"}</dd></div>
+            <div><dt>Solicitante</dt><dd>{detail.name}</dd></div>
+            <div><dt>Correo</dt><dd>{detail.email}</dd></div>
+            <div><dt>Radicación</dt><dd><time dateTime={detail.createdAt}>{date.format(new Date(detail.createdAt))}</time></dd></div>
+          </dl>
+          <p className={styles.note}>{detail.description}</p>
+          {detail.requestedResolution && <><h3>Solución esperada</h3><p className={styles.note}>{detail.requestedResolution}</p></>}
+        </section>
+        {detail.order && <section className={styles.panel} aria-labelledby="case-order">
+          <h2 id="case-order">Pedido asociado</h2>
+          <dl className={styles.facts}>
+            <div><dt>Tienda</dt><dd>{detail.order.store}</dd></div>
+            <div><dt>Pedido</dt><dd>{detail.order.id}</dd></div>
+            <div><dt>Fecha</dt><dd><time dateTime={detail.order.createdAt}>{date.format(new Date(detail.order.createdAt))}</time></dd></div>
+            <div><dt>Estado</dt><dd><ReservationStatus status={detail.order.status} stockHoldUntil={detail.order.stockHoldUntil} /></dd></div>
+            <div><dt>Total</dt><dd>{money(detail.order.totalCop)} COP</dd></div>
+            {detail.order.product && <div><dt>Producto reportado</dt><dd>{detail.order.product}</dd></div>}
+            {detail.order.payment && <div><dt>Intento asociado</dt><dd>{paymentLabel[detail.order.payment]}</dd></div>}
+          </dl>
+          <ul className={styles.products}>{detail.order.items.map((item, index) => <li key={item.sku + "-" + index}>
+            <span>{item.name}{item.variant ? ", " + item.variant : ""}<small>{item.sku}</small></span>
+            <span>× {item.count}</span>
+          </li>)}</ul>
+        </section>}
+        <section className={styles.panel} aria-labelledby="case-history">
+          <h2 id="case-history">Historial de actuaciones</h2>
+          {detail.activities.length ? <ol className={styles.history}>{detail.activities.map(event => <li key={event.id}>
+            <div><strong>{event.actorName}</strong><time dateTime={event.createdAt}>{date.format(new Date(event.createdAt))}</time></div>
+            {event.previousStatus !== event.status && <p>Estado de {workflow.status[event.previousStatus]} a {workflow.status[event.status]}</p>}
+            {event.previousPriority !== event.priority && <p>Prioridad de {workflow.priority[event.previousPriority]} a {workflow.priority[event.priority]}</p>}
+            {event.previousAssignee !== event.assignee && <p>{event.assignee ? "Asignación a " + event.assignee : "Asignación retirada"}</p>}
+            <p className={styles.note}>{event.note}</p>
+          </li>)}</ol> : <p className={styles.empty}>Aún no hay actuaciones registradas.</p>}
+        </section>
+      </div>
+      <section className={styles.panel} aria-labelledby="case-activity">
+        <h2 id="case-activity">Registrar actuación</h2>
+        <ActivityForm detail={{ id, revision, status, priority, assignee, staff }} requestId={randomUUID()} key={revision} />
+      </section>
+    </div>
+  </>;
+}

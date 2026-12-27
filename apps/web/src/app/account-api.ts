@@ -6,13 +6,18 @@ import type { CustomerProfile } from "@ccraices/shared/customers";
 export const customerCookie = "raices_customer_session";
 
 type ApiResult<T> = { data: T } | { status: number; error: string };
+type RequestOptions = { method?: "GET" | "POST" | "PUT"; body?: unknown };
 
 export async function accountRequest<T>(
   path: string,
-  options: { method?: "GET" | "POST" | "PUT"; body?: unknown; anonymous?: true | "optional" } = {},
+  options: RequestOptions & { anonymous?: true | "optional" } = {},
 ): Promise<ApiResult<T>> {
   const token = options.anonymous === true ? undefined : (await cookies()).get(customerCookie)?.value;
   if (!options.anonymous && !token) return { status: 401, error: "Inicia sesión para continuar." };
+  return apiRequest<T>(path, options, token);
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}, token?: string): Promise<ApiResult<T>> {
   const headers = new Headers();
   if (token) headers.set("Authorization", "Bearer " + token);
   if (options.body !== undefined) headers.set("Content-Type", "application/json");
