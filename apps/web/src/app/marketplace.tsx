@@ -180,6 +180,7 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
         <Link href="/catalogo">Catálogo completo</Link>
         <Link href="/mis-pedidos">Mis pedidos</Link>
         <Link href="/atencion-al-cliente">Atención al cliente y PQRS</Link>
+        <Link href="/proveedores">Portal de proveedores</Link>
         <button onClick={() => open({ kind: "about" })}>Conoce Raíces</button>
         <button onClick={() => open({ kind: "about" })}>Sitio de demostración</button>
       </nav>
@@ -232,7 +233,8 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
       {panel?.kind === "about" && <><h2 id="panel-title" tabIndex={-1}>Conoce Raíces</h2>
         <p>Raíces reúne a fabricantes de Cartago. Cada tienda prepara y despacha sus propios pedidos.</p>
         <p>Esta demostración usa imágenes creadas con IA y relatos ilustrativos. Los precios, los plazos y las existencias son de prueba. Los pagos están deshabilitados.</p>
-        <Link className="btn primary" href="/tiendas" onNavigate={close}>Ver directorio <ArrowRight /></Link></>}
+        <Link className="btn primary" href="/tiendas" onNavigate={close}>Ver directorio <ArrowRight /></Link>
+        <Link className="text-link" href="/proveedores" onNavigate={close}>Portal de proveedores</Link></>}
       </div>
     </dialog>
   </>;

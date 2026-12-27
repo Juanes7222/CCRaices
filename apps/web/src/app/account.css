@@ -288,6 +288,25 @@
 .order-products { border-top: 1px solid var(--border); margin-bottom: 28px; }
 .order-products li { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--border); }
 .order-products li > span { white-space: nowrap; }
+.order-tracking { margin-top: 24px; }
+.fulfillment-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--linen);
+  color: var(--walnut);
+  font-size: 13px;
+  font-weight: 650;
+}
+.fulfillment-badge[data-status="shipped"] { background: #edf0e5; color: var(--olive); }
+.fulfillment-waiting { color: var(--muted); }
+.fulfillment-timeline { list-style: none; padding: 0; }
+.fulfillment-timeline > li { padding: 12px 0; border-top: 1px solid var(--border); }
+.fulfillment-timeline li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
+.fulfillment-timeline time, .fulfillment-guide dt { color: var(--muted); font-size: 14px; }
+.fulfillment-guide { margin-top: 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
+.fulfillment-guide dd { min-width: 0; overflow-wrap: anywhere; }
 .saved-cart { margin-top: 15px; border-top: 1px solid var(--border); padding-top: 14px; }
 .saved-cart > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .saved-cart small { text-align: center; margin-top: 8px; }

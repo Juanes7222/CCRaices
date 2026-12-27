@@ -23,8 +23,10 @@ function PasswordField({ register }: { register: boolean }) {
   </div>;
 }
 
-export function AccountForm({ next = "cuenta", compact = false }: { next?: string; compact?: boolean }) {
-  const [register, setRegister] = useState(false);
+export function AccountForm({ next = "cuenta", compact = false, startWithRegistration = false }: {
+  next?: string; compact?: boolean; startWithRegistration?: boolean;
+}) {
+  const [register, setRegister] = useState(startWithRegistration);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [edited, setEdited] = useState(false);

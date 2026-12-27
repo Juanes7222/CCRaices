@@ -6,6 +6,7 @@ import { Storefront } from "../../storefront";
 import { StoreLink } from "../../store-link";
 import { ReservationStatus } from "../../reservation-status";
 import { SimulatedPayment } from "../../simulated-payment";
+import { OrderTracking } from "../../order-tracking";
 import { money } from "../../../data/market";
 import { ReservationActions } from "./reservation-actions";
 
@@ -60,6 +61,10 @@ function OrderContent({ order }: { order: OrderDetail }) {
           {place}
         </address>
         <small>{order.carrier}</small>
+        {order.status === "payment_approved" && <section className="order-tracking" aria-labelledby="order-tracking-title">
+          <h2 id="order-tracking-title">Seguimiento</h2>
+          <OrderTracking events={order.fulfillmentEvents ?? []} />
+        </section>}
         <StoreLink className="text-link" href={"/atencion-al-cliente?pedido=" + order.id + "#radicar"}>Pedir ayuda con este pedido</StoreLink>
       </section>
       <section className="order-receipt" aria-label="Resumen del pedido">

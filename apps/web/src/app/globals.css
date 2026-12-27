@@ -310,7 +310,7 @@ dialog[data-panel="product"] { width: min(900px, 95vw); }
 }
 @media (max-width: 940px) {
   :root { --header: 70px; --gutter: max(18px, 5vw); }
-  body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  body:has(.mobile-nav) { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   html { scroll-padding-bottom: 70px; }
   .desktop-nav, .desktop-action { display: none; }
   .mobile-action { display: block; }

@@ -5,6 +5,7 @@ import { accountRequest } from "../account-api";
 import { Storefront } from "../storefront";
 import { StoreLink } from "../store-link";
 import { ReservationStatus } from "../reservation-status";
+import { FulfillmentBadge } from "../order-tracking";
 import { money } from "../../data/market";
 
 export const metadata = { title: "Mis pedidos | Raíces" };
@@ -31,7 +32,8 @@ export default async function OrdersPage() {
                 <small>{date.format(new Date(order.createdAt))}</small>
               </div>
               <div className="history-amount">
-                <ReservationStatus status={order.status} stockHoldUntil={order.stockHoldUntil} />
+                {order.fulfillmentStatus ? <FulfillmentBadge status={order.fulfillmentStatus} />
+                  : <ReservationStatus status={order.status} stockHoldUntil={order.stockHoldUntil} />}
                 <strong>{money(order.totalCop)} COP</strong>
               </div>
               <ArrowRight />

@@ -41,13 +41,32 @@ function popupError(error: unknown) {
   return "No pudimos conectar con Google. Inténtalo de nuevo.";
 }
 
+type AccessError = { message: string; localhostUrl?: string };
+
+function accessError(error: unknown, next: string, link: boolean): AccessError {
+  if ((error as { code?: string })?.code !== "auth/unauthorized-domain" || window.location.hostname !== "127.0.0.1") {
+    return { message: popupError(error) };
+  }
+  if (next === "inline") {
+    return { message: "Google está disponible en localhost. Puedes entrar con tu correo para continuar con este carrito." };
+  }
+  const url = new URL(window.location.href);
+  url.hostname = "localhost";
+  return {
+    message: link
+      ? "Inicia sesión con tu correo en localhost para vincular Google."
+      : "Abre Raíces en localhost para acceder con Google.",
+    localhostUrl: url.href,
+  };
+}
+
 export function GoogleButton({ next, link }: { next: string; link: boolean }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<AccessError | null>(null);
   async function continueWithGoogle() {
     if (pending || !configured) return;
-    setError("");
+    setError(null);
     setPending(true);
     try {
       const auth = browserAuth();
@@ -61,10 +80,10 @@ export function GoogleButton({ next, link }: { next: string; link: boolean }) {
         await signOut(auth).catch(() => undefined);
       }
       const result = link ? await linkGoogle(idToken) : await signInWithGoogle(idToken, next);
-      if (result?.error) setError(result.error);
+      if (result?.error) setError({ message: result.error });
       else if (link) router.refresh();
     } catch (error) {
-      setError(popupError(error));
+      setError(accessError(error, next, link));
     } finally {
       setPending(false);
     }
@@ -77,6 +96,8 @@ export function GoogleButton({ next, link }: { next: string; link: boolean }) {
       {pending ? "Conectando con Google…" : link ? "Vincular Google" : "Continuar con Google"}
     </button>
     {!configured && <small>Acceso con Google pendiente de configuración.</small>}
-    {error && <small className="account-error" role="alert">{error}</small>}
+    {error && <small className="account-error" role="alert">
+      {error.message} {error.localhostUrl && <a className="text-link" href={error.localhostUrl}>Abrir en localhost</a>}
+    </small>}
   </div>;
 }

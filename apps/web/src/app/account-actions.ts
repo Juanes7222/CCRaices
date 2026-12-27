@@ -8,9 +8,13 @@ import { accountRequest, customerCookie } from "./account-api";
 type AccountFormState = { error?: string };
 type Session = { token: string; expiresAt: string };
 
-function checkoutDestination(value: FormDataEntryValue | null) {
+function accountDestination(value: FormDataEntryValue | null) {
   if (value === "carrito") return "/catalogo?carrito=1";
   if (value === "pedidos") return "/mis-pedidos";
+  if (value === "proveedores") return "/proveedores";
+  if (value === "registro-proveedor") return "/proveedores/registro";
+  if (value === "administracion") return "/administracion/catalogo";
+  if (value === "postulacion-proveedor") return "/proveedores/registro?modo=postulacion";
   return "/mi-cuenta";
 }
 
@@ -35,7 +39,7 @@ export async function submitAccount(_: AccountFormState, form: FormData): Promis
 
   await rememberSession(result.data);
   if (form.get("next") === "inline") return {};
-  redirect(checkoutDestination(form.get("next")), RedirectType.replace);
+  redirect(accountDestination(form.get("next")), RedirectType.replace);
 }
 
 export async function signInWithGoogle(idToken: string, next: string): Promise<AccountFormState> {
@@ -45,7 +49,7 @@ export async function signInWithGoogle(idToken: string, next: string): Promise<A
   if ("error" in result) return { error: result.error };
   await rememberSession(result.data);
   if (next === "inline") return {};
-  redirect(checkoutDestination(next), RedirectType.replace);
+  redirect(accountDestination(next), RedirectType.replace);
 }
 
 export async function linkGoogle(idToken: string): Promise<AccountFormState> {
