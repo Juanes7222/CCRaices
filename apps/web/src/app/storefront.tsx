@@ -4,6 +4,7 @@ import { cache, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { Marketplace } from "./marketplace";
 import { readCustomer } from "./account-api";
+import { storeImage } from "./store-photo";
 
 export type Destination = { kind: "home" | "catalog" | "directory" | "account" | "orders" | "support" }
   | { kind: "shop"; slug: string } | { kind: "product"; sku: string } | { kind: "order"; id: string };
@@ -21,7 +22,7 @@ export const loadCatalog = cache(async function loadCatalog() {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data: PublicCatalog = await response.json();
-    const stores: Shop[] = data.stores.map((store) => ({ ...store, image: localImage(store.image) }));
+    const stores: Shop[] = data.stores.map((store) => ({ ...store, image: storeImage(store.image) }));
     const bySlug = new Map(stores.map((store) => [store.id, store]));
     const products: Product[] = data.products.flatMap((item) => {
       const shop = bySlug.get(item.storeId);

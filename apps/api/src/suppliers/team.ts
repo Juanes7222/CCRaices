@@ -21,11 +21,11 @@ const command = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("edit"), ...member, permissions: selection }),
   z.strictObject({ action: z.literal("remove"), ...member, pending: z.boolean() }),
 ]);
-const denied = () => new ForbiddenException("Solo el dueño o el creador vinculado a esta tienda puede gestionar el equipo.");
+const denied = () => new ForbiddenException("Solo el dueño o el creador vinculado puede administrar esta tienda.");
 const unavailable = () => new ConflictException("La invitación o el acceso cambió. Actualiza el equipo.");
 const validFor = 10 * 60_000;
 
-async function context(tx: Tx, actor: CustomerProfile) {
+export async function requireStoreManager(tx: Pick<Tx, "supplierMembership" | "catalogCreator">, actor: CustomerProfile) {
   if (!actor.googleConnected) throw denied();
   const [membership, creator] = await Promise.all([
     tx.supplierMembership.findFirst({
@@ -40,7 +40,7 @@ async function context(tx: Tx, actor: CustomerProfile) {
 
 export function readTeam(db: DB, actor: CustomerProfile): Promise<StoreTeam> {
   return db.$transaction(async tx => {
-    const team = await context(tx, actor);
+    const team = await requireStoreManager(tx, actor);
     const now = await databaseTime(tx);
     const rows = await tx.supplierMembership.findMany({
       where: { storeId: team.storeId, customerId: { not: actor.id }, revokedAt: null },
@@ -64,7 +64,7 @@ export async function checkAccount(db: DB, actor: CustomerProfile, body: unknown
   if (!input.success) throw new BadRequestException("Escribe un correo válido.");
   const result = await db.$transaction(async tx => {
     await lockSupplierAccount(tx, actor.id);
-    const team = await context(tx, actor);
+    const team = await requireStoreManager(tx, actor);
     const now = await databaseTime(tx);
     const cutoff = new Date(now.getTime() - validFor);
     await tx.teamAccountCheck.deleteMany({ where: { checkedAt: { lt: cutoff } } });
@@ -100,13 +100,13 @@ export async function manageTeam(db: DB, actor: CustomerProfile, body: unknown) 
   if (!input.success) throw new BadRequestException("Revisa la persona y los permisos seleccionados.");
   const data = input.data;
   return db.$transaction(async tx => {
-    const scope = await context(tx, actor);
+    const scope = await requireStoreManager(tx, actor);
     const targetId = data.action === "invite"
       ? (await tx.teamAccountCheck.findUnique({ where: { id: data.checkId, actorId: actor.id, membershipId: scope.id } }))?.targetId
       : (await tx.supplierMembership.findUnique({ where: { id: data.id, storeId: scope.storeId } }))?.customerId;
     if (!targetId || targetId === actor.id) throw unavailable();
     for (const id of [actor.id, targetId].sort()) await lockSupplierAccount(tx, id);
-    const team = await context(tx, actor);
+    const team = await requireStoreManager(tx, actor);
     if (team.id !== scope.id) throw unavailable();
     const now = await databaseTime(tx);
     const target = await tx.customer.findUnique({

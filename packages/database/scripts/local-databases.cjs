@@ -20,7 +20,7 @@ function deployMigrations(url) {
 
 async function grantCatalogRead(client) {
   await client.query(
-    "GRANT SELECT ON public.public_catalog_projection, public.public_store_projection TO ccraices_app",
+    "GRANT SELECT ON public.public_catalog_projection, public.public_store_projection, public.public_store_profile_photos TO ccraices_app",
   );
 }
 

@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Header, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { maxPhotoBytes } from "./store-profile";
+import { Body, Controller, Get, Header, Param, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CatalogAdminService } from "./catalog-admin.service";
 
@@ -29,6 +31,21 @@ export class CatalogAdminController {
   @Header("Cache-Control", "private, no-store")
   decide(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
     return this.catalog.decide(request.customer, id, body);
+  }
+
+  @Get("store-profile")
+  @Header("Cache-Control", "private, no-store")
+  storeProfile(@Req() request: CustomerRequest) {
+    return this.catalog.storeProfile(request.customer);
+  }
+
+  @Post("store-profile")
+  @Header("Cache-Control", "private, no-store")
+  @UseInterceptors(FileInterceptor("photo", {
+    limits: { fileSize: maxPhotoBytes + 1, fields: 1, fieldSize: 16_384, parts: 3 },
+  }))
+  updateStoreProfile(@Req() request: CustomerRequest, @Body("profile") profile: unknown, @UploadedFile() photo?: { buffer: Buffer }) {
+    return this.catalog.updateStoreProfile(request.customer, profile, photo);
   }
 
   @Get("permissions")

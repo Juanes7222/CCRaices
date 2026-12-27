@@ -27,6 +27,7 @@ export function StoreDirectory({ stores }: { stores: Shop[] }) {
         {shop.image && <Image width={520} height={360} src={shop.image} alt="" loading={index < 4 ? "eager" : "lazy"} unoptimized />}
         <h2>{shop.name} <ArrowRight /></h2>
         <small className="shop-info"><span>{shop.category}</span><span>Local {shop.unit}</span></small>
+        {shop.description && <p className="shop-description">{shop.description}</p>}
       </Link>)}
     </div>
     {!stores.length && <p>Aún no hay tiendas publicadas.</p>}

@@ -35,7 +35,11 @@ async function provisionCatalogAdmin(db, databaseUrl) {
       GRANT CONNECT ON DATABASE ccraices_demo TO ccraices_catalog_admin;
       GRANT USAGE ON SCHEMA public TO ccraices_catalog_admin;
       GRANT SELECT (id, name, email, google_firebase_uid) ON public.customers TO ccraices_catalog_admin;
-      GRANT SELECT (id, slug, name, is_published) ON public.stores TO ccraices_catalog_admin;
+      GRANT SELECT (id, slug, name, is_published, unit_number, category, description, story_title,
+        story_text, facade_image_key, profile_revision, updated_at),
+        UPDATE (name, category, description, story_title, story_text, profile_revision, updated_at)
+        ON public.stores TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT, UPDATE (id, content), DELETE ON public.store_profile_photos TO ccraices_catalog_admin;
       GRANT SELECT ON public.catalog_creators, public.supplier_memberships, public.supplier_product_baseline TO ccraices_catalog_admin;
       GRANT INSERT (id, customer_id, store_id, invited_at, expires_at, permissions),
         UPDATE (permissions, revision, revoked_at) ON public.supplier_memberships TO ccraices_catalog_admin;

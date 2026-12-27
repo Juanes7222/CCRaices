@@ -11,6 +11,20 @@ export interface SupplierApplicationDraft {
   updatedAt: string;
 }
 
+export interface StoreProfileSettings {
+  slug: string;
+  unitNumber: string;
+  name: string;
+  category: string;
+  description: string | null;
+  storyTitle: string | null;
+  storyText: string | null;
+  revision: number;
+  image: string | null;
+  originalImage: string | null;
+  customPhoto: boolean;
+}
+
 export interface SupplierRegistration {
   storeName: string | null;
   storeSlug: string | null;

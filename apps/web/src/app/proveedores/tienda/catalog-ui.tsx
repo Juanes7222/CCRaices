@@ -1,6 +1,7 @@
-import { ViewTransition, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { WorkspaceMotion } from "../../view-motion";
 import Image from "next/image";
-import { ArrowLeft, ArrowUpRight, ClipboardCheck, ClipboardList, House, Package, ShoppingBag, Store, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ClipboardCheck, ClipboardList, House, Package, ShoppingBag, Store, UsersRound, Settings } from "lucide-react";
 import { StoreLink as Link } from "../../store-link";
 import { loadCatalog } from "../../storefront";
 import type { SupplierCatalogAccess } from "@ccraices/shared/supplier-catalog";
@@ -25,12 +26,12 @@ const sections = [
   ["team", "Equipo", "/proveedores/equipo", UsersRound],
 ] as const;
 
-export function Back({ href, children }: { href: string; children: ReactNode }) {
-  return <Link className={styles.back} href={href} back><ArrowLeft aria-hidden />{children}</Link>;
+export function Back({ href, children, photoSku }: { href: string; children: ReactNode; photoSku?: string }) {
+  return <Link className={styles.back} href={href} back photoSku={photoSku}><ArrowLeft aria-hidden />{children}</Link>;
 }
 
-export async function CatalogWorkspace({ current, children }: {
-  current: typeof sections[number][0]; children: ReactNode;
+export async function CatalogWorkspace({ current, view, children }: {
+  current: typeof sections[number][0] | "settings"; view?: string; children: ReactNode;
 }) {
   // Catalog reviewers can have access without a supplier membership.
   const [result, catalog] = await Promise.all([
@@ -40,17 +41,17 @@ export async function CatalogWorkspace({ current, children }: {
   const store = catalog.stores.find(item => item.id === access?.storeSlug);
   const permissions = await readCatalogAdminAccess(access?.storeSlug);
   return <div className={portal.frame}>
-    <aside className={portal.rail}>
+    <aside className={portal.rail} data-portal-rail>
       {access ? <Link href="/proveedores" className={portal.identity}>
         {store?.image ? <Image src={store.image} alt="" unoptimized width={46} height={46} /> : <Store aria-hidden />}
         <div><strong>{access.storeName}</strong><small>{permissions?.creator ? "Creador" : permissions?.owner ? "Dueño de tienda" : store ? "Local " + store.unit : "Mi tienda"}</small></div>
       </Link> : <div className={portal.identity}><Store aria-hidden /><strong>Administración</strong></div>}
       <div className={portal.navigation}>
-        <nav aria-label="Gestión de tienda" className={portal.menu}>
+        <nav aria-label="Gestión de tienda" className={portal.menu} data-portal-menu>
           {sections.filter(([key]) => {
             if (key === "review") return permissions.inbox;
             if (!access) return key === "home";
-            if (key === "team") return permissions?.creator || permissions?.owner;
+            if (key === "team") return permissions.creator || permissions.owner;
             if (key === "orders") return access.orders;
             if (key === "requests") return access.requests || access.createProduct;
             return true;
@@ -59,15 +60,17 @@ export async function CatalogWorkspace({ current, children }: {
               <Icon aria-hidden />{title}
             </Link>)}
         </nav>
-        {store && <Link href={"/tiendas/" + store.id} className={portal.publicShop}>
-          <Store aria-hidden />Tienda pública<ArrowUpRight aria-hidden />
-        </Link>}
+        <div className={portal.shortcuts}>
+          {access && (permissions.creator || permissions.owner) && <Link href="/proveedores/configuracion"
+            className={portal.settingsLink} aria-label="Configuración del negocio" aria-current={current === "settings" ? "page" : undefined}>
+            <Settings aria-hidden /><span>Configuración</span>
+          </Link>}
+          {store && <Link href={"/tiendas/" + store.id} className={portal.publicShop} aria-label="Tienda pública">
+            <Store aria-hidden /><span>Tienda pública</span><ArrowUpRight aria-hidden />
+          </Link>}
+        </div>
       </div>
     </aside>
-    <ViewTransition default="none"
-      enter={{ "store-forward": "page-forward", "store-back": "page-back", default: "none" }}
-      exit={{ "store-forward": "page-forward", "store-back": "page-back", default: "none" }}>
-      <section className={styles.workspace}>{children}</section>
-    </ViewTransition>
+    <WorkspaceMotion view={view} className={styles.workspace}>{children}</WorkspaceMotion>
   </div>;
 }

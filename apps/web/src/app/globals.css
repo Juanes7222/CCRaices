@@ -38,6 +38,7 @@ svg { flex: none; width: 21px; height: 21px; stroke-width: 1.65; }
 small { display: block; font: 14px/1.5 system-ui, sans-serif; color: var(--muted); }
 button[aria-pressed="true"] svg { fill: var(--cognac); color: var(--cognac); }
 .mobile-nav, .mobile-action { display: none; }
+.shop-description { color: var(--muted); font-size: 14px; margin-top: 8px; line-height: 1.45; overflow-wrap: anywhere; }
 
 .topbar { background: var(--paper); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
 .top-inner, footer, .showcase {

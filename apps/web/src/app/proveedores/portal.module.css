@@ -20,7 +20,10 @@
 .menu { display: grid; gap: 4px; }
 .menu a, .publicShop { font-weight: 540; color: #5e5148; padding: 12px 15px; min-height: 48px; gap: 13px; border-radius: 10px; }
 .menu a[aria-current] { background: var(--walnut); color: white; font-weight: 620; }
-.publicShop { border-top: 1px solid var(--border); border-radius: 0; margin-top: 18px; padding: 20px 8px 10px; gap: 9px; font-size: 14px; }
+.shortcuts { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 8px; }
+.publicShop, .settingsLink { min-height: 44px; padding: 10px 8px; gap: 9px; font-size: 14px; }
+.settingsLink { display: flex; align-items: center; color: var(--muted); border-radius: 10px; }
+.settingsLink[aria-current] { background: var(--linen); color: var(--walnut); font-weight: 640; }
 .publicShop svg:last-child { margin-left: auto; width: 16px; }
 .cover { position: relative; isolation: isolate; background: var(--walnut); border-radius: 16px; overflow: hidden; color: white; padding: clamp(26px, 3.3vw, 56px); }
 .cover img { object-fit: cover; object-position: 75% 9%; z-index: -2; }
@@ -49,7 +52,7 @@
 .shortcut { border-top: 1px solid var(--border); }
 @media (hover: hover) and (pointer: fine) {
   .menu a:not([aria-current]):hover, .cover a:first-child:hover { background: var(--linen); }
-  .publicShop:hover, .line:hover, .stages a:hover { color: var(--cognac); background: var(--paper); }
+  .settingsLink:hover, .publicShop:hover, .line:hover, .stages a:hover { color: var(--cognac); background: var(--paper); }
   .block header a:hover, .shortcut:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
 @media (max-width: 1060px) {
@@ -62,6 +65,9 @@
   .frame > section { padding-block: 24px calc(104px + env(safe-area-inset-bottom)); }
   .rail { background: white; padding: 10px var(--margin); display: flex; justify-content: space-between; align-items: center; border: none; border-bottom: 1px solid var(--border); }
   .navigation { display: contents; }
+  .shortcuts { display: flex; align-items: center; gap: 3px; margin: 0; padding: 0; border: 0; }
+  .settingsLink { min-width: 44px; justify-content: center; }
+  .settingsLink span { display: none; }
   .identity { padding: 0; }
   .identity small, .publicShop svg:first-child { display: none; }
   .identity img { width: 34px; height: 34px; border-radius: 8px; }
@@ -70,6 +76,24 @@
   .menu a { flex-direction: column; padding: 7px 0; font-size: clamp(10px, 3vw, 12px); gap: 3px; }
   .menu a[aria-current] { background: var(--linen); color: var(--walnut); }
   .frame :is(a, input, textarea, button, select) { scroll-margin-bottom: 90px; }
+}
+@media (max-width: 405px) {
+  .publicShop { min-width: 44px; justify-content: center; }
+  .publicShop span { display: none; }
+  .publicShop svg:last-child { margin-left: 0; width: 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    html:not([data-keyboard]) [data-dashboard-section] {
+      animation: section-arrival linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+    html:not([data-keyboard]) [data-dashboard-section]:focus-within { animation: none; }
+  }
+}
+@keyframes section-arrival {
+  from { opacity: .72; transform: translateY(8px); }
 }
 @media (max-width: 600px) {
   .cover { padding: 24px 18px; }

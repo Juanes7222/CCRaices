@@ -18,6 +18,8 @@ model Store {
   isPublished    Boolean      @default(false) @map("is_published")
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profileRevision Int        @default(1) @map("profile_revision")
+  profilePhoto   StoreProfilePhoto?
   media          StoreMedia[]
   products       Product[]
   productCategories ProductCategory[]
@@ -31,6 +33,15 @@ model Store {
   catalogAuditEvents CatalogAuditEvent[]
 
   @@map("stores")
+}
+
+model StoreProfilePhoto {
+  storeId String @id @map("store_id") @db.Uuid
+  id      String @unique @db.Uuid
+  content Bytes
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@map("store_profile_photos")
 }
 
 model StoreMedia {

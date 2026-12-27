@@ -26,7 +26,7 @@ async function seedDemo(prisma) {
         select: { id: true },
       });
       await tx.store.updateMany({
-        where: { id: storeId, description: null },
+        where: { id: storeId, description: null, profileRevision: 1 },
         data: store,
       });
 

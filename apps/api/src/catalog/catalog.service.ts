@@ -1,11 +1,21 @@
 import type { PublicCatalog } from "@ccraices/shared/catalog";
-import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { CatalogDatabase } from "./catalog.database";
 
 @Injectable()
 export class CatalogService {
   private readonly logger = new Logger(CatalogService.name);
   constructor(private readonly database: CatalogDatabase) {}
+
+  async storePhoto(id: string) {
+    const prisma = this.database.client;
+    if (!prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
+    const [photo] = await prisma.$queryRaw<{ content: Uint8Array }[]>`
+      SELECT content FROM public.public_store_profile_photos WHERE id = ${id}::uuid
+    `;
+    if (!photo) throw new NotFoundException("Foto no encontrada.");
+    return photo.content;
+  }
 
   async read(prisma: Pick<NonNullable<CatalogDatabase["client"]>, "$queryRaw"> | undefined = this.database.client): Promise<PublicCatalog> {
     if (!prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
