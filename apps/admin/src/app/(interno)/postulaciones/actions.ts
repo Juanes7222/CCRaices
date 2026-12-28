@@ -28,3 +28,12 @@ export async function reviewDocument(applicationId: string, documentId: string, 
   revalidatePath(applicationsPath + path);
   return {};
 }
+
+export async function onboardSupplier(id: string, _: State, form: FormData): Promise<State> {
+  const path = "/" + encodeURIComponent(id);
+  const result = await panelRequest("/applications" + path + "/alta", { unitNumber: form.get("unitNumber") });
+  if ("error" in result) return { error: result.error };
+  revalidatePath(applicationsPath);
+  revalidatePath(applicationsPath + path);
+  return {};
+}

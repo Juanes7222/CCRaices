@@ -102,7 +102,9 @@ Abre el detalle del pedido desde **Mis pedidos** y elige un resultado en **Pago 
 
 En el [registro de proveedor](http://localhost:3000/proveedores/registro?modo=postulacion) puedes guardar por secciones los datos de contacto, ubicación, operación y oferta inicial. Antes de radicar, revisa el borrador completo. Después podrás consultar el expediente enviado, el radicado y la decisión desde tu cuenta. Si recibes observaciones, puedes corregir los datos y radicar otra postulación. El expediente anterior se conserva.
 
-La aprobación preliminar habilita **Mis documentos** en la postulación. En el entorno demo, usa archivos ficticios para cargar identificación, RUT y Cámara de Comercio si aplica. Se admiten PDF, JPG y PNG de hasta 2 MB. Los archivos pasan por ClamAV y solo se descargan con la cuenta titular o desde el panel autorizado. La formalización y la activación comercial siguen pendientes.
+La aprobación preliminar habilita **Mis documentos** en la postulación. En el entorno demo, usa archivos ficticios para cargar identificación, RUT y Cámara de Comercio si aplica. Se admiten PDF, JPG y PNG de hasta 2 MB. Los archivos pasan por ClamAV y solo se descargan con la cuenta titular o desde el panel autorizado.
+
+Después de validar los documentos obligatorios, el equipo puede indicar un código de local libre en **Alta de proveedor**. El panel crea la tienda en borrador y asigna al postulante como titular en la misma operación. El titular puede configurar su negocio y guardar productos en borrador desde el portal. Una nueva solicitud de alta para ese expediente devuelve la tienda creada. La formalización y la activación comercial siguen pendientes.
 
 El equipo de Raíces abre [Postulaciones](http://localhost:3002/postulaciones) desde el panel interno. La bandeja separa pendientes, aprobadas y rechazadas. El expediente muestra los datos enviados por la persona postulante. Al aprobar preliminarmente o rechazar, la persona revisora registra un motivo que se verá en el portal. Un rechazo permite corregir y volver a presentar el negocio.
 

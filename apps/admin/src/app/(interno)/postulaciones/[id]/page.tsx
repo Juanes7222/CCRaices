@@ -7,6 +7,8 @@ import { panelRequest } from "../../../api";
 import { applicationUrl, date, readFilters, type ApplicationSearch } from "../filters";
 import { ReviewForm } from "../review-form";
 import { Documents } from "./documents";
+import { OnboardingForm } from "./onboarding-form";
+import limits from "@ccraices/shared/supplier-documents.json";
 
 export const metadata = { title: "Expediente" };
 const outcome = { pending: "Pendiente", approved: "Aprobación preliminar", declined: "Rechazada" };
@@ -32,6 +34,23 @@ function Dossier({ dossier }: { dossier: SupplierDossier }) {
       ["Dirección de operación", location.address], ["Punto de despacho", location.dispatchPoint],
     ]} /></section>
   </>;
+}
+
+function Onboarding({ application }: { application: SupplierApplicationReview }) {
+  const record = application.onboarding;
+  const ready = limits.kinds.filter(kind => kind.required).every(kind =>
+    application.documents.find(file => file.kind === kind.id)?.status === "accepted");
+  return <section className="sheet decision" aria-labelledby="onboarding-title">
+    <h2 id="onboarding-title"><Store />Alta de proveedor</h2>
+    {record ? <>
+      <p role="status">{record.store.isPublished ? "Tienda publicada" : "Tienda creada en borrador"}</p>
+      <Facts rows={[["Tienda", record.store.name], ["Local", record.store.unitNumber],
+        ["Titular del alta", application.applicantName], ["Fecha de alta", date.format(new Date(record.createdAt))]]} />
+    </> : application.canOnboard ? <OnboardingForm id={application.id} applicant={application.applicantName} /> :
+      <p className="muted">{application.ownApplication ? "Otra persona de Raíces debe dar de alta tu tienda."
+        : !ready ? "Valida los documentos obligatorios para habilitar el alta."
+        : "El postulante debe vincular su cuenta de Google para acceder como titular."}</p>}
+  </section>;
 }
 
 export default async function ApplicationDetail({ params, searchParams }: {
@@ -67,16 +86,19 @@ export default async function ApplicationDetail({ params, searchParams }: {
         </div>
         {!docsFirst && documents}
       </div>
-      <aside className="sheet decision">
-        <h2><ClipboardCheck />{application.status === "pending" ? "Revisar postulación" : "Decisión registrada"}</h2>
-        {application.status === "pending" ? application.ownApplication ? <p>Otra persona de Raíces debe revisar tu postulación.</p>
-          : <ReviewForm id={id} search={{ estado: filters.status, pagina: String(filters.page), q: filters.q, orden: filters.order }} /> : <>
-            {search.guardada === "1" && <p role="status">Decisión guardada.</p>}
-            <p>{application.decision || "La decisión anterior se registró sin motivo."}</p>
-            {application.reviewedAt && <footer>{application.reviewedByName && <strong>{application.reviewedByName}</strong>}
-              <time dateTime={application.reviewedAt}>{date.format(new Date(application.reviewedAt))}</time>
-            </footer>}
-          </>}
+      <aside className="decision-stack">
+        {application.status === "approved" && <Onboarding application={application} />}
+        <section className="sheet decision">
+          <h2><ClipboardCheck />{application.status === "pending" ? "Revisar postulación" : "Decisión registrada"}</h2>
+          {application.status === "pending" ? application.ownApplication ? <p>Otra persona de Raíces debe revisar tu postulación.</p>
+            : <ReviewForm id={id} search={{ estado: filters.status, pagina: String(filters.page), q: filters.q, orden: filters.order }} /> : <>
+              {search.guardada === "1" && <p role="status">Decisión guardada.</p>}
+              <p>{application.decision || "La decisión anterior se registró sin motivo."}</p>
+              {application.reviewedAt && <footer>{application.reviewedByName && <strong>{application.reviewedByName}</strong>}
+                <time dateTime={application.reviewedAt}>{date.format(new Date(application.reviewedAt))}</time>
+              </footer>}
+            </>}
+        </section>
       </aside>
     </div>
   </>;
