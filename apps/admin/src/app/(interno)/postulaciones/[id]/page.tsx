@@ -8,6 +8,7 @@ import { applicationUrl, date, readFilters, type ApplicationSearch } from "../fi
 import { ReviewForm } from "../review-form";
 import { Documents } from "./documents";
 import { OnboardingForm } from "./onboarding-form";
+import { ActivationForm } from "./activation-form";
 import limits from "@ccraices/shared/supplier-documents.json";
 
 export const metadata = { title: "Expediente" };
@@ -53,6 +54,33 @@ function Onboarding({ application }: { application: SupplierApplicationReview })
   </section>;
 }
 
+function StoreActivation({ application }: { application: SupplierApplicationReview }) {
+  const record = application.onboarding;
+  if (!record) return null;
+  const { store, activation } = record;
+  return <section className="sheet decision" aria-labelledby="activation-title">
+    <h2 id="activation-title"><ClipboardCheck />Activación de tienda</h2>
+    {activation ? <>
+      <p role="status">Formalización registrada</p>
+      <Facts rows={[
+        ["Fecha de registro", date.format(new Date(activation.date))],
+        ...(activation.reviewer ? [["Registrada por", activation.reviewer] as [string, string]] : []),
+        ...(activation.reference ? [["Referencia", activation.reference] as [string, string]] : []),
+      ]} />
+    </> : <>
+      <Facts rows={[["Categoría", store.category], ["Descripción", store.description || "Sin descripción"]]} />
+      {store.isPublished ? <p>La tienda ya está publicada.</p> :
+        application.ownApplication ? <p>Otra persona de Raíces debe activar tu tienda.</p> :
+        store.category === "Por definir" ? <p>El titular debe completar la categoría antes de publicar.</p> :
+        <details className="activation-details">
+          <summary>Registrar formalización y publicar<ChevronDown /></summary>
+          <p>Al confirmar, la tienda aparecerá en el catálogo público.</p>
+          <ActivationForm key={store.profileRevision} id={application.id} revision={store.profileRevision} />
+        </details>}
+    </>}
+  </section>;
+}
+
 export default async function ApplicationDetail({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<ApplicationSearch>;
 }) {
@@ -88,6 +116,7 @@ export default async function ApplicationDetail({ params, searchParams }: {
       </div>
       <aside className="decision-stack">
         {application.status === "approved" && <Onboarding application={application} />}
+        <StoreActivation application={application} />
         <section className="sheet decision">
           <h2><ClipboardCheck />{application.status === "pending" ? "Revisar postulación" : "Decisión registrada"}</h2>
           {application.status === "pending" ? application.ownApplication ? <p>Otra persona de Raíces debe revisar tu postulación.</p>

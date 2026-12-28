@@ -49,6 +49,10 @@ details .facts { grid-template-columns: minmax(0, 1fr); padding: 10px 0 18px; }
 .reason { font-weight: 600; display: grid; gap: 7px; }
 .reason textarea { border: 1px solid #d9d5ce; font-weight: 400; resize: vertical; padding: 10px; border-radius: 8px; width: 100%; min-height: 90px; }
 .onboarding-form input { min-height: 44px; padding: 8px 10px; border: 1px solid #d9d5ce; border-radius: 8px; width: 100%; }
+.activation-details { border-top: 1px solid var(--stroke); margin-top: 16px; }
+.activation-details > p { margin-bottom: 12px; color: var(--muted); }
+.formalization-confirmation { display: flex; gap: 8px; align-items: start; cursor: pointer; }
+.formalization-confirmation input { width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; accent-color: var(--wood); flex: none; }
 .reason small { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 450; }
 .reason small span { margin-left: auto; font-variant-numeric: tabular-nums; }
 .reason svg { width: 15px; }

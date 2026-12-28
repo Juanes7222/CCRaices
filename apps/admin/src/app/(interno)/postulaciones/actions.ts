@@ -37,3 +37,16 @@ export async function onboardSupplier(id: string, _: State, form: FormData): Pro
   revalidatePath(applicationsPath + path);
   return {};
 }
+
+export async function activateSupplierStore(id: string, profileRevision: number, _: State, form: FormData): Promise<State> {
+  const path = "/" + encodeURIComponent(id);
+  const result = await panelRequest("/applications" + path + "/activacion", {
+    profileRevision,
+    confirmed: form.get("confirmed") === "on",
+    reference: form.get("reference"),
+  });
+  if ("error" in result) return { error: result.error };
+  revalidatePath(applicationsPath);
+  revalidatePath(applicationsPath + path);
+  return {};
+}

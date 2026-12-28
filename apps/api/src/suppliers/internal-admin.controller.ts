@@ -74,6 +74,13 @@ export class InternalApplicationsController {
     return this.catalog.onboardSupplier(request.customer, id, body);
   }
 
+  @Post(":id/activacion")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  activate(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.catalog.activateSupplierStore(request.customer, id, body);
+  }
+
   @Get(":id/documents/:documentId")
   @Header("Cache-Control", "private, no-store")
   @Header("X-Content-Type-Options", "nosniff")
