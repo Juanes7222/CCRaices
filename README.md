@@ -1,6 +1,6 @@
 # Centro Comercial Raíces
 
-Monorepo TypeScript con Next.js para la web, NestJS para la API y el worker, y Prisma para PostgreSQL.
+Monorepo TypeScript con Next.js para la tienda y el panel interno, NestJS para la API y el worker, y Prisma para PostgreSQL.
 
 ## Desarrollo local
 
@@ -17,9 +17,10 @@ pnpm dev
 
 `pnpm dev:setup` genera credenciales de desarrollo distintas para PostgreSQL y Redis y conserva los archivos que ya existan. `.env` contiene la configuración de Compose y Prisma. `.env.local` contiene las URLs de ejecución de la API y el worker. Git ignora ambos archivos. Si cambias los puertos o las credenciales, refleja el cambio en las URLs correspondientes. PostgreSQL aplica la configuración inicial del rol al crear el volumen.
 
-Compose arranca PostgreSQL en `127.0.0.1:5432` y Redis en `127.0.0.1:6379`. `pnpm dev` arranca la web, la API y el worker. `pnpm dev:deno` arranca esas aplicaciones con Deno 2.9.10. El modo local de Next.js con Deno usa permisos completos y opciones de compatibilidad con Node.js.
+Compose arranca PostgreSQL en `127.0.0.1:5432` y Redis en `127.0.0.1:6379`. `pnpm dev` arranca la web, el panel, la API y el worker. `pnpm dev:deno` arranca esas aplicaciones con Deno 2.9.10. El modo local de Next.js con Deno usa permisos completos y opciones de compatibilidad con Node.js.
 
 - Web en [localhost:3000](http://localhost:3000).
+- Panel interno en [localhost:3002](http://localhost:3002).
 - Liveness de la API en [127.0.0.1:3001/health](http://127.0.0.1:3001/health).
 - Readiness de la API en [127.0.0.1:3001/health/ready](http://127.0.0.1:3001/health/ready). Ejecuta `SELECT 1` en PostgreSQL y `PING` en Redis. Devuelve HTTP 503 si falla alguna conexión.
 - Catálogo público en [127.0.0.1:3001/catalog](http://127.0.0.1:3001/catalog). Devuelve las tiendas y fichas publicadas con el stock disponible. El servidor de Next.js consulta este endpoint al cargar la portada. Si la API escucha en otro origen, configura `CATALOG_API_URL` en `apps/web/.env.local`.
@@ -101,11 +102,19 @@ Abre el detalle del pedido desde **Mis pedidos** y elige un resultado en **Pago 
 
 En el [registro de proveedor](http://localhost:3000/proveedores/registro?modo=postulacion) puedes guardar por secciones los datos de contacto, ubicación, operación y oferta inicial. Antes de radicar, revisa el borrador completo. Después podrás consultar el expediente enviado, el radicado y la decisión desde tu cuenta. Si recibes observaciones, puedes corregir los datos y radicar otra postulación. El expediente anterior se conserva.
 
-La aprobación preliminar no habilita el acceso a pedidos. Quedan pendientes la carga de documentos, la formalización y la activación comercial.
+La aprobación preliminar habilita **Mis documentos** en la postulación. En el entorno demo, usa archivos ficticios para cargar identificación, RUT y Cámara de Comercio si aplica. Se admiten PDF, JPG y PNG de hasta 2 MB. Los archivos pasan por ClamAV y solo se descargan con la cuenta titular o desde el panel autorizado. La formalización y la activación comercial siguen pendientes.
 
-La cuenta con rol de creador puede abrir [Postulaciones](http://localhost:3000/administracion/postulaciones) desde el panel o desde **Mi cuenta**. La bandeja separa pendientes, aprobadas y rechazadas. El expediente muestra los datos que envió la persona postulante. Al aprobar preliminarmente o rechazar, registra un motivo que la persona verá en el portal. Una decisión negativa permite corregir y volver a presentar el negocio.
+El equipo de Raíces abre [Postulaciones](http://localhost:3002/postulaciones) desde el panel interno. La bandeja separa pendientes, aprobadas y rechazadas. El expediente muestra los datos enviados por la persona postulante. Al aprobar preliminarmente o rechazar, la persona revisora registra un motivo que se verá en el portal. Un rechazo permite corregir y volver a presentar el negocio.
+
+En **Aprobadas**, la bandeja indica qué expedientes tienen documentos por revisar. Desde el expediente se puede descargar cada versión, validarla o pedir una corrección con motivo. El proveedor puede volver a subir solo los archivos que requieren corrección y ambas cuentas conservan acceso privado al historial.
 
 `pnpm db:demo` aplica la migración y actualiza los permisos del rol de base de datos usado por el panel.
+
+### App del panel interno
+
+`apps/admin` se ejecuta por separado con `pnpm --filter @ccraices/admin dev`. Copia `apps/admin/.env.example` a `apps/admin/.env.local` y completa la configuración pública de Firebase con el mismo proyecto que valida la API. `ADMIN_API_URL` apunta a la API desde el servidor del panel. El acceso requiere una cuenta Raíces ya vinculada con Google y autorizada como creador. En local, el operador puede conceder ese rol con `pnpm supplier:creator correo@example.com`.
+
+Para publicar en `admin.ccraices.com`, configura DNS y HTTPS hacia el servidor de `@ccraices/admin`. El proxy debe conservar el host público y el protocolo HTTPS y enviar el tráfico al proceso del panel, cuyo puerto local es 3002. Agrega `admin.ccraices.com` a los dominios autorizados de Firebase Authentication y configura las variables de Firebase antes de compilar. Mantén `ADMIN_API_URL` como configuración del servidor y aplica las migraciones antes de desplegar. El entorno actual de postulaciones y documentos usa exclusivamente `ccraices_demo`.
 
 ### Equipo de tienda
 

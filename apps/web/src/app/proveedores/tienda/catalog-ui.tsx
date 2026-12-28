@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import { WorkspaceMotion } from "../../view-motion";
 import Image from "next/image";
-import { ArrowLeft, ArrowUpRight, ClipboardCheck, ClipboardList, Files, House, Package, ShoppingBag, Store, UsersRound, Settings } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ClipboardCheck, ClipboardList, House, Package, ShoppingBag, Store, UsersRound, Settings } from "lucide-react";
 import { StoreLink as Link } from "../../store-link";
 import { loadCatalog } from "../../storefront";
 import type { SupplierCatalogAccess } from "@ccraices/shared/supplier-catalog";
 import { accountRequest } from "../../account-api";
 import { catalogAdminPath, readCatalogAdminAccess } from "../../administracion/catalogo/access";
-import { applicationsPath } from "../../administracion/postulaciones/filters";
 import { readStore } from "./catalog-data";
 import styles from "../supplier.module.css";
 import portal from "../portal.module.css";
@@ -24,7 +23,6 @@ const sections = [
   ["orders", "Pedidos", "/proveedores/pedidos", ShoppingBag],
   ["requests", "Solicitudes", requestsPath, ClipboardList],
   ["review", "Revisión", catalogAdminPath, ClipboardCheck],
-  ["applications", "Postulaciones", applicationsPath, Files],
   ["team", "Equipo", "/proveedores/equipo", UsersRound],
 ] as const;
 
@@ -35,11 +33,9 @@ export function Back({ href, children, photoSku }: { href: string; children: Rea
 export async function CatalogWorkspace({ current, view, children }: {
   current: typeof sections[number][0] | "settings"; view?: string; children: ReactNode;
 }) {
-  const administration = current === "review" || current === "applications";
-  // Administrators may have access without belonging to a store.
+  // Catalog reviewers can have access without a supplier membership.
   const [result, catalog] = await Promise.all([
-    administration ? accountRequest<SupplierCatalogAccess>("/supplier/catalog") : readStore(),
-    loadCatalog(),
+    current === "review" ? accountRequest<SupplierCatalogAccess>("/supplier/catalog") : readStore(), loadCatalog(),
   ]);
   const access = "data" in result ? result.data : undefined;
   const store = catalog.stores.find(item => item.id === access?.storeSlug);
@@ -54,7 +50,6 @@ export async function CatalogWorkspace({ current, view, children }: {
         <nav aria-label="Gestión de tienda" className={portal.menu} data-portal-menu>
           {sections.filter(([key]) => {
             if (key === "review") return permissions.inbox;
-            if (key === "applications") return permissions.creator;
             if (!access) return key === "home";
             if (key === "team") return permissions.creator || permissions.owner;
             if (key === "orders") return access.orders;

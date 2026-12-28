@@ -5,10 +5,16 @@ import { BadRequestException, ConflictException, ForbiddenException, NotFoundExc
 import { z } from "zod";
 import { databaseTime } from "../orders/order-state";
 import { dossierSchema } from "./dossier";
-import { lockSupplierAccount } from "./supplier-access";
+import { lockSupplierAccount, requireApplicationCreator } from "./supplier-access";
+import { documentVersions } from "./supplier-documents";
 
 type DB = ReturnType<typeof createPrismaClient>;
-const statusSchema = z.enum(["pending", "approved", "declined"]);
+const inboxSchema = z.object({
+  status: z.enum(["pending", "approved", "declined", "all", "documents"]),
+  page: z.string().regex(/^[1-9]\d{0,3}$/).transform(Number),
+  query: z.string().trim().max(120).regex(/^[^\p{Cc}]*$/u),
+  order: z.enum(["default", "asc", "desc"]),
+});
 const decisionSchema = z.strictObject({
   action: z.enum(["approve", "decline"]),
   reason: z.string().trim().overwrite(value => value.replace(/\r\n?/g, "\n")).min(3).max(500)
@@ -24,41 +30,51 @@ function summarize(row: {
     submittedAt: row.createdAt.toISOString(), applicantName: row.customer.name };
 }
 
-async function requireCreator(db: Pick<DB, "catalogCreator">, actor: CustomerProfile) {
-  if (!actor.googleConnected || !await db.catalogCreator.findUnique({ where: { customerId: actor.id }, select: { customerId: true } })) {
-    throw new ForbiddenException("Tu cuenta no tiene acceso a las postulaciones.");
-  }
-}
-
 function checkId(id: string) {
   if (!z.uuid().safeParse(id).success) throw new NotFoundException("Postulación no encontrada.");
 }
 
-export async function listApplications(db: DB, actor: CustomerProfile, statusInput: string, pageInput: string): Promise<SupplierApplicationInbox> {
-  const status = statusSchema.safeParse(statusInput);
-  if (!status.success || !/^[1-9]\d{0,3}$/.test(pageInput)) throw new BadRequestException("Filtro de postulaciones inválido.");
+export async function listApplications(db: DB, actor: CustomerProfile, input: unknown): Promise<SupplierApplicationInbox> {
+  const filters = inboxSchema.safeParse(input);
+  if (!filters.success) throw new BadRequestException("Filtro de postulaciones inválido.");
+  const { status, page, query, order } = filters.data;
+  const match = { contains: query.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const };
+  const base = query ? { ...newBusinesses, OR: [{ businessName: match }, { customer: { name: match } }] } : newBusinesses;
+  const withDocuments = { ...base, status: "approved", documents: { some: { status: "pending" } } } as const;
+  const where = status === "documents" ? withDocuments : status === "all" ? base : { ...base, status };
+  const direction = order === "default" ? status === "pending" ? "asc" : "desc" : order;
+  const byDecision = order === "default" && (status === "approved" || status === "declined");
   const pageSize = 20;
   return db.$transaction(async tx => {
-    await requireCreator(tx, actor);
-    const groups = await tx.supplierApplication.groupBy({ by: ["status"], where: newBusinesses, _count: true });
-    const counts = { pending: 0, approved: 0, declined: 0 };
-    for (const group of groups) counts[group.status] = group._count;
+    await requireApplicationCreator(tx, actor);
+    const groups = await tx.supplierApplication.groupBy({ by: ["status"], where: base, _count: true });
+    const documents = await tx.supplierApplication.count({ where: withDocuments });
+    const counts = { all: 0, pending: 0, approved: 0, declined: 0, documents };
+    for (const group of groups) {
+      counts[group.status] = group._count;
+      counts.all += group._count;
+    }
     const rows = await tx.supplierApplication.findMany({
-      where: { ...newBusinesses, status: status.data },
-      select: summaryFields,
-      orderBy: status.data === "pending"
-        ? [{ createdAt: "asc" }, { id: "asc" }]
-        : [{ reviewedAt: "desc" }, { id: "desc" }],
-      skip: (Number(pageInput) - 1) * pageSize, take: pageSize + 1,
+      where,
+      select: { ...summaryFields, ...(!["declined", "pending"].includes(status) ? {
+        _count: { select: { documents: { where: { status: "pending" } } } },
+      } : {}) },
+      orderBy: [byDecision ? { reviewedAt: direction } : { createdAt: direction }, { id: direction }],
+      skip: (page - 1) * pageSize, take: pageSize + 1,
     });
-    return { applications: rows.slice(0, pageSize).map(summarize), counts, hasMore: rows.length > pageSize };
+    return {
+      applications: rows.slice(0, pageSize).map(row => ({
+        ...summarize(row), documentsPending: row._count?.documents,
+      })),
+      counts, hasMore: rows.length > pageSize,
+    };
   }, { isolationLevel: "RepeatableRead" });
 }
 
 export async function applicationDetail(db: DB, actor: CustomerProfile, id: string): Promise<SupplierApplicationReview> {
   checkId(id);
   return db.$transaction(async tx => {
-    await requireCreator(tx, actor);
+    await requireApplicationCreator(tx, actor);
     const row = await tx.supplierApplication.findUnique({
       where: { id, ...newBusinesses },
       select: { ...summaryFields, customerId: true, customer: { select: { name: true, email: true } },
@@ -67,14 +83,15 @@ export async function applicationDetail(db: DB, actor: CustomerProfile, id: stri
     if (!row) throw new NotFoundException("Postulación no encontrada.");
     return { ...summarize(row), applicantEmail: row.customer.email, ownApplication: row.customerId === actor.id,
       businessActivity: row.reason, dossier: dossierSchema.safeParse(row.dossier).data ?? null,
-      decision: row.decision, reviewedAt: row.reviewedAt?.toISOString() ?? null, reviewedByName: row.reviewer?.name ?? null };
+      decision: row.decision, reviewedAt: row.reviewedAt?.toISOString() ?? null, reviewedByName: row.reviewer?.name ?? null,
+      documents: row.status === "approved" ? await documentVersions(tx, id) : [] };
   }, { isolationLevel: "RepeatableRead" });
 }
 
 export async function reviewApplication(db: DB, id: string, status: "approved" | "declined", reason: string | null, actor?: CustomerProfile) {
   checkId(id);
   await db.$transaction(async tx => {
-    if (actor) await requireCreator(tx, actor);
+    if (actor) await requireApplicationCreator(tx, actor);
     const application = await tx.supplierApplication.findUnique({ where: { id, ...newBusinesses }, select: { customerId: true } });
     if (!application) throw new NotFoundException("Postulación no encontrada.");
     if (actor?.id === application.customerId) throw new ForbiddenException("Otra persona debe revisar tu postulación.");

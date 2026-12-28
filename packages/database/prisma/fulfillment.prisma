@@ -51,11 +51,41 @@ model SupplierApplication {
   customer   Customer                  @relation(fields: [customerId], references: [id], onDelete: Cascade)
   reviewer   Customer?                 @relation("SupplierApplicationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
   store      Store?                    @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  documents  SupplierDocumentVersion[]
 
   @@unique([customerId, requestId])
   @@index([customerId, createdAt(sort: Desc), id])
   @@index([storeId])
   @@map("supplier_applications")
+}
+
+enum SupplierDocumentStatus {
+  pending
+  accepted
+  correction
+
+  @@map("supplier_document_status")
+}
+
+model SupplierDocumentVersion {
+  id            String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String                 @map("application_id") @db.Uuid
+  kind          String                 @db.VarChar(24)
+  version       Int
+  name          String                 @db.VarChar(120)
+  byteSize      Int                    @map("byte_size")
+  content       Bytes
+  status        SupplierDocumentStatus @default(pending)
+  uploadedAt    DateTime               @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  reviewedAt    DateTime?              @map("reviewed_at") @db.Timestamptz(3)
+  reviewedBy    String?                @map("reviewed_by") @db.Uuid
+  reason        String?                @db.VarChar(500)
+  application   SupplierApplication    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reviewer      Customer?              @relation("SupplierDocumentReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@unique([applicationId, kind, version])
+  @@index([reviewedBy])
+  @@map("supplier_document_versions")
 }
 
 model SupplierApplicationDraft {

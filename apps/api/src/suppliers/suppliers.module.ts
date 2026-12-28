@@ -1,13 +1,16 @@
 import { Body, Controller, Get, Header, Module, Param, Post, Put, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { PhotoUpload, photoPayload, webpFile, type PhotoFile } from "../uploads/photo";
+import { downloadPrivateDocument, type UploadedDocument } from "../uploads/private-document";
 import { CatalogModule } from "../catalog/catalog.module";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CustomersModule } from "../customers/customers.module";
 import { CatalogAdminController } from "./catalog-admin.controller";
 import { CatalogAdminService } from "./catalog-admin.service";
+import { InternalAccessController, InternalApplicationsController, InternalSessionGuard } from "./internal-admin.controller";
 import { SupplierOrdersService } from "./supplier-orders.service";
 import { SupplierCatalogService } from "./supplier-catalog.service";
 import { SupplierRegistrationService } from "./supplier-registration.service";
+import { SupplierDocumentUpload } from "./supplier-documents";
 
 @Controller("supplier/orders")
 @UseGuards(CustomerAuthGuard)
@@ -48,6 +51,28 @@ class SupplierRegistrationController {
   @Header("Cache-Control", "private, no-store")
   read(@Req() request: CustomerRequest) {
     return this.registration.read(request.customer.id);
+  }
+
+  @Get(":id/documents")
+  @Header("Cache-Control", "private, no-store")
+  documents(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return this.registration.documents(request.customer.id, id);
+  }
+
+  @Post(":id/documents")
+  @Header("Cache-Control", "private, no-store")
+  @UseInterceptors(SupplierDocumentUpload)
+  saveDocument(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown,
+    @UploadedFile() file?: UploadedDocument,
+  ) {
+    return this.registration.saveDocument(request.customer.id, id, body, file);
+  }
+
+  @Get(":id/documents/:documentId")
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async download(@Req() request: CustomerRequest, @Param("id") id: string, @Param("documentId") documentId: string) {
+    return downloadPrivateDocument(await this.registration.downloadDocument(request.customer.id, id, documentId));
   }
 
   @Post("accept")
@@ -135,7 +160,8 @@ class SupplierCatalogController {
 
 @Module({
   imports: [CatalogModule, CustomersModule],
-  controllers: [SupplierOrdersController, SupplierRegistrationController, SupplierCatalogController, CatalogAdminController],
-  providers: [SupplierOrdersService, SupplierRegistrationService, SupplierCatalogService, CatalogAdminService],
+  controllers: [SupplierOrdersController, SupplierRegistrationController, SupplierCatalogController, CatalogAdminController,
+    InternalAccessController, InternalApplicationsController],
+  providers: [SupplierOrdersService, SupplierRegistrationService, SupplierCatalogService, CatalogAdminService, InternalSessionGuard],
 })
 export class SuppliersModule {}

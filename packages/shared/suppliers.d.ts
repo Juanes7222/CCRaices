@@ -12,6 +12,7 @@ export interface SupplierApplicationDraft {
 }
 
 export type SupplierApplicationStatus = "pending" | "approved" | "declined";
+export type SupplierInboxView = SupplierApplicationStatus | "all" | "documents";
 
 export interface SupplierApplicationSummary {
   id: string;
@@ -19,11 +20,12 @@ export interface SupplierApplicationSummary {
   status: SupplierApplicationStatus;
   submittedAt: string;
   applicantName: string;
+  documentsPending?: number;
 }
 
 export interface SupplierApplicationInbox {
   applications: SupplierApplicationSummary[];
-  counts: Record<SupplierApplicationStatus, number>;
+  counts: Record<SupplierInboxView, number>;
   hasMore: boolean;
 }
 
@@ -35,6 +37,21 @@ export interface SupplierApplicationReview extends SupplierApplicationSummary {
   reviewedAt: string | null;
   reviewedByName: string | null;
   ownApplication: boolean;
+  documents: SupplierDocumentVersion[];
+}
+
+export type SupplierDocumentStatus = "pending" | "accepted" | "correction";
+
+export interface SupplierDocumentVersion {
+  id: string;
+  kind: string;
+  version: number;
+  name: string;
+  byteSize: number;
+  status: SupplierDocumentStatus;
+  uploadedAt: string;
+  reviewedAt: string | null;
+  reason: string | null;
 }
 
 export interface StoreProfileSettings {

@@ -12,6 +12,7 @@ model Customer {
   supplierMemberships SupplierMembership[]
   supplierApplications SupplierApplication[]
   reviewedSupplierApplications SupplierApplication[] @relation("SupplierApplicationReviewer")
+  reviewedSupplierDocuments SupplierDocumentVersion[] @relation("SupplierDocumentReviewer")
   supplierDraft SupplierApplicationDraft?
   supplierCatalogRequests SupplierCatalogRequest[]
   catalogCreator CatalogCreator?
@@ -26,6 +27,7 @@ model CustomerSession {
   tokenDigest String   @id @map("token_digest") @db.Char(64)
   customerId  String   @map("customer_id") @db.Uuid
   expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+  audience    String   @default("storefront") @db.VarChar(16)
   customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@index([customerId, expiresAt])

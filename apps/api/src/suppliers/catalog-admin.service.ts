@@ -10,8 +10,9 @@ import { readStoreProfile, saveStoreProfile } from "./store-profile";
 import { checkAccount, manageTeam, readTeam } from "./team";
 import { directSchema } from "./catalog-request-input";
 import { applicationDetail, decideApplication, listApplications } from "./review-applications";
+import { documentDownload, reviewDocument } from "./supplier-documents";
 import { decideCatalog, publish, replaceCatalogVersion } from "./review-catalog";
-import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
+import { lockSupplierAccount, requireApplicationCreator, supplierDemoDatabase } from "./supplier-access";
 import { catalogRequestDetail, readBaseline, summarizeCatalogRequest, type Baseline } from "./supplier-catalog.service";
 
 type DB = ReturnType<typeof createPrismaClient>;
@@ -89,8 +90,12 @@ export class CatalogAdminService implements OnApplicationShutdown {
     await this.db?.$disconnect();
   }
 
-  async applications(customer: CustomerProfile, status: string, page: string) {
-    return listApplications(await supplierDemoDatabase(this.db), customer, status, page);
+  async applications(customer: CustomerProfile, status: string, page: string, query: string, order: string) {
+    return listApplications(await supplierDemoDatabase(this.db), customer, { status, page, query, order });
+  }
+
+  async requireInternalAccess(customer: CustomerProfile) {
+    await requireApplicationCreator(await supplierDemoDatabase(this.db), customer);
   }
 
   async application(customer: CustomerProfile, id: string) {
@@ -99,6 +104,14 @@ export class CatalogAdminService implements OnApplicationShutdown {
 
   async reviewApplication(customer: CustomerProfile, id: string, body: unknown) {
     return decideApplication(await supplierDemoDatabase(this.db), customer, id, body);
+  }
+
+  async downloadApplicationDocument(customer: CustomerProfile, id: string, documentId: string) {
+    return documentDownload(await supplierDemoDatabase(this.db), id, documentId, { administrator: customer });
+  }
+
+  async reviewApplicationDocument(customer: CustomerProfile, id: string, documentId: string, body: unknown) {
+    return reviewDocument(await supplierDemoDatabase(this.db), customer, id, documentId, body);
   }
 
   async access(customer: CustomerProfile, slug?: string): Promise<CatalogAdminAccess> {

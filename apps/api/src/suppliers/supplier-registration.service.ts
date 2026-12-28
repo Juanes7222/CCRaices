@@ -4,12 +4,26 @@ import { BadRequestException, ConflictException, Injectable } from "@nestjs/comm
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { databaseTime } from "../orders/order-state";
+import type { UploadedDocument } from "../uploads/private-document";
 import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
 import { dossierSchema, dossierSubmission, draftSchema, draftUpdate } from "./dossier";
+import { documentDownload, readOwnDocuments, uploadDocument } from "./supplier-documents";
 
 @Injectable()
 export class SupplierRegistrationService {
   constructor(private readonly database: CatalogDatabase) {}
+
+  async documents(customerId: string, id: string) {
+    return readOwnDocuments(await supplierDemoDatabase(this.database.client), customerId, id);
+  }
+
+  async saveDocument(customerId: string, id: string, body: unknown, file?: UploadedDocument) {
+    return uploadDocument(await supplierDemoDatabase(this.database.client), customerId, id, body, file);
+  }
+
+  async downloadDocument(customerId: string, id: string, documentId: string) {
+    return documentDownload(await supplierDemoDatabase(this.database.client), id, documentId, { customerId });
+  }
 
   async read(customerId: string): Promise<SupplierRegistration> {
     const db = await supplierDemoDatabase(this.database.client);

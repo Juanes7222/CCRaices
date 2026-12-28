@@ -9,6 +9,8 @@ import { CatalogDatabase } from "../catalog/catalog.database";
 import { FirebaseGoogleService } from "./firebase-google.service";
 
 const sessionDurationMs = 7 * 24 * 60 * 60 * 1000;
+const internalSessionDurationMs = 8 * 60 * 60 * 1000;
+type SessionAudience = "storefront" | "internal";
 const passwordOptions = { type: argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
 const profileSelect = { id: true, name: true, email: true, googleFirebaseUid: true } as const;
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -24,12 +26,12 @@ function sessionDigest(authorization?: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function createSession(customerId: string) {
+function createSession(customerId: string, audience: SessionAudience = "storefront") {
   const token = randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + sessionDurationMs);
+  const expiresAt = new Date(Date.now() + (audience === "internal" ? internalSessionDurationMs : sessionDurationMs));
   return {
     token,
-    record: { customerId, tokenDigest: createHash("sha256").update(token).digest("hex"), expiresAt },
+    record: { customerId, tokenDigest: createHash("sha256").update(token).digest("hex"), expiresAt, audience },
     expiresAt: expiresAt.toISOString(),
   };
 }
@@ -129,6 +131,15 @@ export class CustomerAuthService {
     return this.issueSession(profile(customer));
   }
 
+  async loginInternal(body: unknown, authorize: (customer: CustomerProfile) => Promise<void>) {
+    const identity = await this.google.verify(body);
+    const account = await this.client.customer.findUnique({ where: { googleFirebaseUid: identity.uid }, select: profileSelect });
+    if (!account || account.email !== identity.email) throw new UnauthorizedException("Usa una cuenta de Raíces autorizada para el panel.");
+    const customer = profile(account);
+    await authorize(customer);
+    return this.issueSession(customer, "internal");
+  }
+
   async linkGoogle(customer: CustomerProfile, body: unknown): Promise<CustomerProfile> {
     const identity = await this.google.verify(body);
     if (identity.email !== customer.email) {
@@ -148,8 +159,8 @@ export class CustomerAuthService {
     return profile(linked);
   }
 
-  private async issueSession(customer: CustomerProfile) {
-    const session = createSession(customer.id);
+  private async issueSession(customer: CustomerProfile, audience: SessionAudience = "storefront") {
+    const session = createSession(customer.id, audience);
     await this.client.$transaction([
       this.client.customerSession.deleteMany({ where: { customerId: customer.id, expiresAt: { lte: new Date() } } }),
       this.client.customerSession.create({ data: session.record }),
@@ -157,17 +168,17 @@ export class CustomerAuthService {
     return { customer, token: session.token, expiresAt: session.expiresAt };
   }
 
-  async authenticate(authorization?: string): Promise<CustomerProfile> {
+  async authenticate(authorization?: string, audience: SessionAudience = "storefront"): Promise<CustomerProfile> {
     const tokenDigest = sessionDigest(authorization);
     const session = await this.client.customerSession.findUnique({
-      where: { tokenDigest, expiresAt: { gt: new Date() } },
+      where: { tokenDigest, audience, expiresAt: { gt: new Date() } },
       select: { customer: { select: profileSelect } },
     });
     if (!session) throw new UnauthorizedException("Tu sesión terminó. Inicia sesión de nuevo.");
     return profile(session.customer);
   }
 
-  async logout(authorization?: string) {
-    await this.client.customerSession.deleteMany({ where: { tokenDigest: sessionDigest(authorization) } });
+  async logout(authorization?: string, audience: SessionAudience = "storefront") {
+    await this.client.customerSession.deleteMany({ where: { tokenDigest: sessionDigest(authorization), audience } });
   }
 }

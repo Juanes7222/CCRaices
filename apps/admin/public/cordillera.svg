@@ -1,0 +1,24 @@
+<svg viewBox="0 0 250 218" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <pattern id="crop" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-37)">
+      <path d="M0 0V7" stroke="#af8b67" stroke-width="1.5"/>
+    </pattern>
+    <path id="palm" d="M0 0Q2-23-3-53M-3-53q-7-9-15 1q8-5 15-1q-8-1-10 10q6-8 10-10q6-4 14 5q-1-10-14-5q5-7 12-6q-7-4-12 6q-4-9-10-9q6 3 10 9q8 2 7 12q-3-7-7-12" stroke="currentColor" stroke-width="1.2" fill="currentColor"/>
+  </defs>
+  <circle cx="153" cy="83" r="35" fill="#edce9a"/>
+  <path stroke="#af8b67" stroke-width="1.4" d="M74 66q6-2 10 3q0-5 6-8m1-12q4-2 7 2q2-5 6-5m81 25q5-3 9 0q1-4 5-6"/>
+  <path fill="#e9dcca" d="M0 99Q34 76 61 98T120 100Q148 80 170 98T250 83V218H0Z"/>
+  <path fill="#d8c6a8" d="M0 138Q40 112 74 119Q124 129 155 106T250 101V218H0Z"/>
+  <path fill="#c1c1a0" d="M0 101Q51 108 110 139T250 146V218H0Z"/>
+  <path fill="#a6a786" d="M0 168Q74 163 141 136T250 114V218H0Z"/>
+  <g color="#818865">
+    <use href="#palm" transform="translate(48 159) scale(1.25)"/>
+    <use href="#palm" transform="translate(19 153) scale(.78)"/>
+    <use href="#palm" transform="translate(218 136) scale(.65)"/>
+  </g>
+  <path fill="#efdbbb" d="M0 145Q80 142 200 218H0Z"/>
+  <path fill="url(#crop)" d="M0 145Q80 142 200 218H0Z"/>
+  <path fill="#858d69" d="M250 143Q149 151 57 218H250Z"/>
+  <path stroke="#d4d0ae" d="M250 149Q144 161 75 218M250 156Q156 166 91 218M250 164Q168 174 109 218M250 173Q181 183 128 218M250 185Q193 192 150 218"/>
+  <path fill="#636f50" d="M0 172Q57 179 151 218H0ZM250 186Q210 189 160 218H250Z"/>
+</svg>

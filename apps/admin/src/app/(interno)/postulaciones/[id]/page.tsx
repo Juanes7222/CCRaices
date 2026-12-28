@@ -1,0 +1,83 @@
+import type { SupplierApplicationReview, SupplierDossier } from "@ccraices/shared/suppliers";
+import departments from "@ccraices/shared/colombia.json";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ChevronDown, ContactRound, MapPin, Store, ClipboardCheck } from "lucide-react";
+import { panelRequest } from "../../../api";
+import { applicationUrl, date, readFilters, type ApplicationSearch } from "../filters";
+import { ReviewForm } from "../review-form";
+import { Documents } from "./documents";
+
+export const metadata = { title: "Expediente" };
+const outcome = { pending: "Pendiente", approved: "Aprobación preliminar", declined: "Rechazada" };
+
+function Facts({ rows }: { rows: [string, string][] }) {
+  return <dl className="facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+}
+
+function Dossier({ dossier }: { dossier: SupplierDossier }) {
+  const { contact, location, business } = dossier;
+  const department = departments.find(item => item.code === location.departmentCode);
+  const municipality = department?.municipalities.find(item => item.code === location.municipalityCode);
+  return <>
+    <section><h2><Store />Negocio</h2><Facts rows={[
+      ["Producto", business.product], ["Unidades al mes", business.monthlyCapacity], ["Oficio", business.reason],
+    ]} /></section>
+    <section><h2><ContactRound />Contacto</h2><Facts rows={[
+      ["Nombre", contact.contactName], ["Teléfono", contact.phone],
+      ["Tipo de persona", contact.legalKind === "natural" ? "Persona natural" : "Persona jurídica"],
+    ]} /></section>
+    <section><h2><MapPin />Ubicación</h2><Facts rows={[
+      ["Municipio y departamento", [municipality?.name, department?.name].filter(Boolean).join(", ")],
+      ["Dirección de operación", location.address], ["Punto de despacho", location.dispatchPoint],
+    ]} /></section>
+  </>;
+}
+
+export default async function ApplicationDetail({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<ApplicationSearch>;
+}) {
+  const [{ id }, search] = await Promise.all([params, searchParams]);
+  const filters = readFilters(search);
+  const back = applicationUrl(filters);
+  const result = await panelRequest<SupplierApplicationReview>("/applications/" + encodeURIComponent(id));
+  if ("error" in result) {
+    if (result.status === 404) notFound();
+    return <><Link href={back}>Volver a la bandeja</Link><p role="alert">{result.error}</p></>;
+  }
+  const application = result.data;
+  const docsFirst = filters.status === "documents";
+  const documents = application.status === "approved" && <Documents application={application} />;
+  return <>
+    <Link href={back} className="return"><ArrowLeft />Volver a la bandeja</Link>
+    <header className="detail-heading">
+      <div><h1>{application.businessName}</h1><span className="status" data-state={application.status}>{outcome[application.status]}</span></div>
+      <p>{application.applicantName}<time dateTime={application.submittedAt}>Radicada el {date.format(new Date(application.submittedAt))}</time></p>
+    </header>
+    <div className="detail-grid">
+      <div className="file">
+        {docsFirst && documents}
+        <div className="sheet dossier">
+          {application.dossier ? <Dossier dossier={application.dossier} /> :
+            <section><h2><Store />Oficio</h2><p>{application.businessActivity}</p></section>}
+          <details><summary>Datos del radicado<ChevronDown /></summary><Facts rows={[
+            ["Radicado", application.id], ["Cuenta", application.applicantName], ["Correo", application.applicantEmail],
+            ["Enviado el", date.format(new Date(application.submittedAt))],
+          ]} /></details>
+        </div>
+        {!docsFirst && documents}
+      </div>
+      <aside className="sheet decision">
+        <h2><ClipboardCheck />{application.status === "pending" ? "Revisar postulación" : "Decisión registrada"}</h2>
+        {application.status === "pending" ? application.ownApplication ? <p>Otra persona de Raíces debe revisar tu postulación.</p>
+          : <ReviewForm id={id} search={{ estado: filters.status, pagina: String(filters.page), q: filters.q, orden: filters.order }} /> : <>
+            {search.guardada === "1" && <p role="status">Decisión guardada.</p>}
+            <p>{application.decision || "La decisión anterior se registró sin motivo."}</p>
+            {application.reviewedAt && <footer>{application.reviewedByName && <strong>{application.reviewedByName}</strong>}
+              <time dateTime={application.reviewedAt}>{date.format(new Date(application.reviewedAt))}</time>
+            </footer>}
+          </>}
+      </aside>
+    </div>
+  </>;
+}

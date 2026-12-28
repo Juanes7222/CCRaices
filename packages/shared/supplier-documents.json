@@ -1,0 +1,10 @@
+{
+  "maxBytes": 2097152,
+  "maxNameLength": 120,
+  "extensions": [".pdf", ".png", ".jpg", ".jpeg"],
+  "kinds": [
+    { "id": "identity", "label": "Documento de identidad", "required": true },
+    { "id": "tax_registration", "label": "RUT", "required": true },
+    { "id": "trade_registry", "label": "Cámara de Comercio", "required": false }
+  ]
+}

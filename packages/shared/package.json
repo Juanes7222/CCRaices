@@ -6,6 +6,7 @@
     "./colombia.json": "./colombia.json",
     "./pqrs-types.json": "./pqrs-types.json",
     "./pqrs-attachments.json": "./pqrs-attachments.json",
+    "./supplier-documents.json": "./supplier-documents.json",
     "./pqrs-workflow.json": "./pqrs-workflow.json",
     "./pqrs": {
       "types": "./pqrs.d.ts"
