@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Query, Req, StreamableFile, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { downloadPrivateDocument } from "../uploads/private-document";
 import { PqrsInboxService } from "./pqrs-inbox.service";
 import { PqrsStaffAuth, PqrsStaffGuard, type StaffRequest } from "./pqrs-staff-auth";
 
@@ -49,13 +50,7 @@ export class PqrsInboxController {
   @Header("Cache-Control", "private, no-store")
   @Header("X-Content-Type-Options", "nosniff")
   async download(@Param("id") id: string, @Param("attachmentId") attachmentId: string) {
-    const file = await this.inbox.attachment(id, attachmentId);
-    const name = encodeURIComponent(file.name).replace(/['()*]/g, char => "%" + char.charCodeAt(0).toString(16));
-    return new StreamableFile(file.content, {
-      type: "application/octet-stream",
-      disposition: "attachment; filename*=UTF-8''" + name,
-      length: file.byteSize,
-    });
+    return downloadPrivateDocument(await this.inbox.attachment(id, attachmentId));
   }
 
   @Post(":id/activities")

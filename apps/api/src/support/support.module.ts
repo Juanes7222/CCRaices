@@ -10,7 +10,8 @@ import { PqrsService } from "./pqrs.service";
 import { PqrsInboxController, PqrsStaffController } from "./pqrs-inbox.controller";
 import { PqrsInboxService } from "./pqrs-inbox.service";
 import { PqrsStaffAuth, PqrsStaffGuard } from "./pqrs-staff-auth";
-import { readPqrsUpload, type UploadedFile } from "./pqrs-attachments";
+import { readPqrsUpload } from "./pqrs-attachments";
+import type { UploadedDocument } from "../uploads/private-document";
 import { scanUpload } from "../uploads/scan";
 
 @Controller("support/cases")
@@ -35,7 +36,7 @@ class SupportController {
   @UseInterceptors(FilesInterceptor("attachments", limits.maxFiles, {
     limits: { fileSize: limits.maxBytes + 1, fields: 1, fieldSize: 16_384, parts: limits.maxFiles + 2 },
   }))
-  async fileWithAttachments(@Body("payload") payload: unknown, @UploadedFiles() files: UploadedFile[] = [],
+  async fileWithAttachments(@Body("payload") payload: unknown, @UploadedFiles() files: UploadedDocument[] = [],
     @Headers("authorization") authorization?: string) {
     const upload = readPqrsUpload(payload, files);
     await Promise.all(files.map(file => scanUpload(file.buffer)));
