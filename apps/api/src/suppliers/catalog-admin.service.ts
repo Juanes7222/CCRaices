@@ -10,6 +10,7 @@ import { readStoreProfile, saveStoreProfile } from "./store-profile";
 import { checkAccount, manageTeam, readTeam } from "./team";
 import { directSchema } from "./catalog-request-input";
 import { applicationDetail, decideApplication, listApplications } from "./review-applications";
+import { onboardSupplier } from "./onboard-supplier";
 import { documentDownload, reviewDocument } from "./supplier-documents";
 import { decideCatalog, publish, replaceCatalogVersion } from "./review-catalog";
 import { lockSupplierAccount, requireApplicationCreator, supplierDemoDatabase } from "./supplier-access";
@@ -104,6 +105,10 @@ export class CatalogAdminService implements OnApplicationShutdown {
 
   async reviewApplication(customer: CustomerProfile, id: string, body: unknown) {
     return decideApplication(await supplierDemoDatabase(this.db), customer, id, body);
+  }
+
+  async onboardSupplier(customer: CustomerProfile, id: string, body: unknown) {
+    return onboardSupplier(await supplierDemoDatabase(this.db), customer, id, body);
   }
 
   async downloadApplicationDocument(customer: CustomerProfile, id: string, documentId: string) {

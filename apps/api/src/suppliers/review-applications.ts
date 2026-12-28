@@ -7,6 +7,7 @@ import { databaseTime } from "../orders/order-state";
 import { dossierSchema } from "./dossier";
 import { lockSupplierAccount, requireApplicationCreator } from "./supplier-access";
 import { documentVersions } from "./supplier-documents";
+import { mandatoryDocumentsValidated, onboardedStoreFields, serializeOnboarding } from "./onboard-supplier";
 
 type DB = ReturnType<typeof createPrismaClient>;
 const inboxSchema = z.object({
@@ -77,14 +78,18 @@ export async function applicationDetail(db: DB, actor: CustomerProfile, id: stri
     await requireApplicationCreator(tx, actor);
     const row = await tx.supplierApplication.findUnique({
       where: { id, ...newBusinesses },
-      select: { ...summaryFields, customerId: true, customer: { select: { name: true, email: true } },
+      select: { ...summaryFields, customerId: true, customer: { select: { name: true, email: true, googleFirebaseUid: true } },
+        onboarding: { select: onboardedStoreFields },
         reason: true, dossier: true, decision: true, reviewedAt: true, reviewer: { select: { name: true } } },
     });
     if (!row) throw new NotFoundException("Postulación no encontrada.");
+    const documents = row.status === "approved" ? await documentVersions(tx, id) : [];
     return { ...summarize(row), applicantEmail: row.customer.email, ownApplication: row.customerId === actor.id,
       businessActivity: row.reason, dossier: dossierSchema.safeParse(row.dossier).data ?? null,
       decision: row.decision, reviewedAt: row.reviewedAt?.toISOString() ?? null, reviewedByName: row.reviewer?.name ?? null,
-      documents: row.status === "approved" ? await documentVersions(tx, id) : [] };
+      documents, onboarding: row.onboarding ? serializeOnboarding(row.onboarding) : null,
+      canOnboard: !row.onboarding && row.status === "approved" && row.customerId !== actor.id && Boolean(row.customer.googleFirebaseUid)
+        && mandatoryDocumentsValidated(documents) };
   }, { isolationLevel: "RepeatableRead" });
 }
 

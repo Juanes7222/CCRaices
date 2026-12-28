@@ -67,6 +67,13 @@ export class InternalApplicationsController {
     return this.catalog.reviewApplication(request.customer, id, body);
   }
 
+  @Post(":id/alta")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  onboard(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.catalog.onboardSupplier(request.customer, id, body);
+  }
+
   @Get(":id/documents/:documentId")
   @Header("Cache-Control", "private, no-store")
   @Header("X-Content-Type-Options", "nosniff")
