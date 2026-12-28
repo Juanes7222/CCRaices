@@ -92,6 +92,9 @@ function RegistrationStatus({ registration, shops, showApplication, requestedSte
         </> : <>
           <h1>Aprobación <em>preliminar</em></h1>
           <p><strong>{application.businessName}</strong> pasó la primera revisión. La formalización y la activación de la tienda siguen pendientes.</p>
+          {application.decision && <div className={styles.decision} data-status="approved">
+            <strong>Motivo de la aprobación</strong><p>{application.decision}</p>
+          </div>}
         </>}
         <dl className={styles.facts}>
           <dt>Fecha de postulación</dt><dd><time dateTime={application.submittedAt}>{date.format(new Date(application.submittedAt))}</time></dd>

@@ -154,6 +154,8 @@
 .facts dd { overflow-wrap: anywhere; font-weight: 550; }
 .decision { margin: 20px 0; padding-left: 16px; border-left: 2px solid var(--error); overflow-wrap: anywhere; }
 .decision strong { color: var(--error); }
+.decision[data-status="approved"] { border-color: var(--olive); }
+.decision[data-status="approved"] strong { color: var(--olive); }
 
 .workspace { width: min(100%, 1270px); margin-inline: auto; padding: clamp(26px, 4vw, 62px) var(--margin) 70px; }
 .workspace h1 { font-size: clamp(32px, 3.3vw, 50px); overflow-wrap: anywhere; }

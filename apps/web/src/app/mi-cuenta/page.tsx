@@ -5,6 +5,7 @@ import { accountRequest, readCustomer } from "../account-api";
 import { AccountForm, SignOutForm } from "../account-form";
 import { GoogleAccess } from "../google-access";
 import { readCatalogAdminAccess, catalogAdminPath } from "../administracion/catalogo/access";
+import { applicationsPath } from "../administracion/postulaciones/filters";
 import { StoreLink } from "../store-link";
 import { ArrowRight, ClipboardList, ShoppingBag, Store } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -35,6 +36,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {invitation ? <StoreLink href="/proveedores/registro"><Store />Invitación a {invitation.storeName} <ArrowRight /></StoreLink>
             : <StoreLink href="/proveedores"><Store />Portal de proveedores <ArrowRight /></StoreLink>}
           {adminAccess?.inbox && <StoreLink href={catalogAdminPath}><ClipboardList />Revisión de catálogo <ArrowRight /></StoreLink>}
+          {adminAccess?.creator && <StoreLink href={applicationsPath}><ClipboardList />Postulaciones de proveedores <ArrowRight /></StoreLink>}
         </div>
         <section className="linked-access" aria-label="Método de acceso">
           {customer.data.googleConnected ? <small>Google vinculado</small> : <GoogleAccess link />}

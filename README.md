@@ -103,15 +103,9 @@ En el [registro de proveedor](http://localhost:3000/proveedores/registro?modo=po
 
 La aprobación preliminar no habilita el acceso a pedidos. Quedan pendientes la carga de documentos, la formalización y la activación comercial.
 
-Administración puede revisar las postulaciones en `ccraices_demo` desde la terminal. Una decisión negativa permite corregir y volver a presentar el negocio.
+La cuenta con rol de creador puede abrir [Postulaciones](http://localhost:3000/administracion/postulaciones) desde el panel o desde **Mi cuenta**. La bandeja separa pendientes, aprobadas y rechazadas. El expediente muestra los datos que envió la persona postulante. Al aprobar preliminarmente o rechazar, registra un motivo que la persona verá en el portal. Una decisión negativa permite corregir y volver a presentar el negocio.
 
-```sh
-pnpm db:demo
-pnpm supplier:applications
-pnpm supplier:applications show ID
-pnpm supplier:applications approve ID
-pnpm supplier:applications decline ID "Motivo de la decisión"
-```
+`pnpm db:demo` aplica la migración y actualiza los permisos del rol de base de datos usado por el panel.
 
 ### Equipo de tienda
 
