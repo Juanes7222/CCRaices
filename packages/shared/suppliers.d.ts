@@ -38,6 +38,13 @@ export interface SupplierApplicationReview extends SupplierApplicationSummary {
   reviewedByName: string | null;
   ownApplication: boolean;
   documents: SupplierDocumentVersion[];
+  onboarding: SupplierOnboardedStore | null;
+  canOnboard: boolean;
+}
+
+export interface SupplierOnboardedStore {
+  store: { id: string; slug: string; name: string; unitNumber: string; isPublished: boolean };
+  createdAt: string;
 }
 
 export type SupplierDocumentStatus = "pending" | "accepted" | "correction";

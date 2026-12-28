@@ -52,11 +52,25 @@ model SupplierApplication {
   reviewer   Customer?                 @relation("SupplierApplicationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
   store      Store?                    @relation(fields: [storeId], references: [id], onDelete: Restrict)
   documents  SupplierDocumentVersion[]
+  onboarding SupplierOnboarding?
 
   @@unique([customerId, requestId])
   @@index([customerId, createdAt(sort: Desc), id])
   @@index([storeId])
   @@map("supplier_applications")
+}
+
+model SupplierOnboarding {
+  applicationId String @id @map("application_id") @db.Uuid
+  storeId String @unique @map("store_id") @db.Uuid
+  createdBy String? @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  application SupplierApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  creator Customer? @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([createdBy])
+  @@map("supplier_onboardings")
 }
 
 enum SupplierDocumentStatus {

@@ -13,6 +13,7 @@ model Customer {
   supplierApplications SupplierApplication[]
   reviewedSupplierApplications SupplierApplication[] @relation("SupplierApplicationReviewer")
   reviewedSupplierDocuments SupplierDocumentVersion[] @relation("SupplierDocumentReviewer")
+  supplierOnboardings SupplierOnboarding[]
   supplierDraft SupplierApplicationDraft?
   supplierCatalogRequests SupplierCatalogRequest[]
   catalogCreator CatalogCreator?

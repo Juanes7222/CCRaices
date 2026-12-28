@@ -28,6 +28,7 @@ model Store {
   shippingQuotes ShippingQuote[]
   suppliers      SupplierMembership[]
   supplierApplications SupplierApplication[]
+  supplierOnboarding SupplierOnboarding?
   catalogRequests SupplierCatalogRequest[]
   catalogGrants CatalogGrant[]
   catalogAuditEvents CatalogAuditEvent[]
