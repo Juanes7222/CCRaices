@@ -14,11 +14,24 @@ const inputSchema = z.strictObject({ unitNumber: z.string().trim().toUpperCase()
 
 export const onboardedStoreFields = {
   createdAt: true,
-  store: { select: { id: true, slug: true, name: true, unitNumber: true, isPublished: true } },
+  activatedAt: true,
+  formalizationReference: true,
+  activator: { select: { name: true } },
+  store: { select: {
+    id: true, slug: true, name: true, unitNumber: true, isPublished: true,
+    category: true, description: true, profileRevision: true,
+  } },
 } as const;
 
-export function serializeOnboarding(record: { createdAt: Date; store: SupplierOnboardedStore["store"] }): SupplierOnboardedStore {
-  return { store: record.store, createdAt: record.createdAt.toISOString() };
+export function serializeOnboarding(record: {
+  createdAt: Date; activatedAt: Date | null; formalizationReference: string | null;
+  activator: { name: string } | null; store: SupplierOnboardedStore["store"];
+}): SupplierOnboardedStore {
+  const { store, createdAt, activatedAt, activator, formalizationReference } = record;
+  return {
+    store, createdAt: createdAt.toISOString(),
+    activation: activatedAt ? { date: activatedAt.toISOString(), reviewer: activator?.name ?? null, reference: formalizationReference } : null,
+  };
 }
 
 export function mandatoryDocumentsValidated(documents: SupplierDocumentVersion[]) {

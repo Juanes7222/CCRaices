@@ -65,11 +65,16 @@ model SupplierOnboarding {
   storeId String @unique @map("store_id") @db.Uuid
   createdBy String? @map("created_by") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  activatedAt DateTime? @map("activated_at") @db.Timestamptz(3)
+  activatedBy String? @map("activated_by") @db.Uuid
+  formalizationReference String? @map("formalization_reference") @db.VarChar(160)
   application SupplierApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  creator Customer? @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  creator Customer? @relation("SupplierOnboardingCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  activator Customer? @relation("SupplierOnboardingActivator", fields: [activatedBy], references: [id], onDelete: SetNull)
 
   @@index([createdBy])
+  @@index([activatedBy])
   @@map("supplier_onboardings")
 }
 

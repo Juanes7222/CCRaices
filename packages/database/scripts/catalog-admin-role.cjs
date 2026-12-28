@@ -38,7 +38,7 @@ async function provisionCatalogAdmin(db, databaseUrl) {
       GRANT SELECT (id, slug, name, is_published, unit_number, category, description, story_title,
         story_text, facade_image_key, profile_revision, updated_at),
         INSERT (id, slug, unit_number, name, category, theme_color, is_published, updated_at),
-        UPDATE (name, category, description, story_title, story_text, profile_revision, updated_at)
+        UPDATE (name, category, description, story_title, story_text, profile_revision, updated_at, is_published)
         ON public.stores TO ccraices_catalog_admin;
       GRANT SELECT, INSERT, UPDATE (id, content), DELETE ON public.store_profile_photos TO ccraices_catalog_admin;
       GRANT SELECT ON public.catalog_creators, public.supplier_memberships, public.supplier_product_baseline TO ccraices_catalog_admin;
@@ -52,7 +52,8 @@ async function provisionCatalogAdmin(db, databaseUrl) {
         UPDATE (status, decision, reviewed_at, reviewed_by) ON public.supplier_applications TO ccraices_catalog_admin;
       GRANT SELECT, UPDATE (status, reviewed_at, reviewed_by, reason)
         ON public.supplier_document_versions TO ccraices_catalog_admin;
-      GRANT SELECT, INSERT ON public.supplier_onboardings TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT, UPDATE (activated_at, activated_by, formalization_reference)
+        ON public.supplier_onboardings TO ccraices_catalog_admin;
       GRANT SELECT ON public.supplier_catalog_requests, public.product_categories TO ccraices_catalog_admin;
       GRANT SELECT, INSERT (id, request_id, content, thumbnail) ON public.product_photos TO ccraices_catalog_admin;
       GRANT INSERT (id, customer_id, store_id, product_id, kind, previous, proposal, status, published_at, published_by, updated_at)

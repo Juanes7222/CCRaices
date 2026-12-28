@@ -43,8 +43,12 @@ export interface SupplierApplicationReview extends SupplierApplicationSummary {
 }
 
 export interface SupplierOnboardedStore {
-  store: { id: string; slug: string; name: string; unitNumber: string; isPublished: boolean };
+  store: {
+    id: string; slug: string; name: string; unitNumber: string; isPublished: boolean;
+    category: string; description: string | null; profileRevision: number;
+  };
   createdAt: string;
+  activation: { date: string; reviewer: string | null; reference: string | null } | null;
 }
 
 export type SupplierDocumentStatus = "pending" | "accepted" | "correction";
