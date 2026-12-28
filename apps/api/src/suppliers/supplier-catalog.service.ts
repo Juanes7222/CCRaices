@@ -26,7 +26,7 @@ export async function readBaseline(db: Pick<Client, "$queryRaw">, storeId: strin
 async function membership(db: Tx, customerId: string) {
   const active = await db.supplierMembership.findFirst({
     where: { customerId, revokedAt: null, acceptedAt: { not: null } },
-    select: { permissions: true, storeId: true, store: { select: { slug: true, name: true } } },
+    select: { permissions: true, storeId: true, store: { select: { slug: true, name: true, isPublished: true } } },
   });
   if (!active) throw new ForbiddenException("Esta cuenta no tiene acceso a una tienda como proveedor.");
   const has = (key: string) => active.permissions.includes("owner") || active.permissions.includes(key);
@@ -66,7 +66,8 @@ export class SupplierCatalogService {
   async store(customerId: string) {
     const db = await supplierDemoDatabase(this.database.client);
     const active = await membership(db, customerId);
-    return { storeSlug: active.store.slug, storeName: active.store.name, requests: active.requests, orders: active.orders, createProduct: active.createProduct };
+    return { storeSlug: active.store.slug, storeName: active.store.name, storePublished: active.store.isPublished,
+      requests: active.requests, orders: active.orders, createProduct: active.createProduct };
   }
 
   async categories(customerId: string) {
@@ -198,8 +199,9 @@ export class SupplierCatalogService {
     const db = await supplierDemoDatabase(this.database.client);
     await db.$transaction(async tx => {
       await lockSupplierAccount(tx, customerId);
-      const { storeId, requests } = await membership(tx, customerId);
+      const { storeId, requests, store } = await membership(tx, customerId);
       if (!requests) throw new ForbiddenException("No puedes enviar solicitudes.");
+      if (!store.isPublished) throw new ConflictException("Puedes preparar productos mientras la tienda está en borrador.");
       const row = await tx.supplierCatalogRequest.findUnique({ where: { id, storeId, customerId } });
       if (!row) throw new NotFoundException("Solicitud no encontrada.");
       if (row.revision !== input.data.revision) throw new ConflictException("El borrador cambió. Vuelve a revisar la propuesta.");

@@ -23,17 +23,19 @@ export default async function ProposalDetail({ params, searchParams }: {
   const { editar, paso, guardado, radicada } = search;
   const { query } = requestFilter(search);
   const result = await catalogRequest<CatalogRequest>("/requests/" + encodeURIComponent(id));
-  const store = (await readStore()).data?.storeSlug;
+  const access = (await readStore()).data;
+  const store = access?.storeSlug;
+  const storeDraft = access?.storePublished === false;
   const own = result.data?.ownRequest && ["draft", "submitted"].includes(result.data.status);
   const directStore = store && result.data && own && (await readCatalogAdminAccess(store)).direct.includes(result.data.kind) ? store : undefined;
   return <CatalogWorkspace current={directStore ? "store" : "requests"}>
     {directStore && !query.size ? <Back href={catalogPath}>Productos</Back> :
       <Back href={requestsPath + (query.size ? "?" + query : "")}>Solicitudes</Back>}
-    {"error" in result ? <p role="alert">{result.error}</p> : <Details directStore={directStore} listQuery={query.toString()} request={result.data} edit={editar === "1"} step={Number(paso)} saved={guardado === "1"} sent={radicada === "1"} />}
+    {"error" in result ? <p role="alert">{result.error}</p> : <Details storeDraft={storeDraft} directStore={directStore} listQuery={query.toString()} request={result.data} edit={editar === "1"} step={Number(paso)} saved={guardado === "1"} sent={radicada === "1"} />}
   </CatalogWorkspace>;
 }
 
-function Details({ request, edit, step, saved, sent, listQuery, directStore }: { directStore?: string; listQuery: string; request: CatalogRequest; edit: boolean; step: number; saved: boolean; sent: boolean }) {
+function Details({ request, edit, step, saved, sent, listQuery, directStore, storeDraft }: { storeDraft: boolean; directStore?: string; listQuery: string; request: CatalogRequest; edit: boolean; step: number; saved: boolean; sent: boolean }) {
   const { id, kind, status, proposal, previous, revision, decision, submittedAt, reviewedAt, publishedAt, editable } = request;
   const steps = proposalSteps(kind, !!directStore);
   const pending = nextIncomplete(steps, proposal);
@@ -42,7 +44,8 @@ function Details({ request, edit, step, saved, sent, listQuery, directStore }: {
   const path = requestsPath + "/" + id;
   const editPath = path + "?editar=1&" + (listQuery ? listQuery + "&" : "") + "paso=";
   if (reviewingProduct) return <ProductReview values={proposal} steps={steps} editPath={editPath} direct={!!directStore} photoId={request.photoId}>
-    {directStore ? <PublishChange store={directStore} id={id} revision={revision} kind={kind} /> :
+    {storeDraft ? <p>Producto guardado en borrador. Podrás publicarlo cuando la tienda esté activa.</p> :
+      directStore ? <PublishChange store={directStore} id={id} revision={revision} kind={kind} /> :
       <SubmitProposal id={id} revision={revision} />}
   </ProductReview>;
   const currentPrice = previous ? Number(previous.priceCop) : 0;
@@ -88,10 +91,10 @@ function Details({ request, edit, step, saved, sent, listQuery, directStore }: {
           .format(priceDifference / currentPrice)})
       </p>}
       {!editable && !directStore && <Link href={catalogPath} className="text-link">Volver a productos</Link>}
-      {directStore && pending < 0 ? <PublishChange store={directStore} id={id} revision={revision} kind={kind} /> : editable && <div className={styles.previewActions}>
+      {!storeDraft && (directStore && pending < 0 ? <PublishChange store={directStore} id={id} revision={revision} kind={kind} /> : editable && <div className={styles.previewActions}>
         {pending < 0 ? <SubmitProposal id={id} revision={revision} /> :
           <Link className="btn primary" href={editPath + pending}>Completar {steps[pending].title.toLowerCase()}</Link>}
-      </div>}
+      </div>)}
     </>}
   </>;
 }

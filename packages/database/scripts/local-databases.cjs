@@ -88,7 +88,7 @@ async function main() {
       await demoAdmin.query("GRANT SELECT, INSERT ON public.order_confirmations TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.simulated_payments TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.order_cancellations TO ccraices_app");
-      await demoAdmin.query("GRANT SELECT (id, name, slug) ON public.stores TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT (id, name, slug, is_published) ON public.stores TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.supplier_memberships TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.supplier_product_baseline TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT, UPDATE (id, content, thumbnail), DELETE ON public.product_photos TO ccraices_app");

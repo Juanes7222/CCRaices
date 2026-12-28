@@ -44,7 +44,7 @@ export async function CatalogWorkspace({ current, view, children }: {
     <aside className={portal.rail} data-portal-rail>
       {access ? <Link href="/proveedores" className={portal.identity}>
         {store?.image ? <Image src={store.image} alt="" unoptimized width={46} height={46} /> : <Store aria-hidden />}
-        <div><strong>{access.storeName}</strong><small>{permissions?.creator ? "Creador" : permissions?.owner ? "Dueño de tienda" : store ? "Local " + store.unit : "Mi tienda"}</small></div>
+        <div><strong>{access.storeName}</strong><small>{!access.storePublished ? "Tienda en borrador" : permissions?.creator ? "Creador" : permissions?.owner ? "Dueño de tienda" : store ? "Local " + store.unit : "Mi tienda"}</small></div>
       </Link> : <div className={portal.identity}><Store aria-hidden /><strong>Administración</strong></div>}
       <div className={portal.navigation}>
         <nav aria-label="Gestión de tienda" className={portal.menu} data-portal-menu>

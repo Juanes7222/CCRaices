@@ -35,6 +35,7 @@ export interface CatalogRequest extends CatalogRequestSummary {
 }
 
 export interface SupplierCatalogAccess {
+  storePublished: boolean;
   orders: boolean;
   requests: boolean;
   createProduct: boolean;

@@ -29,7 +29,7 @@ export async function requireStoreManager(tx: Pick<Tx, "supplierMembership" | "c
   if (!actor.googleConnected) throw denied();
   const [membership, creator] = await Promise.all([
     tx.supplierMembership.findFirst({
-      where: { customerId: actor.id, revokedAt: null, acceptedAt: { not: null }, store: { isPublished: true } },
+      where: { customerId: actor.id, revokedAt: null, acceptedAt: { not: null } },
       select: { id: true, storeId: true, permissions: true, store: { select: { name: true } } },
     }),
     tx.catalogCreator.findUnique({ where: { customerId: actor.id } }),
