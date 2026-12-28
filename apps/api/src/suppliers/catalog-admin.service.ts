@@ -9,6 +9,7 @@ import { photoCropSchema, preparePhoto, type PhotoFile } from "../uploads/photo"
 import { readStoreProfile, saveStoreProfile } from "./store-profile";
 import { checkAccount, manageTeam, readTeam } from "./team";
 import { directSchema } from "./catalog-request-input";
+import { applicationDetail, decideApplication, listApplications } from "./review-applications";
 import { decideCatalog, publish, replaceCatalogVersion } from "./review-catalog";
 import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
 import { catalogRequestDetail, readBaseline, summarizeCatalogRequest, type Baseline } from "./supplier-catalog.service";
@@ -86,6 +87,18 @@ export class CatalogAdminService implements OnApplicationShutdown {
 
   async onApplicationShutdown() {
     await this.db?.$disconnect();
+  }
+
+  async applications(customer: CustomerProfile, status: string, page: string) {
+    return listApplications(await supplierDemoDatabase(this.db), customer, status, page);
+  }
+
+  async application(customer: CustomerProfile, id: string) {
+    return applicationDetail(await supplierDemoDatabase(this.db), customer, id);
+  }
+
+  async reviewApplication(customer: CustomerProfile, id: string, body: unknown) {
+    return decideApplication(await supplierDemoDatabase(this.db), customer, id, body);
   }
 
   async access(customer: CustomerProfile, slug?: string): Promise<CatalogAdminAccess> {

@@ -11,6 +11,32 @@ export interface SupplierApplicationDraft {
   updatedAt: string;
 }
 
+export type SupplierApplicationStatus = "pending" | "approved" | "declined";
+
+export interface SupplierApplicationSummary {
+  id: string;
+  businessName: string;
+  status: SupplierApplicationStatus;
+  submittedAt: string;
+  applicantName: string;
+}
+
+export interface SupplierApplicationInbox {
+  applications: SupplierApplicationSummary[];
+  counts: Record<SupplierApplicationStatus, number>;
+  hasMore: boolean;
+}
+
+export interface SupplierApplicationReview extends SupplierApplicationSummary {
+  applicantEmail: string;
+  dossier: SupplierDossier | null;
+  businessActivity: string;
+  decision: string | null;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  ownApplication: boolean;
+}
+
 export interface StoreProfileSettings {
   slug: string;
   unitNumber: string;
@@ -38,7 +64,7 @@ export interface SupplierRegistration {
   application: {
     id: string;
     businessName: string;
-    status: "pending" | "approved" | "declined";
+    status: SupplierApplicationStatus;
     submittedAt: string;
     decision: string | null;
     reviewedAt: string | null;

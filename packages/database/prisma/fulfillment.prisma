@@ -47,7 +47,9 @@ model SupplierApplication {
   decision   String?                   @db.VarChar(500)
   createdAt  DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   reviewedAt DateTime?                 @map("reviewed_at") @db.Timestamptz(3)
+  reviewedBy String?                   @map("reviewed_by") @db.Uuid
   customer   Customer                  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  reviewer   Customer?                 @relation("SupplierApplicationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
   store      Store?                    @relation(fields: [storeId], references: [id], onDelete: Restrict)
 
   @@unique([customerId, requestId])

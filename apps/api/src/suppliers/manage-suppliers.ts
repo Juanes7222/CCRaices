@@ -3,6 +3,7 @@ import { z } from "zod";
 import { databaseTime } from "../orders/order-state";
 import { lockSupplierAccount } from "./supplier-access";
 import { reviewCatalog } from "./review-catalog";
+import { reviewApplication } from "./review-applications";
 
 type Database = ReturnType<typeof createPrismaClient>;
 
@@ -66,18 +67,7 @@ async function reviewApplications(db: Database, args: string[]) {
   if (!id.success || (!approve && (args[0] !== "decline" || !decision.success))) {
     throw new Error('Uso: pnpm supplier:applications approve ID o decline ID "Motivo de la decisión"');
   }
-  await db.$transaction(async tx => {
-    const application = await tx.supplierApplication.findUnique({
-      where: { id: id.data, storeId: null }, select: { customerId: true },
-    });
-    if (!application) throw new Error("No se encontró la postulación.");
-    await lockSupplierAccount(tx, application.customerId);
-    const result = await tx.supplierApplication.updateMany({
-      where: { id: id.data, status: "pending", storeId: null },
-      data: { status: approve ? "approved" : "declined", decision: approve ? null : decision.data, reviewedAt: await databaseTime(tx) },
-    });
-    if (!result.count) throw new Error("La postulación ya se revisó.");
-  });
+  await reviewApplication(db, id.data, approve ? "approved" : "declined", decision.data ?? null);
   console.log("Decisión publicada. El acceso a pedidos se gestiona por invitación.");
 }
 

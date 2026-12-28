@@ -14,6 +14,24 @@ export class CatalogAdminController {
     return this.catalog.access(request.customer, store);
   }
 
+  @Get("applications")
+  @Header("Cache-Control", "private, no-store")
+  applications(@Req() request: CustomerRequest, @Query("status") status = "pending", @Query("page") page = "1") {
+    return this.catalog.applications(request.customer, status, page);
+  }
+
+  @Get("applications/:id")
+  @Header("Cache-Control", "private, no-store")
+  application(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return this.catalog.application(request.customer, id);
+  }
+
+  @Post("applications/:id")
+  @Header("Cache-Control", "private, no-store")
+  reviewApplication(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.catalog.reviewApplication(request.customer, id, body);
+  }
+
   @Get("requests")
   @Header("Cache-Control", "private, no-store")
   queue(@Req() request: CustomerRequest, @Query("status") status = "submitted", @Query("page") page = "1", @Query("store") store?: string) {

@@ -11,6 +11,7 @@ model Customer {
   pqrsCases    PqrsCase[]
   supplierMemberships SupplierMembership[]
   supplierApplications SupplierApplication[]
+  reviewedSupplierApplications SupplierApplication[] @relation("SupplierApplicationReviewer")
   supplierDraft SupplierApplicationDraft?
   supplierCatalogRequests SupplierCatalogRequest[]
   catalogCreator CatalogCreator?
