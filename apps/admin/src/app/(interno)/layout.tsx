@@ -6,6 +6,7 @@ import { readTeamMember } from "../api";
 import { Brand, Monogram } from "../brand";
 import { signOut } from "../session-actions";
 import { Navigation, PageBar } from "./navigation";
+import { centralPath } from "./central/filters";
 
 export const dynamic = "force-dynamic";
 
@@ -13,15 +14,15 @@ export default async function InternalLayout({ children }: { children: ReactNode
   const team = await readTeamMember();
   if ("error" in team) {
     if (team.status === 401 || team.status === 403) redirect("/ingreso");
-    return <main className="workspace"><h1>Panel interno</h1><p role="alert">{team.error}</p><a href="/postulaciones">Reintentar</a></main>;
+    return <main className="workspace"><h1>Panel interno</h1><p role="alert">{team.error}</p><a href={centralPath}>Reintentar</a></main>;
   }
   return <div className="panel">
     <aside className="rail">
-      <Link className="home" href="/postulaciones"><Brand /></Link>
-      <Navigation />
+      <Link className="home" href={centralPath}><Brand /></Link>
+      <Navigation canManageStaff={team.data.canManageStaff} permissions={team.data.permissions} />
       <div className="member">
         <Monogram name={team.data.name} />
-        <div><strong title={team.data.name}>{team.data.name}</strong><small>Equipo de Raíces</small></div>
+        <div><strong title={team.data.name}>{team.data.name}</strong><small>{({ a1: "Administrador A1", a2: "Administrador A2", employee: "Empleado", legacy: "Equipo de Raíces" })[team.data.role]}</small></div>
         <form action={signOut}><button className="icon-button" title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut /></button></form>
       </div>
     </aside>

@@ -1,0 +1,15 @@
+.page { width: min(100% - 40px, 760px); margin: clamp(24px, 6vw, 64px) auto; }
+.page header { margin: 16px 0 24px; }
+.page header p, .history time { color: var(--muted); }
+.sheet { background: white; border: 1px solid var(--border); border-radius: 12px; padding: clamp(16px, 4vw, 28px); }
+.preview { margin-block: 12px; border-top: 1px solid var(--border); }
+.preview summary { min-height: 44px; align-content: center; color: var(--cognac); cursor: pointer; font-weight: 650; }
+.text { display: grid; gap: 12px; max-height: 60vh; overflow: auto; background: var(--linen); padding: 16px; border-radius: 8px; }
+.text, .digest { overflow-wrap: anywhere; }
+.digest { font-size: 13px; margin-top: 8px; }
+.history { display: grid; gap: 8px; padding-inline-start: 20px; margin-block: 14px; }
+.acceptance { display: grid; gap: 14px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--border); min-width: 0; }
+.acceptance label { display: flex; align-items: start; gap: 8px; }
+.acceptance input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--cognac); }
+.acceptance button { justify-self: start; }
+.acceptance [role="alert"] { color: var(--error); }

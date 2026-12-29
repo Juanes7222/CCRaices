@@ -24,15 +24,58 @@ export class InternalAccessController {
   @HttpCode(200)
   @Header("Cache-Control", "private, no-store")
   login(@Body() body: unknown) {
-    return this.accounts.loginInternal(body, customer => this.catalog.requireInternalAccess(customer));
+    return this.accounts.loginInternal(body, async customer => { await this.catalog.requireInternalAccess(customer); });
   }
 
   @Get("me")
   @UseGuards(InternalSessionGuard)
   @Header("Cache-Control", "private, no-store")
-  async profile(@Req() request: CustomerRequest) {
-    await this.catalog.requireInternalAccess(request.customer);
-    return request.customer;
+  profile(@Req() request: CustomerRequest) {
+    return this.catalog.requireInternalAccess(request.customer);
+  }
+
+  @Get("inbox")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  inbox(@Req() request: CustomerRequest, @Query() query: unknown) {
+    return this.catalog.internalInbox(request.customer, query);
+  }
+
+  @Get("cases/:source/:id")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  caseDetail(@Req() request: CustomerRequest, @Param("source") source: string, @Param("id") id: string) {
+    return this.catalog.internalCase(request.customer, source, id);
+  }
+
+  @Post("cases/:source/:id")
+  @UseGuards(InternalSessionGuard)
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  changeCase(@Req() request: CustomerRequest, @Param("source") source: string, @Param("id") id: string, @Body() body: unknown) {
+    return this.catalog.changeInternalCase(request.customer, source, id, body);
+  }
+
+  @Get("notifications")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  notifications(@Req() request: CustomerRequest, @Query() query: unknown) {
+    return this.catalog.caseNotifications(request.customer, query);
+  }
+
+  @Get("notifications/count")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  notificationCount(@Req() request: CustomerRequest) {
+    return this.catalog.unreadCaseNotifications(request.customer);
+  }
+
+  @Post("notifications/:id/read")
+  @UseGuards(InternalSessionGuard)
+  @HttpCode(204)
+  @Header("Cache-Control", "private, no-store")
+  readNotification(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return this.catalog.readCaseNotification(request.customer, id);
   }
 
   @Post("logout")
@@ -40,6 +83,31 @@ export class InternalAccessController {
   @Header("Cache-Control", "private, no-store")
   logout(@Headers("authorization") authorization?: string) {
     return this.accounts.logout(authorization, "internal");
+  }
+}
+
+@Controller("internal/staff")
+@UseGuards(InternalSessionGuard)
+export class InternalStaffController {
+  constructor(private readonly catalog: CatalogAdminService) {}
+
+  @Get()
+  @Header("Cache-Control", "private, no-store")
+  list(@Req() request: CustomerRequest) {
+    return this.catalog.staff(request.customer);
+  }
+
+  @Post()
+  @Header("Cache-Control", "private, no-store")
+  add(@Req() request: CustomerRequest, @Body() body: unknown) {
+    return this.catalog.addEmployee(request.customer, body);
+  }
+
+  @Post(":id")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  update(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.catalog.changeEmployee(request.customer, id, body);
   }
 }
 
@@ -79,6 +147,13 @@ export class InternalApplicationsController {
   @Header("Cache-Control", "private, no-store")
   activate(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
     return this.catalog.activateSupplierStore(request.customer, id, body);
+  }
+
+  @Post(":id/contract")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  contract(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.catalog.updateSupplierContract(request.customer, id, body);
   }
 
   @Get(":id/documents/:documentId")

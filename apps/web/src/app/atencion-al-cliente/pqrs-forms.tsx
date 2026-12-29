@@ -6,6 +6,7 @@ import type { PqrsLookup as LookupResult, PqrsReceipt } from "@ccraices/shared/p
 import kinds from "@ccraices/shared/pqrs-types.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
 import attachmentLimits from "@ccraices/shared/pqrs-attachments.json";
+import { PrivateFilePreview } from "../media/private-file-preview";
 import { filePqrs, lookupPqrs, requestPqrsReopening, type Result } from "./actions";
 
 type Option = { value: string; title: string; detail: string; extra: string };
@@ -198,7 +199,7 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
         <dt>Asunto</dt><dd>{draft.subject}</dd>
         <dt>Descripción</dt><dd>{draft.description}</dd>
         {attachments.length > 0 && <><dt>Adjuntos</dt><dd>
-          <ul>{attachments.map((file, index) => <li key={index}>{file.name}</li>)}</ul>
+          <ul>{attachments.map((file, index) => <li key={index}><PrivateFilePreview file={file} /></li>)}</ul>
         </dd></>}
         {draft.requestedResolution && <><dt>Solución esperada</dt><dd>{draft.requestedResolution}</dd></>}
         <dt>Contacto</dt><dd>{draft.name}<br />{draft.email}</dd>
@@ -250,7 +251,7 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
         <p id="pqrs-attachment-help">Opcional. Hasta dos PDF, JPG o PNG de 2 MB cada uno.</p>
         {attachmentError && <p role="alert" className="account-error">{attachmentError}</p>}
         {attachments.length > 0 && <ul>{attachments.map((file, index) => <li key={index}>
-          <span>{file.name}</span>
+          <PrivateFilePreview file={file} />
           <button type="button" className="text-link" aria-label={"Quitar " + file.name}
             onClick={() => {
               setAttachments(current => current.filter((_, position) => position !== index));

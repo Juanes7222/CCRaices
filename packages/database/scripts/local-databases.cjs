@@ -97,6 +97,8 @@ async function main() {
       await demoAdmin.query("GRANT UPDATE (previous, proposal, submitted_at, status, revision, updated_at) ON public.supplier_catalog_requests TO ccraices_app");
       await demoAdmin.query("GRANT UPDATE (accepted_at, revoked_at) ON public.supplier_memberships TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.supplier_applications TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT ON public.supplier_contract_versions TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.supplier_contract_events TO ccraices_app");
       await demoAdmin.query("GRANT INSERT (customer_id, business_name, request_id, reason, dossier) ON public.supplier_applications TO ccraices_app");
       await demoAdmin.query(`GRANT SELECT, INSERT (application_id, kind, version, name, byte_size, content, uploaded_at)
         ON public.supplier_document_versions TO ccraices_app`);
@@ -106,8 +108,10 @@ async function main() {
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_cases TO ccraices_app");
       await demoAdmin.query("GRANT UPDATE (status, priority, revision, assignee_id) ON public.pqrs_cases TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.pqrs_staff TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT ON public.internal_staff_access TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.pqrs_staff_sessions TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_activities TO ccraices_app");
+      await demoAdmin.query("GRANT INSERT (recipient_id, source, case_id, kind) ON public.internal_case_notices TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_attachments TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_reopen_requests TO ccraices_app");
       await demoAdmin.query("GRANT UPDATE (decision, response, decision_activity_id) ON public.pqrs_reopen_requests TO ccraices_app");

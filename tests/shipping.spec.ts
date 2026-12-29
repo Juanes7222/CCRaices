@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { api, readPublicCatalog } from "./fixtures/public-catalog";
 
 const web = "http://127.0.0.1:3000";
-const api = "http://127.0.0.1:3001";
 const carriers = [
   ["Servientrega", "https://www.servientrega.com/wps/portal/cotizador"],
   ["Inter Rapidísimo", "https://www3.interrapidisimo.com/SitioCotizador/"],
@@ -9,31 +9,40 @@ const carriers = [
 ];
 
 test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, context, request }) => {
+  const { products } = await readPublicCatalog(request);
+  const bag = products.find(product => product.sku === "ruben-01");
+  const shirt = products.find(product => product.sku === "camilo-01");
+  if (!bag?.weight || !bag.packedWeight || !shirt) throw new Error("La demo debe publicar el bolso y la camiseta de la cotización.");
+  const subtotal = bag.price * 2;
+  const cop = new Intl.NumberFormat("es-CO").format;
+  const kilos = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format;
+
   const dialog = page.getByRole("dialog");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const add = async (sku: string) => {
     await page.getByRole("searchbox").fill(sku);
-    await expect(page.locator(".piece")).toHaveCount(1);
-    await page.locator(".piece > a").click();
+    await page.locator(`.piece > a[href="/productos/${sku}"]`).click();
     await button("Agregar al carrito").click();
   };
   await page.goto(web);
   await page.getByRole("link", { name: "Catálogo", exact: true }).click();
-  await add("camilo-01");
+  await add(shirt.sku);
   await dialog.getByRole("link", { name: "Explorar catálogo" }).click();
-  await add("ruben-01");
-  await button("Sumar Bolso de cuero").click();
+  await add(bag.sku);
+  await button("Sumar " + bag.name).click();
   const groups = dialog.locator(".cart-group");
-  const bags = groups.filter({ hasText: "Bolso de cuero" });
+  const bags = groups.filter({ hasText: bag.name });
   await expect(groups).toHaveCount(2);
   await bags.getByText("Comprar esta tienda").click();
-  await expect(dialog).not.toContainText("Camiseta estampada");
+  await expect(dialog).not.toContainText(shirt.name);
   await dialog.getByText("Pesos y preparación").click();
-  await expect(dialog.getByText("1,30 kg")).toBeVisible();
+  const netWeight = dialog.getByText("Peso neto total", { exact: true }).locator("xpath=following-sibling::dd[1]");
+  await expect(netWeight).toHaveText(kilos(Number(bag.weight) * 2) + " kg");
   await expect(dialog.getByText(/Los pesos indicados son aproximados/)).toBeVisible();
   await dialog.getByText("Pesos y preparación").click();
-  await expect(dialog).toContainText("1,70 kg");
-  await expect(dialog).toContainText("240.000");
+  const estimate = dialog.locator(".shipment-weight");
+  await expect(estimate).toContainText(kilos(Number(bag.packedWeight) * 2) + " kg");
+  await expect(estimate).toContainText(cop(subtotal));
   const department = dialog.getByRole("combobox", { name: "Departamento" });
   const town = dialog.getByRole("combobox", { name: "Municipio" });
   await expect(town).toBeDisabled();
@@ -69,17 +78,16 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await dialog.getByLabel("Ancho (cm)").fill("20");
   await dialog.getByLabel("Alto (cm)").fill("17");
   const response = await request.post(api + "/shipping/quote", { data: {
-    storeId: "ruben", departmentCode: "05", municipalityCode: "05266", carrier: "Coordinadora",
-    lines: [{ sku: "ruben-01", variant: "Estándar", count: 2, price: 120000, weight: "0.65", packedWeight: "0.85" }],
+    storeId: bag.storeId, departmentCode: "05", municipalityCode: "05266", carrier: "Coordinadora",
+    lines: [{ sku: bag.sku, variant: "Estándar", count: 2, price: bag.price, weight: bag.weight, packedWeight: bag.packedWeight }],
   } });
-  expect(response.ok()).toBe(true);
+  await expect(response).toBeOK();
   const { totalCop, freightCop, source } = await response.json();
   expect(source).toBe("raices-settings");
   expect(freightCop).toBeGreaterThan(0);
-  expect(totalCop).toBe(240000 + freightCop);
-  const total = new Intl.NumberFormat("es-CO").format(totalCop);
+  expect(totalCop).toBe(subtotal + freightCop);
   await button("Revisar total").click();
-  await expect(dialog).toContainText(total);
+  await expect(dialog.locator(".shipment-summary")).toContainText(cop(totalCop));
   await expect(dialog).toContainText("Calle de prueba 10 # 12-34");
   await expect(dialog.getByRole("heading", { name: "Envigado, Antioquia" })).toBeVisible();
   await dialog.getByText("Datos de la cotización").click();
@@ -88,10 +96,11 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await expect(town).toHaveValue("05266");
   await button("Volver").click();
   await expect(groups).toHaveCount(2);
-  await expect(groups.filter({ hasText: "Camiseta estampada" })).toContainText("89.000");
-  await bags.getByLabel("Restar Bolso de cuero").click();
+  await expect(groups.filter({ hasText: shirt.name }).locator(".cart-checkout")).toContainText(cop(shirt.price));
+  await bags.getByLabel("Restar " + bag.name).click();
   await bags.getByText("Comprar esta tienda").click();
-  await expect(dialog).not.toContainText(total);
+  await expect(estimate).toContainText(cop(bag.price));
+  await expect(dialog.locator(".shipment-summary")).toHaveCount(0);
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 760 });
     expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);

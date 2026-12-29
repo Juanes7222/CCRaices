@@ -12,6 +12,7 @@
     "supplier:applications": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js applications",
     "supplier:catalog": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js catalog",
     "supplier:creator": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js creator",
+    "internal:admin": "pnpm build && node --env-file=../../.env dist/suppliers/manage-suppliers.js internal-admin",
     "start": "node --env-file-if-exists=../../.env.local dist/main.js",
     "typecheck": "tsc --noEmit"
   },

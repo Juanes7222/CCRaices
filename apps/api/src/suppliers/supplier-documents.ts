@@ -8,7 +8,8 @@ import { z } from "zod";
 import { databaseTime } from "../orders/order-state";
 import { readPrivateDocument, type UploadedDocument } from "../uploads/private-document";
 import { scanUpload } from "../uploads/scan";
-import { lockSupplierAccount, requireApplicationCreator } from "./supplier-access";
+import { lockSupplierAccount } from "./supplier-access";
+import { requireInternalChange, requireInternalPermission } from "../internal/staff-access";
 
 type DB = ReturnType<typeof createPrismaClient>;
 type DocumentReader = Pick<DB, "supplierApplication" | "supplierDocumentVersion">;
@@ -94,7 +95,7 @@ export async function reviewDocument(db: DB, actor: CustomerProfile, application
   if (!input.success) throw new BadRequestException("Selecciona una decisión. Si pides una corrección, escribe el motivo.");
   if (!uuid.safeParse(documentId).success) throw new NotFoundException("Documento no encontrado.");
   await db.$transaction(async tx => {
-    await requireApplicationCreator(tx, actor);
+    await requireInternalChange(tx, actor, "documents.review");
     const { customerId } = await approvedApplication(tx, applicationId);
     if (customerId === actor.id) throw new ForbiddenException("Otra persona debe revisar tus documentos.");
     await lockSupplierAccount(tx, customerId);
@@ -116,7 +117,7 @@ export async function documentDownload(db: DB, applicationId: string, documentId
 ) {
   if (!uuid.safeParse(documentId).success) throw new NotFoundException("Documento no encontrado.");
   return db.$transaction(async tx => {
-    if ("administrator" in access) await requireApplicationCreator(tx, access.administrator);
+    if ("administrator" in access) await requireInternalPermission(tx, access.administrator, "documents.read");
     await approvedApplication(tx, applicationId, "customerId" in access ? access.customerId : undefined);
     const file = await tx.supplierDocumentVersion.findUnique({
       where: { id: documentId, applicationId }, select: { name: true, byteSize: true, content: true },

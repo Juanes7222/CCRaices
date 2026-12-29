@@ -35,6 +35,7 @@ export interface PqrsInbox {
 }
 
 export interface PqrsCaseDetail extends PqrsInboxItem {
+  permissions: import("./internal-permissions").InternalPermission[];
   revision: number;
   name: string;
   email: string;

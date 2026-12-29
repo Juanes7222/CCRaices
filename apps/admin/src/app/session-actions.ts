@@ -12,7 +12,7 @@ export async function signIn(idToken: string) {
   });
   if ("error" in result) return { error: result.error };
   (await cookies()).set(sessionCookie, result.data.token, { ...sessionOptions, expires: new Date(result.data.expiresAt) });
-  redirect("/postulaciones");
+  redirect("/central");
 }
 
 export async function signOut() {

@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { PqrsCaseDetail, PqrsInbox, PqrsStaffMember } from "@ccraices/shared/pqrs";
+import type { InternalPermission } from "@ccraices/shared/internal-permissions";
+import { pqrsPermissions, requirePqrsPermission } from "./pqrs-permissions";
 import kinds from "@ccraices/shared/pqrs-types.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
+import { notifyPqrsAssignment } from "../internal/case-notice-writer";
 import { orderStatus, reservationFields } from "../orders/order-state";
 import { pqrsDemoClient } from "./pqrs-demo";
 import { canReopen, reopenFields, reopenOrder, reopeningText, summarizeReopening } from "./pqrs-reopening";
@@ -93,7 +96,7 @@ export class PqrsInboxService {
     return { cases: rows.slice(0, pageSize).map(inboxItem), page, hasMore: rows.length > pageSize, staff };
   }
 
-  async detail(id: string): Promise<PqrsCaseDetail> {
+  async detail(id: string, permissions: InternalPermission[]): Promise<PqrsCaseDetail> {
     this.validateId(id);
     const db = await pqrsDemoClient(this.database);
     const [row, staff] = await Promise.all([
@@ -121,7 +124,7 @@ export class PqrsInboxService {
 
     const { order, orderLine } = row;
     return {
-      ...inboxItem(row), revision: row.revision, name: row.name, email: row.email,
+      ...inboxItem(row), permissions, revision: row.revision, name: row.name, email: row.email,
       description: row.description, requestedResolution: row.requestedResolution, attachments: row.attachments, staff,
       order: order && {
         id: order.orderId, store: order.storeNameSnapshot ?? order.shippingQuote.storeSlug,
@@ -163,6 +166,7 @@ export class PqrsInboxService {
     }
     const db = await pqrsDemoClient(this.database);
     return db.$transaction(async tx => {
+      const permissions = await pqrsPermissions(tx, actor.id, true);
       await tx.$queryRaw`SELECT id FROM pqrs_cases WHERE id = ${id}::uuid FOR UPDATE`;
       const current = await tx.pqrsCase.findUnique({
         where: { id },
@@ -182,6 +186,13 @@ export class PqrsInboxService {
       if (current.revision !== next.revision) {
         throw new ConflictException("Otra actuación cambió el expediente. Recárgalo antes de continuar.");
       }
+      const statusChanged = next.status !== current.status;
+      const advancing = next.priority !== current.priority || (statusChanged && next.status !== "responded");
+      const assigning = next.assigneeId !== (current.assignee?.id ?? null);
+      if (advancing) requirePqrsPermission(permissions, "pqrs.advance");
+      if (assigning) requirePqrsPermission(permissions, "pqrs.assign");
+      if (response || (statusChanged && next.status === "responded")) requirePqrsPermission(permissions, "pqrs.respond");
+      if (!advancing && !assigning && !response && !statusChanged) requirePqrsPermission(permissions, "pqrs.comment");
       if (next.status !== current.status && !workflow.transitions[current.status].includes(next.status)) {
         throw new ConflictException("El expediente no puede pasar a ese estado desde su estado actual.");
       }
@@ -207,6 +218,7 @@ export class PqrsInboxService {
         previousAssignee: current.assignee?.name, assignee: assignee?.name, assigneeId: next.assigneeId, note: next.note,
         response,
       } });
+      if (assigning) await notifyPqrsAssignment(tx, id, next.assigneeId);
       return { revision };
     }, { isolationLevel: "ReadCommitted" });
   }
@@ -219,6 +231,7 @@ export class PqrsInboxService {
     const { outcome, response, revision: expectedRevision } = parsed.data;
     const db = await pqrsDemoClient(this.database);
     return db.$transaction(async tx => {
+      requirePqrsPermission(await pqrsPermissions(tx, actor.id, true), "pqrs.reopen");
       await tx.$queryRaw`SELECT id FROM pqrs_cases WHERE id = ${id}::uuid FOR UPDATE`;
       const request = await tx.pqrsReopenRequest.findUnique({
         where: { id: requestId, caseId: id },

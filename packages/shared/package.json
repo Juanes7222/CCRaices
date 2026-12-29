@@ -7,6 +7,11 @@
     "./pqrs-types.json": "./pqrs-types.json",
     "./pqrs-attachments.json": "./pqrs-attachments.json",
     "./supplier-documents.json": "./supplier-documents.json",
+    "./private-files": {
+      "types": "./private-files.d.cts",
+      "default": "./private-files.cjs"
+    },
+    "./internal-permissions.json": "./internal-permissions.json",
     "./pqrs-workflow.json": "./pqrs-workflow.json",
     "./pqrs": {
       "types": "./pqrs.d.ts"
@@ -28,6 +33,15 @@
     },
     "./catalog": {
       "types": "./catalog.d.ts"
+    },
+    "./internal-inbox": {
+      "types": "./internal-inbox.d.ts"
+    },
+    "./internal-notifications": {
+      "types": "./internal-notifications.d.ts"
+    },
+    "./internal-permissions": {
+      "types": "./internal-permissions.d.ts"
     }
   },
   "dependencies": {

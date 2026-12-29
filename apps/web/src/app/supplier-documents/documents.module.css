@@ -13,8 +13,11 @@
 .status[data-state="accepted"] { background: #e9efdf; color: #42552e; }
 .status[data-state="correction"] { background: #faebe7; color: var(--error); }
 .version { display: grid; justify-items: start; gap: 4px; margin-top: 12px; overflow-wrap: anywhere; }
-.download { display: flex; align-items: center; min-height: 36px; gap: 8px; font-weight: 600; color: var(--cognac); text-decoration: underline; }
-.download svg { flex: none; }
+.fileLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-width: 0; }
+.download { display: inline-flex; align-items: center; min-height: 40px; gap: 8px; font-weight: 600; }
+.download { color: var(--muted); font-size: 13px; }
+.download:hover { text-decoration: underline; }
+.fileLinks svg { flex: none; }
 .correction { display: grid; gap: 4px; border-inline-start: 3px solid var(--error); padding-inline-start: 12px; margin-block: 8px; white-space: pre-wrap; }
 .document details { margin-top: 8px; border-top: 1px solid var(--border); }
 .document summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--cognac); font-weight: 650; font-size: 14px; }

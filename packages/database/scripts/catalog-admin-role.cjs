@@ -35,6 +35,15 @@ async function provisionCatalogAdmin(db, databaseUrl) {
       GRANT CONNECT ON DATABASE ccraices_demo TO ccraices_catalog_admin;
       GRANT USAGE ON SCHEMA public TO ccraices_catalog_admin;
       GRANT SELECT (id, name, email, google_firebase_uid) ON public.customers TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT (customer_id, role, active, permissions, revision), UPDATE (active, permissions, revision)
+        ON public.internal_staff_access TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT ON public.internal_staff_events TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT, UPDATE (revision, responsible_id, escalated, due_at)
+        ON public.internal_case_management TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT ON public.internal_case_events TO ccraices_catalog_admin;
+      GRANT SELECT ON public.internal_case_projection, public.internal_case_notice_feed TO ccraices_catalog_admin;
+      GRANT INSERT (recipient_id, source, case_id, kind) ON public.internal_case_notices TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT (recipient_id, notice_key) ON public.internal_case_notice_reads TO ccraices_catalog_admin;
       GRANT SELECT (id, slug, name, is_published, unit_number, category, description, story_title,
         story_text, facade_image_key, profile_revision, updated_at),
         INSERT (id, slug, unit_number, name, category, theme_color, is_published, updated_at),
@@ -52,9 +61,20 @@ async function provisionCatalogAdmin(db, databaseUrl) {
         UPDATE (status, decision, reviewed_at, reviewed_by) ON public.supplier_applications TO ccraices_catalog_admin;
       GRANT SELECT, UPDATE (status, reviewed_at, reviewed_by, reason)
         ON public.supplier_document_versions TO ccraices_catalog_admin;
-      GRANT SELECT, INSERT, UPDATE (activated_at, activated_by, formalization_reference)
+      GRANT SELECT, INSERT, UPDATE (activated_at, activated_by, formalization_reference, contract_version)
         ON public.supplier_onboardings TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT ON public.supplier_contract_versions, public.supplier_contract_events TO ccraices_catalog_admin;
       GRANT SELECT ON public.supplier_catalog_requests, public.product_categories TO ccraices_catalog_admin;
+      GRANT SELECT (id, name, active, internal_customer_id) ON public.pqrs_staff TO ccraices_catalog_admin;
+      GRANT SELECT (id, reference_number, ticket_number, subject, kind, status, priority, assignee_id, created_at, revision),
+        UPDATE (assignee_id, revision)
+        ON public.pqrs_cases TO ccraices_catalog_admin;
+      GRANT SELECT (id, case_id, actor_name, revision, previous_status, status, previous_priority, priority,
+        previous_assignee, assignee, assignee_id, note, created_at),
+        INSERT (id, case_id, actor_id, actor_name, revision, previous_status, status, previous_priority, priority,
+          previous_assignee, assignee, assignee_id, note, created_at)
+        ON public.pqrs_activities TO ccraices_catalog_admin;
+      GRANT SELECT (case_id, decision) ON public.pqrs_reopen_requests TO ccraices_catalog_admin;
       GRANT SELECT, INSERT (id, request_id, content, thumbnail) ON public.product_photos TO ccraices_catalog_admin;
       GRANT INSERT (id, customer_id, store_id, product_id, kind, previous, proposal, status, published_at, published_by, updated_at)
         ON public.supplier_catalog_requests TO ccraices_catalog_admin;

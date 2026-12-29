@@ -1,0 +1,35 @@
+enum InternalRole {
+  employee
+  a1
+  a2
+
+  @@map("internal_role")
+}
+
+model InternalStaffAccess {
+  customerId String @id @map("customer_id") @db.Uuid
+  role InternalRole
+  active Boolean @default(true)
+  permissions String[] @default([])
+  revision Int @default(1)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  events InternalStaffEvent[]
+
+  @@map("internal_staff_access")
+}
+
+model InternalStaffEvent {
+  customerId String @map("customer_id") @db.Uuid
+  revision Int
+  actorId String? @map("actor_id") @db.Uuid
+  reason String @db.VarChar(500)
+  role InternalRole
+  active Boolean
+  permissions String[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  access InternalStaffAccess @relation(fields: [customerId], references: [customerId], onDelete: Restrict)
+  actor Customer? @relation("InternalStaffActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@id([customerId, revision])
+  @@map("internal_staff_events")
+}

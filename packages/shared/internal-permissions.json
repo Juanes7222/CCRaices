@@ -1,0 +1,7 @@
+{
+  "applications": { "read": "Consultar postulaciones", "review": "Resolver postulaciones", "onboard": "Dar de alta tiendas", "activate": "Activar tiendas", "assign": "Asignar responsable", "escalate": "Gestionar escalamiento", "deadline": "Gestionar vencimiento" },
+  "documents": { "read": "Consultar y descargar documentos", "review": "Revisar documentos" },
+  "contracts": { "read": "Consultar contratos", "draft": "Preparar borradores", "review": "Revisar borradores", "formalize": "Registrar formalización de prueba" },
+  "catalog": { "read": "Consultar solicitudes de catálogo", "review": "Revisar solicitudes de catálogo", "publish": "Publicar cambios aprobados", "assign": "Asignar responsable", "escalate": "Gestionar escalamiento", "deadline": "Gestionar vencimiento" },
+  "pqrs": { "read": "Consultar expedientes y adjuntos", "comment": "Registrar notas internas", "advance": "Cambiar estado o prioridad", "assign": "Asignar responsable", "respond": "Registrar respuestas públicas", "reopen": "Decidir reaperturas", "escalate": "Gestionar escalamiento", "deadline": "Gestionar vencimiento" }
+}

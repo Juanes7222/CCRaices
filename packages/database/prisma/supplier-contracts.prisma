@@ -1,0 +1,41 @@
+enum SupplierContractAction {
+  reviewed
+  returned
+  accepted
+  formalized
+
+  @@map("supplier_contract_action")
+}
+
+model SupplierContractVersion {
+  applicationId String @map("application_id") @db.Uuid
+  version Int
+  templateVersion String @map("template_version") @db.VarChar(40)
+  supplierName String @map("supplier_name") @db.VarChar(100)
+  notificationAddress String @map("notification_address") @db.VarChar(160)
+  paragraphs String[]
+  digest String @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String @map("created_by") @db.Uuid
+  application SupplierApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  author Customer @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  events SupplierContractEvent[]
+  activation SupplierOnboarding?
+
+  @@id([applicationId, version])
+  @@map("supplier_contract_versions")
+}
+
+model SupplierContractEvent {
+  applicationId String @map("application_id") @db.Uuid
+  version Int
+  action SupplierContractAction
+  note String @db.VarChar(500)
+  actorId String @map("actor_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  contract SupplierContractVersion @relation(fields: [applicationId, version], references: [applicationId, version], onDelete: Restrict)
+  actor Customer @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@id([applicationId, version, action])
+  @@map("supplier_contract_events")
+}

@@ -4,20 +4,22 @@ import { BadRequestException, ConflictException, NotFoundException } from "@nest
 import { z } from "zod";
 import { databaseTime } from "../orders/order-state";
 import { mandatoryDocumentsValidated, onboardedStoreFields, serializeOnboarding } from "./onboard-supplier";
-import { lockSupplierAccount, requireApplicationCreator } from "./supplier-access";
+import { lockSupplierAccount } from "./supplier-access";
+import { requireInternalChange } from "../internal/staff-access";
+import { isContractFormalized } from "./supplier-contracts";
 import { documentVersions } from "./supplier-documents";
 
 type DB = ReturnType<typeof createPrismaClient>;
 const confirmation = z.strictObject({
   confirmed: z.literal(true),
   profileRevision: z.int().positive(),
-  reference: z.string().trim().max(160).regex(/^[^\p{Cc}]*$/u),
+  contractVersion: z.int().positive(),
 });
 
 export async function activateSupplierStore(db: DB, actor: CustomerProfile, id: string, body: unknown) {
   if (!z.uuid().safeParse(id).success) throw new NotFoundException("Postulación no encontrada.");
   return db.$transaction(async tx => {
-    await requireApplicationCreator(tx, actor);
+    await requireInternalChange(tx, actor, "applications.activate");
     const application = await tx.supplierApplication.findUnique({
       where: { id, storeId: null, businessName: { not: null } },
       select: { customerId: true, status: true },
@@ -33,7 +35,10 @@ export async function activateSupplierStore(db: DB, actor: CustomerProfile, id: 
     if (record.activatedAt && record.store.isPublished) return serializeOnboarding(record);
     if (record.activatedAt || record.store.isPublished) throw new ConflictException("El estado de publicación ya cambió.");
     const input = confirmation.safeParse(body);
-    if (!input.success) throw new BadRequestException("Confirma la formalización y revisa los datos del formulario.");
+    if (!input.success) throw new BadRequestException("Revisa la ficha y la versión contractual antes de activar la tienda.");
+    if (!await isContractFormalized(tx, id, input.data.contractVersion)) {
+      throw new ConflictException("Registra la formalización de la versión vigente antes de activar la tienda.");
+    }
     if (application.status !== "approved" || !mandatoryDocumentsValidated(await documentVersions(tx, id))) {
       throw new ConflictException("Los documentos obligatorios deben estar validados.");
     }
@@ -55,7 +60,7 @@ export async function activateSupplierStore(db: DB, actor: CustomerProfile, id: 
     const updated = await tx.supplierOnboarding.update({
       where: { applicationId: id },
       data: {
-        activatedAt: await databaseTime(tx), activatedBy: actor.id, formalizationReference: input.data.reference || null,
+        activatedAt: await databaseTime(tx), activatedBy: actor.id, contractVersion: input.data.contractVersion,
       },
       select: onboardedStoreFields,
     });

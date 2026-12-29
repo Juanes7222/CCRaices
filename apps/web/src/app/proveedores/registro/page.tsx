@@ -96,6 +96,7 @@ function RegistrationStatus({ registration, shops, showApplication, requestedSte
             <strong>Motivo de la aprobación</strong><p>{application.decision}</p>
           </div>}
           <Link href="/proveedores/registro/documentos" className="btn primary">Ir a mis documentos <ArrowRight aria-hidden /></Link>
+          <Link href="/proveedores/registro/contrato" className="text-link">Consultar mi contrato</Link>
         </>}
         <dl className={styles.facts}>
           <dt>Fecha de postulación</dt><dd><time dateTime={application.submittedAt}>{date.format(new Date(application.submittedAt))}</time></dd>

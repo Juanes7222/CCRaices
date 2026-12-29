@@ -5,7 +5,7 @@ export const statusLabels = { all: "Todas", pending: "Pendientes", approved: "Ap
 export const statusList = ["all", "pending", "approved", "declined"] as const;
 export const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeZone: "America/Bogota" });
 
-export type ApplicationSearch = { estado?: string; pagina?: string; guardada?: string; q?: string; orden?: string };
+export type ApplicationSearch = { estado?: string; pagina?: string; guardada?: string; q?: string; orden?: string; desde?: string };
 
 export function readFilters(search: ApplicationSearch) {
   const status: SupplierInboxView = statusList.find(key => key === search.estado)

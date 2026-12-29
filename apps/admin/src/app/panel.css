@@ -187,6 +187,9 @@ li:last-child .row { border-radius: 0 0 16px 16px; }
   .empty h2 { font-size: 18px; }
 }
 @media (max-width: 530px) {
+  .navigation a { padding-inline: 6px; }
+  .navigation { flex-wrap: wrap; }
+  .navigation .lucide { display: none; }
   .toolbar:has(.filters) { display: block; }
   .toolbar:has(.filters) .order { position: absolute; top: 0; right: 0; }
   .workspace:has(.filters) { position: relative; }

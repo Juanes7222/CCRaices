@@ -1,18 +1,23 @@
 import type { SupplierDocumentVersion } from "@ccraices/shared/suppliers";
 import limits from "@ccraices/shared/supplier-documents.json";
+import { previewQuery } from "@ccraices/shared/private-files";
 import { Download, FileText } from "lucide-react";
 import { catalogDate } from "../proveedores/tienda/request-fields";
+import { PrivateFilePreview } from "../media/private-file-preview";
 import { UploadDocumentForm } from "./forms";
 import s from "./documents.module.css";
 
 const statusLabel = { pending: "En revisión", accepted: "Validado", correction: "Requiere corrección" };
 
 function Version({ file, base, history = false }: { file: SupplierDocumentVersion; base: string; history?: boolean }) {
+  const href = base + file.id;
   return <div className={s.version}>
-    <a href={base + file.id} className={s.download} download>
-      <Download size={16} aria-hidden />{file.name}
-      <span className="sr-only">, versión {file.version}</span>
-    </a>
+    <div className={s.fileLinks}>
+      <PrivateFilePreview href={href + previewQuery} name={file.name} version={file.version} />
+      <a href={href} className={s.download} download aria-label={`Descargar ${file.name}, versión ${file.version}`}>
+        <Download size={16} aria-hidden />Descargar
+      </a>
+    </div>
     <small>Versión {file.version}. <time dateTime={file.uploadedAt}>{catalogDate.format(new Date(file.uploadedAt))}</time></small>
     {history && <span className={s.status} data-state={file.status}>{statusLabel[file.status]}</span>}
     {file.reviewedAt && <small>Revisado el <time dateTime={file.reviewedAt}>{catalogDate.format(new Date(file.reviewedAt))}</time></small>}

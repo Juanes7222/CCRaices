@@ -7,7 +7,7 @@ export const metadata = { title: "Iniciar sesión" };
 
 export default async function Login() {
   const member = await readTeamMember();
-  if ("data" in member) redirect("/postulaciones");
+  if ("data" in member) redirect("/central");
   return <main className="login">
     <section>
       <Brand />

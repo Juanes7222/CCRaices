@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { PqrsCaseDetail } from "@ccraices/shared/pqrs";
+import { previewQuery } from "@ccraices/shared/private-files";
 import kinds from "@ccraices/shared/pqrs-types.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { money } from "../../../data/market";
 import { ReservationStatus } from "../../reservation-status";
+import { PrivateFilePreview } from "../../media/private-file-preview";
 import { ActivityForm, ReopeningDecisionForm } from "../forms";
 import { inboxPath, staffRequest } from "../staff-api";
 import styles from "../inbox.module.css";
@@ -22,7 +25,7 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
     return <p className={styles.error} role="alert">{result.error}</p>;
   }
   const detail = result.data;
-  const { revision, status, priority, assignee, staff, pendingReopening } = detail;
+  const { revision, status, priority, assignee, staff, pendingReopening, permissions } = detail;
   return <>
     <Link href={inboxPath} className="text-link">Volver a la bandeja</Link>
     <div className={styles.caseHeading}>
@@ -58,7 +61,7 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
               <strong>Respuesta de {request.decidedBy}</strong>{" "}
               <time dateTime={request.decision.decidedAt}>{date.format(new Date(request.decision.decidedAt))}</time>
               <p className={styles.note}>{request.decision.response}</p>
-            </div> : <ReopeningDecisionForm caseId={id} requestId={request.id} revision={revision} />}
+            </div> : permissions.includes("pqrs.reopen") && <ReopeningDecisionForm caseId={id} requestId={request.id} revision={revision} />}
           </li>)}</ol>
         </section>}
         {detail.order && <section className={styles.panel} aria-labelledby="case-order">
@@ -79,11 +82,16 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
         </section>}
         {detail.attachments.length > 0 && <section className={styles.panel} aria-labelledby="case-files">
           <h2 id="case-files">Adjuntos</h2>
-          <ul className={styles.attachments}>{detail.attachments.map(file => <li key={file.id}>
-            <a className="text-link" href={inboxPath + "/" + id + "/adjuntos/" + file.id}
-              aria-label={"Descargar " + file.name}>{file.name}</a>
-            <small>{Math.max(1, Math.round(file.byteSize / 1024))} KB</small>
-          </li>)}</ul>
+          <ul className={styles.attachments}>{detail.attachments.map(file => {
+            const href = inboxPath + "/" + id + "/adjuntos/" + file.id;
+            return <li key={file.id}>
+              <PrivateFilePreview href={href + previewQuery} name={file.name} />
+              <small>{Math.max(1, Math.round(file.byteSize / 1024))} KB</small>
+              <a className={styles.attachmentDownload} href={href} download aria-label={"Descargar " + file.name}>
+                <Download size={16} aria-hidden />Descargar
+              </a>
+            </li>;
+          })}</ul>
         </section>}
         <section className={styles.panel} aria-labelledby="case-history">
           <h2 id="case-history">Historial de actuaciones</h2>
@@ -102,7 +110,8 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
       </div>
       <section className={styles.panel} aria-labelledby="case-activity">
         <h2 id="case-activity">Registrar actuación</h2>
-        <ActivityForm detail={{ id, revision, status, priority, assignee, staff, pendingReopening }} requestId={randomUUID()} key={revision} />
+        {permissions.some(permission => ["pqrs.advance", "pqrs.assign", "pqrs.respond", "pqrs.comment"].includes(permission)) &&
+          <ActivityForm detail={{ id, revision, status, priority, assignee, staff, pendingReopening, permissions }} requestId={randomUUID()} key={revision} />}
       </section>
     </div>
   </>;

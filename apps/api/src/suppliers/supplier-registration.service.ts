@@ -8,6 +8,7 @@ import type { UploadedDocument } from "../uploads/private-document";
 import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
 import { dossierSchema, dossierSubmission, draftSchema, draftUpdate } from "./dossier";
 import { documentDownload, readOwnDocuments, uploadDocument } from "./supplier-documents";
+import { acceptOwnContract, readOwnContract } from "./supplier-contracts";
 
 @Injectable()
 export class SupplierRegistrationService {
@@ -15,6 +16,14 @@ export class SupplierRegistrationService {
 
   async documents(customerId: string, id: string) {
     return readOwnDocuments(await supplierDemoDatabase(this.database.client), customerId, id);
+  }
+
+  async contract(customerId: string, id: string) {
+    return readOwnContract(await supplierDemoDatabase(this.database.client), customerId, id);
+  }
+
+  async acceptContract(customerId: string, id: string, body: unknown) {
+    return acceptOwnContract(await supplierDemoDatabase(this.database.client), customerId, id, body);
   }
 
   async saveDocument(customerId: string, id: string, body: unknown, file?: UploadedDocument) {

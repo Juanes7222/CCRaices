@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { samplePdf } from "./fixtures/private-files";
 
 const support = "http://127.0.0.1:3000/atencion-al-cliente";
 
@@ -20,13 +21,31 @@ test("La consulta conserva el borrador y la revisión de una PQRS de visitante",
   await page.getByLabel("Descripción").fill("No se registró el intento de prueba.");
   await page.getByLabel("Nombre", { exact: true }).fill("Cliente Demo");
   await page.getByLabel("Correo electrónico").fill("cliente@example.com");
+  const attachment = page.getByRole("button", { name: "comprobante.pdf", exact: true });
+  await page.getByLabel("Adjuntar archivos").setInputFiles({
+    name: "comprobante.pdf", mimeType: "application/octet-stream", buffer: samplePdf(),
+  });
+  await attachment.click();
+  const preview = page.getByRole("dialog", { name: "comprobante.pdf" });
+  const frame = preview.locator("iframe");
+  await expect(frame).toHaveAttribute("src", /^blob:/);
+  const localUrl = await frame.getAttribute("src");
+  expect(await page.evaluate(async url => (await fetch(url!)).headers.get("content-type"), localUrl)).toBe("application/pdf");
+  await preview.getByRole("button", { name: "Cerrar vista previa" }).click();
+  await expect(frame).toHaveCount(0);
+  await expect.poll(() => page.evaluate(url => fetch(url!).then(() => false, () => true), localUrl)).toBe(true);
   await page.getByRole("button", { name: "Revisar solicitud" }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu solicitud" })).toBeFocused();
+  await attachment.click();
+  await expect(frame).toHaveAttribute("src", /^blob:/);
+  await preview.getByRole("button", { name: "Cerrar vista previa" }).click();
   await lookup.click();
   await filing.click();
   await expect(page.getByText("Pago de prueba", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Editar datos" }).click();
   await expect(subject).toHaveValue("Pago de prueba");
+  await page.getByRole("button", { name: "Quitar comprobante.pdf" }).click();
+  await expect(attachment).toHaveCount(0);
 });
 
 test("La consulta directa y las preguntas frecuentes funcionan en móvil", async ({ page }) => {

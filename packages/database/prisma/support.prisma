@@ -76,6 +76,8 @@ model PqrsStaff {
   email        String            @unique @db.VarChar(254)
   passwordHash String            @map("password_hash")
   active       Boolean           @default(true)
+  internalCustomerId String?     @unique @map("internal_customer_id") @db.Uuid
+  internalCustomer Customer?     @relation(fields: [internalCustomerId], references: [id], onDelete: SetNull)
   assigned     PqrsCase[]
   sessions     PqrsStaffSession[]
   activities   PqrsActivity[]

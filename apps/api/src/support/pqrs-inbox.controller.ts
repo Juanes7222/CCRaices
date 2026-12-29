@@ -42,8 +42,8 @@ export class PqrsInboxController {
 
   @Get(":id")
   @Header("Cache-Control", "private, no-store")
-  detail(@Param("id") id: string) {
-    return this.inbox.detail(id);
+  detail(@Param("id") id: string, @Req() request: StaffRequest) {
+    return this.inbox.detail(id, request.staff.permissions);
   }
 
   @Get(":id/attachments/:attachmentId")

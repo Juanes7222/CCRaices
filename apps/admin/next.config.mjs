@@ -9,6 +9,9 @@ export default {
         { key: "Referrer-Policy", value: "no-referrer" },
         { key: "X-Frame-Options", value: "DENY" },
       ],
+    }, {
+      source: "/documentos/:id/:documentId",
+      headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
     }];
   },
 };

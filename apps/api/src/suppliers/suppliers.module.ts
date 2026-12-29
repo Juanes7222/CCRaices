@@ -6,7 +6,7 @@ import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-a
 import { CustomersModule } from "../customers/customers.module";
 import { CatalogAdminController } from "./catalog-admin.controller";
 import { CatalogAdminService } from "./catalog-admin.service";
-import { InternalAccessController, InternalApplicationsController, InternalSessionGuard } from "./internal-admin.controller";
+import { InternalAccessController, InternalApplicationsController, InternalSessionGuard, InternalStaffController } from "./internal-admin.controller";
 import { SupplierOrdersService } from "./supplier-orders.service";
 import { SupplierCatalogService } from "./supplier-catalog.service";
 import { SupplierRegistrationService } from "./supplier-registration.service";
@@ -57,6 +57,18 @@ class SupplierRegistrationController {
   @Header("Cache-Control", "private, no-store")
   documents(@Req() request: CustomerRequest, @Param("id") id: string) {
     return this.registration.documents(request.customer.id, id);
+  }
+
+  @Get(":id/contract")
+  @Header("Cache-Control", "private, no-store")
+  contract(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return this.registration.contract(request.customer.id, id);
+  }
+
+  @Post(":id/contract/accept")
+  @Header("Cache-Control", "private, no-store")
+  acceptContract(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.registration.acceptContract(request.customer.id, id, body);
   }
 
   @Post(":id/documents")
@@ -161,7 +173,7 @@ class SupplierCatalogController {
 @Module({
   imports: [CatalogModule, CustomersModule],
   controllers: [SupplierOrdersController, SupplierRegistrationController, SupplierCatalogController, CatalogAdminController,
-    InternalAccessController, InternalApplicationsController],
+    InternalAccessController, InternalApplicationsController, InternalStaffController],
   providers: [SupplierOrdersService, SupplierRegistrationService, SupplierCatalogService, CatalogAdminService, InternalSessionGuard],
 })
 export class SuppliersModule {}

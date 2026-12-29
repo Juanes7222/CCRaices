@@ -102,23 +102,72 @@ Abre el detalle del pedido desde **Mis pedidos** y elige un resultado en **Pago 
 
 En el [registro de proveedor](http://localhost:3000/proveedores/registro?modo=postulacion) puedes guardar por secciones los datos de contacto, ubicación, operación y oferta inicial. Antes de radicar, revisa el borrador completo. Después podrás consultar el expediente enviado, el radicado y la decisión desde tu cuenta. Si recibes observaciones, puedes corregir los datos y radicar otra postulación. El expediente anterior se conserva.
 
-La aprobación preliminar habilita **Mis documentos** en la postulación. En el entorno demo, usa archivos ficticios para cargar identificación, RUT y Cámara de Comercio si aplica. Se admiten PDF, JPG y PNG de hasta 2 MB. Los archivos pasan por ClamAV y solo se descargan con la cuenta titular o desde el panel autorizado.
+La aprobación preliminar habilita **Mis documentos** en la postulación. En el entorno demo, usa archivos ficticios para cargar identificación, RUT y Cámara de Comercio si aplica. Se admiten PDF, JPG y PNG de hasta 2 MB. Los archivos pasan por ClamAV y solo la cuenta titular y el personal autorizado pueden abrirlos o descargarlos.
 
 Después de validar los documentos obligatorios, el equipo puede indicar un código de local libre en **Alta de proveedor**. El panel crea la tienda en borrador y asigna al postulante como titular en la misma operación. El titular puede configurar su negocio y guardar productos en borrador desde el portal. Una nueva solicitud de alta para ese expediente devuelve la tienda creada.
 
-En **Activación de tienda**, el equipo revisa la ficha y confirma que la formalización se completó por fuera del panel. Puede añadir una referencia interna. Al confirmar, se registra quién activó la tienda y cuándo, y la tienda aparece en el catálogo público. Los productos en borrador conservan su estado.
+En **Contrato del proveedor**, el equipo prepara un borrador versionado del Anexo F de la Guía Maestra. Tras revisar los documentos obligatorios puede devolver el borrador para corrección o habilitar su aceptación. El titular abre **Consultar mi contrato** desde su postulación y confirma su conformidad con esa versión de demostración. El equipo registra después la formalización de prueba, con una referencia interna. La firma definitiva queda pendiente de aprobación jurídica.
+
+En **Activación de tienda**, el equipo revisa la ficha y activa la tienda en una acción aparte. La API exige una versión formalizada en el expediente, guarda qué versión habilitó la activación y registra quién activó la tienda y cuándo. Los productos en borrador conservan su estado.
 
 El equipo de Raíces abre [Postulaciones](http://localhost:3002/postulaciones) desde el panel interno. La bandeja separa pendientes, aprobadas y rechazadas. El expediente muestra los datos enviados por la persona postulante. Al aprobar preliminarmente o rechazar, la persona revisora registra un motivo que se verá en el portal. Un rechazo permite corregir y volver a presentar el negocio.
 
-En **Aprobadas**, la bandeja indica qué expedientes tienen documentos por revisar. Desde el expediente se puede descargar cada versión, validarla o pedir una corrección con motivo. El proveedor puede volver a subir solo los archivos que requieren corrección y ambas cuentas conservan acceso privado al historial.
+En **Aprobadas**, la bandeja indica qué expedientes tienen documentos por revisar. Al pulsar sobre un archivo, se abre una vista previa dentro del expediente con las opciones de revisión disponibles para el equipo autorizado. **Descargar** queda disponible si se necesita una copia. El equipo puede validar el archivo o pedir una corrección con motivo. El proveedor puede volver a subir los archivos que requieren corrección y ambas cuentas conservan acceso privado al historial.
 
 `pnpm db:demo` aplica la migración y actualiza los permisos del rol de base de datos usado por el panel.
+
+### Prueba de la primera venta de una tienda
+
+Con la web, la API, el panel y la infraestructura de desarrollo en marcha, ejecuta `pnpm test:supplier-journey`. Usa `ccraices_demo` para la API y el catálogo, y la URL administrativa local `PRISMA_DATABASE_URL` generada por `pnpm dev:setup`. ClamAV debe estar listo para revisar los documentos ficticios.
+
+Playwright crea tres cuentas de prueba en sesiones separadas. Prepara la vinculación de Google del proveedor y la sesión interna del equipo en la base demo, de modo que el recorrido no requiere credenciales de Google. Los tres roles recorren la postulación, la revisión de documentos y contrato, la aceptación, la formalización de prueba, la activación, la publicación del primer producto, la compra con pago simulado y el despacho con guía.
+
+Al terminar, la prueba retira la tienda de prueba del catálogo y revoca las sesiones y el rol interno de la ejecución. La base demo conserva los registros ficticios para inspección. Si falla, Playwright guarda la traza en `test-results/`.
 
 ### App del panel interno
 
 `apps/admin` se ejecuta por separado con `pnpm --filter @ccraices/admin dev`. Copia `apps/admin/.env.example` a `apps/admin/.env.local` y completa la configuración pública de Firebase con el mismo proyecto que valida la API. `ADMIN_API_URL` apunta a la API desde el servidor del panel. El acceso requiere una cuenta Raíces ya vinculada con Google y autorizada como creador. En local, el operador puede conceder ese rol con `pnpm supplier:creator correo@example.com`.
 
-Para publicar en `admin.ccraices.com`, configura DNS y HTTPS hacia el servidor de `@ccraices/admin`. El proxy debe conservar el host público y el protocolo HTTPS y enviar el tráfico al proceso del panel, cuyo puerto local es 3002. Agrega `admin.ccraices.com` a los dominios autorizados de Firebase Authentication y configura las variables de Firebase antes de compilar. Mantén `ADMIN_API_URL` como configuración del servidor y aplica las migraciones antes de desplegar. El entorno actual de postulaciones y documentos usa exclusivamente `ccraices_demo`.
+Para publicar en `admin.ccraices.com`, configura DNS y HTTPS hacia el servidor de `@ccraices/admin`. El proxy debe conservar el host público y el protocolo HTTPS y enviar el tráfico al proceso del panel, cuyo puerto local es 3002. Agrega `admin.ccraices.com` a los dominios autorizados de Firebase Authentication y configura las variables de Firebase antes de compilar. Usa `ADMIN_API_URL` para la conexión a la API y `ADMIN_STOREFRONT_URL` para los enlaces a expedientes de la web. Aplica las migraciones antes de desplegar. Los flujos internos actuales usan `ccraices_demo`.
+
+### Central de solicitudes
+
+La [central del panel](http://127.0.0.1:3002/central) reúne PQRS, postulaciones y solicitudes de catálogo radicadas. Busca por radicado, ticket, asunto, negocio o responsable, y filtra por origen, estado y seguimiento. La bandeja consulta los registros originales y permite abrir sus expedientes con los accesos vigentes de cada área. Los borradores privados de catálogo quedan en el portal del proveedor.
+
+Para incluir PQRS en la bandeja de una cuenta del panel, el operador de la base demo vincula una cuenta activa de atención con una cuenta autorizada del panel con permiso de consulta de PQRS. Desde la central se usa la misma asignación de responsable y el mismo historial de actuaciones que en `/gestion.html`.
+
+```sh
+pnpm pqrs:staff --link correo-pqrs@example.com correo-panel@example.com
+pnpm pqrs:staff --unlink correo-pqrs@example.com
+```
+
+Con la web, la API y el panel en marcha, `pnpm test:internal-inbox` prueba la bandeja con expedientes ficticios y comprueba que el acceso a PQRS se retire al desactivar la cuenta vinculada.
+
+**Gestionar** permite asignar o retirar un responsable, escalar o desescalar y registrar o retirar un vencimiento. Los responsables de postulaciones y catálogo son miembros activos de **Equipo** con acceso al módulo. En PQRS se elige entre el personal activo de atención que conserva acceso. Cada actuación registra el motivo, el colaborador, la fecha y los valores anterior y nuevo.
+
+El vencimiento se ingresa en hora de Bogotá. La bandeja muestra **Por vencer** durante las 24 horas previas y **Vencido** desde la hora fijada. Las alertas se calculan al consultar la central y se desactivan cuando el expediente alcanza su estado final. Las fechas y el historial siguen visibles. `pnpm test:internal-cases` verifica las actuaciones, los filtros y los permisos con expedientes ficticios.
+
+**Notificaciones** muestra a cada responsable las nuevas asignaciones y los escalamientos de sus expedientes. Durante las últimas 24 horas del plazo aparece un aviso para el responsable vigente, también para los expedientes que ya tenían un plazo fijado. El contador se actualiza cada 30 segundos mientras el panel está visible. Cada aviso abre el expediente en la central y se puede marcar como leído. La consulta y el marcado verifican los permisos vigentes del módulo y, en PQRS, el vínculo activo con Atención. Los avisos se entregan dentro del panel.
+
+### Equipo y permisos de la central
+
+El operador de la base demo asigna A1 o A2 a cuentas Raíces ya vinculadas con Google. Cada asignación queda registrada con su motivo.
+
+```sh
+pnpm internal:admin operacion@example.com a1 "Responsable de operación"
+pnpm internal:admin tecnologia@example.com a2 "Responsable de tecnología"
+pnpm internal:admin operacion@example.com suspend "Fin de la asignación"
+```
+
+| Rol | Acceso en la central |
+| --- | --- |
+| A1 | Gestiona empleados y opera postulaciones, documentos, contratos de prueba, catálogo y PQRS. |
+| A2 | Gestiona empleados, consulta postulaciones, documentos y contratos, revisa y publica solicitudes de catálogo y opera PQRS. La decisión de reapertura corresponde a A1 o a personal autorizado. |
+| Empleado | Entra con su cuenta Raíces. A1 o A2 lo da de alta sin permisos y delega acciones desde **Equipo**. El alta y la activación de tiendas y la formalización de prueba se reservan a A1. |
+
+Las acciones requieren consulta del módulo. Documentos y contratos requieren además consulta de postulaciones. PQRS conserva su cuenta de atención vinculada y catálogo conserva su acceso de Raíces en la web. Los permisos se comprueban también en esos expedientes y en sus operaciones de API. Para las cuentas gestionadas, la asignación del panel prevalece sobre el acceso anterior de creador. Las cuentas de creador sin asignación explícita conservan el acceso previo al panel.
+
+Al guardar una revocación o suspensión, la siguiente solicitud usa los permisos vigentes aunque la sesión siga abierta. **Equipo** muestra quién guardó el cambio, cuándo, con qué motivo y qué permisos quedaron asignados. `pnpm test:internal-permissions` verifica el alta, la delegación y la revocación con las mismas sesiones.
 
 ### Equipo de tienda
 
@@ -191,7 +240,7 @@ Con sesión activa puedes elegir un pedido propio. Si lo asocias a un reporte de
 
 La API valida la titularidad del pedido y guarda la radicación en `ccraices_demo`. PostgreSQL comprueba que la línea o el intento de pago pertenezca al pedido asociado. La consulta solo devuelve el radicado, el estado y la fecha. Un reintento del mismo envío recupera su comprobante.
 
-Al radicar se pueden adjuntar hasta dos PDF, JPG o PNG de hasta 2 MB cada uno. La solicitud y sus archivos se guardan en una sola transacción. El personal con sesión activa puede descargarlos desde el expediente en la central.
+Al radicar se pueden adjuntar hasta dos PDF, JPG o PNG de hasta 2 MB cada uno. La solicitud y sus archivos se guardan en una sola transacción. El personal autorizado de Atención puede abrirlos en el navegador o descargarlos desde el expediente.
 
 ### Central interna de PQRS
 

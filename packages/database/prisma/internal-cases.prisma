@@ -1,0 +1,45 @@
+enum InternalCaseSource {
+  pqrs
+  application
+  catalog
+
+  @@map("internal_case_source")
+}
+
+enum InternalCaseAction {
+  assign
+  escalate
+  deadline
+
+  @@map("internal_case_action")
+}
+
+model InternalCaseManagement {
+  source        InternalCaseSource
+  caseId        String              @map("case_id") @db.Uuid
+  revision      Int
+  responsibleId String?             @map("responsible_id") @db.Uuid
+  escalated     Boolean             @default(false)
+  dueAt         DateTime?           @map("due_at") @db.Timestamptz(3)
+  responsible   Customer?           @relation(fields: [responsibleId], references: [id], onDelete: Restrict)
+  events        InternalCaseEvent[]
+
+  @@id([source, caseId])
+  @@map("internal_case_management")
+}
+
+model InternalCaseEvent {
+  source    InternalCaseSource
+  caseId    String               @map("case_id") @db.Uuid
+  revision  Int
+  action    InternalCaseAction
+  actorId   String               @map("actor_id") @db.Uuid
+  actorName String               @map("actor_name") @db.VarChar(100)
+  reason    String               @db.VarChar(500)
+  change    Json
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  case      InternalCaseManagement @relation(fields: [source, caseId], references: [source, caseId], onDelete: Restrict)
+
+  @@id([source, caseId, revision])
+  @@map("internal_case_events")
+}

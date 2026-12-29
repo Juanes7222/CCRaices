@@ -6,7 +6,8 @@ import limits from "@ccraices/shared/supplier-documents.json";
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { z } from "zod";
 import { databaseTime } from "../orders/order-state";
-import { lockSupplierAccount, requireApplicationCreator } from "./supplier-access";
+import { lockSupplierAccount } from "./supplier-access";
+import { requireInternalChange } from "../internal/staff-access";
 import { documentVersions } from "./supplier-documents";
 
 type DB = ReturnType<typeof createPrismaClient>;
@@ -15,6 +16,7 @@ const inputSchema = z.strictObject({ unitNumber: z.string().trim().toUpperCase()
 export const onboardedStoreFields = {
   createdAt: true,
   activatedAt: true,
+  contractVersion: true,
   formalizationReference: true,
   activator: { select: { name: true } },
   store: { select: {
@@ -25,12 +27,13 @@ export const onboardedStoreFields = {
 
 export function serializeOnboarding(record: {
   createdAt: Date; activatedAt: Date | null; formalizationReference: string | null;
+  contractVersion: number | null;
   activator: { name: string } | null; store: SupplierOnboardedStore["store"];
 }): SupplierOnboardedStore {
-  const { store, createdAt, activatedAt, activator, formalizationReference } = record;
+  const { store, createdAt, activatedAt, activator, formalizationReference, contractVersion } = record;
   return {
     store, createdAt: createdAt.toISOString(),
-    activation: activatedAt ? { date: activatedAt.toISOString(), reviewer: activator?.name ?? null, reference: formalizationReference } : null,
+    activation: activatedAt ? { date: activatedAt.toISOString(), reviewer: activator?.name ?? null, reference: formalizationReference, contractVersion } : null,
   };
 }
 
@@ -49,7 +52,7 @@ function storeSlug(name: string, id: string) {
 export async function onboardSupplier(db: DB, actor: CustomerProfile, id: string, body: unknown) {
   if (!z.uuid().safeParse(id).success) throw new NotFoundException("Postulación no encontrada.");
   return db.$transaction(async tx => {
-    await requireApplicationCreator(tx, actor);
+    await requireInternalChange(tx, actor, "applications.onboard");
     const application = await tx.supplierApplication.findUnique({
       where: { id, storeId: null, businessName: { not: null } },
       select: { customerId: true, businessName: true, status: true, customer: { select: { googleFirebaseUid: true } } },

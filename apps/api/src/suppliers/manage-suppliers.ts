@@ -1,6 +1,7 @@
 import { createPrismaClient } from "@ccraices/database/client";
 import { z } from "zod";
 import { databaseTime } from "../orders/order-state";
+import { lockInternalAccess, rolePermissions } from "../internal/staff-access";
 import { lockSupplierAccount } from "./supplier-access";
 import { reviewCatalog } from "./review-catalog";
 import { reviewApplication } from "./review-applications";
@@ -90,7 +91,29 @@ async function main() {
       if (!account?.googleFirebaseUid) throw new Error("La cuenta debe existir y tener Google vinculado.");
       await db.catalogCreator.upsert({ where: { customerId: account.id }, create: { customerId: account.id }, update: {} });
       console.log("Cuenta habilitada como creador del catálogo local.");
-    } else throw new Error("Usa supplier:invite, supplier:revoke, supplier:applications, supplier:catalog o supplier:creator.");
+    } else if (action === "internal-admin") {
+      const email = z.string().trim().toLowerCase().max(254).pipe(z.email()).safeParse(args[0]);
+      const command = z.enum(["a1", "a2", "suspend"]).safeParse(args[1]);
+      const reason = z.string().trim().min(3).max(500).regex(/^[^\p{Cc}]+$/u).safeParse(args[2]);
+      if (!email.success || !command.success || !reason.success) throw new Error('Uso: pnpm internal:admin correo@example.com a1|a2|suspend "Motivo"');
+      const result = await db.$transaction(async tx => {
+        const account = await tx.customer.findUnique({ where: { email: email.data }, select: { id: true, googleFirebaseUid: true } });
+        if (!account?.googleFirebaseUid) throw new Error("La cuenta debe existir y tener Google vinculado.");
+        await lockInternalAccess(tx, account.id);
+        const current = await tx.internalStaffAccess.findUnique({ where: { customerId: account.id } });
+        const active = command.data !== "suspend";
+        const role = command.data === "suspend" ? current?.role : command.data;
+        if (!role || role === "employee") throw new Error("La cuenta no está asignada como A1 o A2.");
+        if (current?.role === role && current.active === active) return { role, active };
+        const revision = (current?.revision ?? 0) + 1;
+        const data = { role, active, permissions: [], revision };
+        await tx.internalStaffAccess.upsert({ where: { customerId: account.id }, create: { customerId: account.id, ...data }, update: data });
+        await tx.internalStaffEvent.create({ data: { customerId: account.id, ...data, permissions: active ? rolePermissions(role, []) : [],
+          reason: reason.data, createdAt: await databaseTime(tx) } });
+        return { role, active };
+      });
+      console.log("Rol " + result.role.toUpperCase() + (result.active ? " habilitado" : " suspendido") + " en el panel interno.");
+    } else throw new Error("Usa supplier:invite, supplier:revoke, supplier:applications, supplier:catalog, supplier:creator o internal:admin.");
   } finally {
     await db.$disconnect();
   }

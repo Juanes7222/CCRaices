@@ -12,13 +12,19 @@ import { directSchema } from "./catalog-request-input";
 import { applicationDetail, decideApplication, listApplications } from "./review-applications";
 import { onboardSupplier } from "./onboard-supplier";
 import { activateSupplierStore } from "./activate-supplier-store";
+import { updateSupplierContract } from "./supplier-contracts";
+import { readInternalInbox } from "./internal-inbox";
+import { readInternalCase, updateInternalCase } from "./internal-case-management";
+import { countUnreadCaseNotifications, markCaseNotificationRead, readCaseNotifications } from "./internal-notifications";
 import { documentDownload, reviewDocument } from "./supplier-documents";
 import { decideCatalog, publish, replaceCatalogVersion } from "./review-catalog";
-import { lockSupplierAccount, requireApplicationCreator, supplierDemoDatabase } from "./supplier-access";
+import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
+import { configuredAccess, hasPermission, lockInternalAccess, requireInternalProfile, rolePermissions } from "../internal/staff-access";
+import { changeInternalEmployee, createInternalEmployee, listInternalStaff } from "../internal/manage-staff";
 import { catalogRequestDetail, readBaseline, summarizeCatalogRequest, type Baseline } from "./supplier-catalog.service";
 
 type DB = ReturnType<typeof createPrismaClient>;
-type Reader = Pick<DB, "catalogCreator" | "catalogGrant" | "supplierMembership">;
+type Reader = Pick<DB, "catalogCreator" | "catalogGrant" | "supplierMembership" | "internalStaffAccess">;
 type Tx = Pick<DB, "$executeRaw">;
 const permission = z.enum(["review", "publish", "edit_copy", "owner", "create_product", "edit_details", "change_price", "adjust_stock", "retire_product"]);
 const capabilities = {
@@ -45,13 +51,14 @@ const copyChange = z.strictObject({
 });
 
 async function authorization(db: Reader, customer: CustomerProfile) {
-  if (!customer.googleConnected) return { creator: false, grants: [] };
-  const [creator, grants, memberships] = await Promise.all([
+  if (!customer.googleConnected) return { creator: false, grants: [], internal: null };
+  const [creator, grants, memberships, internal] = await Promise.all([
     db.catalogCreator.findUnique({ where: { customerId: customer.id }, select: { customerId: true } }),
     db.catalogGrant.findMany({
       where: { customerId: customer.id, revokedAt: null }, select: { capability: true, storeId: true, grantedAt: true },
     }),
     db.supplierMembership.findMany({ where: { customerId: customer.id, revokedAt: null, acceptedAt: { not: null } }, select: { storeId: true, permissions: true } }),
+    configuredAccess(db, customer.id),
   ]);
   const assigned = memberships.flatMap(member => member.permissions.flatMap(value => {
     const capability = permission.safeParse(value);
@@ -59,7 +66,8 @@ async function authorization(db: Reader, customer: CustomerProfile) {
   }));
   // Preserve standalone administrative grants predating store teams.
   const standalone = grants.filter(grant => grant.capability === "review" || grant.capability === "publish");
-  return { creator: Boolean(creator), grants: [...assigned, ...standalone] };
+  return { creator: Boolean(creator) && !internal, grants: [...assigned, ...standalone],
+    internal: internal ? { permissions: internal.active ? rolePermissions(internal.role, internal.permissions) : [] } : null };
 }
 
 function allowed(access: Awaited<ReturnType<typeof authorization>>, capability: CatalogCapability, storeId: string) {
@@ -67,7 +75,15 @@ function allowed(access: Awaited<ReturnType<typeof authorization>>, capability: 
 }
 
 function inboxStores(access: Awaited<ReturnType<typeof authorization>>) {
-  return access.grants.filter(grant => ["review", "publish", "owner"].includes(grant.capability)).map(grant => grant.storeId);
+  return access.internal ? [] : access.grants.filter(grant => ["review", "publish", "owner"].includes(grant.capability)).map(grant => grant.storeId);
+}
+
+function readsCatalog(access: Awaited<ReturnType<typeof authorization>>) {
+  return access.internal ? hasPermission(access.internal, "catalog.read") : access.creator;
+}
+
+function actsOnCatalog(access: Awaited<ReturnType<typeof authorization>>, action: "review" | "publish", storeId: string) {
+  return access.internal ? hasPermission(access.internal, `catalog.${action}`) : allowed(access, action, storeId);
 }
 
 function checkId(id: string) {
@@ -97,7 +113,43 @@ export class CatalogAdminService implements OnApplicationShutdown {
   }
 
   async requireInternalAccess(customer: CustomerProfile) {
-    await requireApplicationCreator(await supplierDemoDatabase(this.db), customer);
+    return requireInternalProfile(await supplierDemoDatabase(this.db), customer);
+  }
+
+  async staff(customer: CustomerProfile) {
+    return listInternalStaff(await supplierDemoDatabase(this.db), customer);
+  }
+
+  async addEmployee(customer: CustomerProfile, body: unknown) {
+    return createInternalEmployee(await supplierDemoDatabase(this.db), customer, body);
+  }
+
+  async changeEmployee(customer: CustomerProfile, id: string, body: unknown) {
+    return changeInternalEmployee(await supplierDemoDatabase(this.db), customer, id, body);
+  }
+
+  async internalInbox(customer: CustomerProfile, query: unknown) {
+    return readInternalInbox(await supplierDemoDatabase(this.db), customer, query);
+  }
+
+  async internalCase(customer: CustomerProfile, source: string, id: string) {
+    return readInternalCase(await supplierDemoDatabase(this.db), customer, source, id);
+  }
+
+  async changeInternalCase(customer: CustomerProfile, source: string, id: string, body: unknown) {
+    return updateInternalCase(await supplierDemoDatabase(this.db), customer, source, id, body);
+  }
+
+  async caseNotifications(customer: CustomerProfile, query: unknown) {
+    return readCaseNotifications(await supplierDemoDatabase(this.db), customer, query);
+  }
+
+  async unreadCaseNotifications(customer: CustomerProfile) {
+    return countUnreadCaseNotifications(await supplierDemoDatabase(this.db), customer);
+  }
+
+  async readCaseNotification(customer: CustomerProfile, id: string) {
+    return markCaseNotificationRead(await supplierDemoDatabase(this.db), customer, id);
   }
 
   async application(customer: CustomerProfile, id: string) {
@@ -116,6 +168,10 @@ export class CatalogAdminService implements OnApplicationShutdown {
     return activateSupplierStore(await supplierDemoDatabase(this.db), customer, id, body);
   }
 
+  async updateSupplierContract(customer: CustomerProfile, id: string, body: unknown) {
+    return updateSupplierContract(await supplierDemoDatabase(this.db), customer, id, body);
+  }
+
   async downloadApplicationDocument(customer: CustomerProfile, id: string, documentId: string) {
     return documentDownload(await supplierDemoDatabase(this.db), id, documentId, { administrator: customer });
   }
@@ -130,7 +186,7 @@ export class CatalogAdminService implements OnApplicationShutdown {
     const access = await authorization(db, customer);
     const store = slug && await db.store.findUnique({ where: { slug }, select: { id: true } });
     return {
-      creator: access.creator, inbox: access.creator || inboxStores(access).length > 0,
+      creator: access.creator, inbox: readsCatalog(access) || inboxStores(access).length > 0,
       owner: access.grants.some(g => g.capability === "owner" && (!slug || g.storeId === (store && store.id))),
       direct: store ? (Object.keys(capabilities) as CatalogRequestKind[]).filter(kind => allowed(access, capabilities[kind], store.id)) : [],
       editCopy: Boolean(store && allowed(access, "edit_copy", store.id)),
@@ -144,14 +200,15 @@ export class CatalogAdminService implements OnApplicationShutdown {
     return db.$transaction(async tx => {
       const access = await authorization(tx, customer);
       const stores = inboxStores(access);
-      if (!access.creator && !stores.length) throw new ForbiddenException("Esta cuenta no tiene acceso a la bandeja.");
+      const global = readsCatalog(access);
+      if (!global && !stores.length) throw new ForbiddenException("Esta cuenta no tiene acceso a la bandeja.");
       const options = await tx.store.findMany({
-        where: access.creator ? {} : { id: { in: stores } },
+        where: global ? {} : { id: { in: stores } },
         select: { id: true, slug: true, name: true }, orderBy: { name: "asc" },
       });
       const selected = options.find(option => option.slug === storeSlug);
       if (storeSlug !== undefined && !selected) throw new BadRequestException("Elige una tienda disponible.");
-      const scope = selected ? { storeId: selected.id } : access.creator ? {} : { storeId: { in: stores } };
+      const scope = selected ? { storeId: selected.id } : global ? {} : { storeId: { in: stores } };
       const groups = await tx.supplierCatalogRequest.groupBy({
         by: ["status"], where: { ...scope, status: { in: queueStatus.options } }, _count: true,
       });
@@ -176,8 +233,8 @@ export class CatalogAdminService implements OnApplicationShutdown {
     const db = await supplierDemoDatabase(this.db);
     const access = await authorization(db, customer);
     const photo = await db.productPhoto.findFirst({
-      where: { id, request: { status: { notIn: ["draft", "applied"] },
-        ...(access.creator ? {} : { storeId: { in: inboxStores(access) } }) } },
+      where: { id, request: { OR: [{ status: { in: queueStatus.options } }, { status: "applied", submittedAt: { not: null } }],
+        ...(readsCatalog(access) ? {} : { storeId: { in: inboxStores(access) } }) } },
       select: { thumbnail: true },
     });
     if (!photo) throw new NotFoundException("Foto no encontrada.");
@@ -190,7 +247,8 @@ export class CatalogAdminService implements OnApplicationShutdown {
     return db.$transaction(async tx => {
       const access = await authorization(tx, customer);
       const row = await tx.supplierCatalogRequest.findUnique({
-        where: { id, status: { notIn: ["draft", "applied"] }, ...(access.creator ? {} : { storeId: { in: inboxStores(access) } }) },
+        where: { id, OR: [{ status: { in: queueStatus.options } }, { status: "applied", submittedAt: { not: null } }],
+          ...(readsCatalog(access) ? {} : { storeId: { in: inboxStores(access) } }) },
         include: { store: { select: { name: true } }, customer: { select: { name: true } }, photo: { select: { id: true } } },
       });
       if (!row) throw new NotFoundException("Solicitud no encontrada.");
@@ -205,8 +263,8 @@ export class CatalogAdminService implements OnApplicationShutdown {
       return {
         ...catalogRequestDetail(row, false), storeName: row.store.name, submittedBy: row.customer.name,
         ownRequest: row.customerId === customer.id,
-        canReview: row.customerId !== customer.id && allowed(access, "review", row.storeId),
-        canPublish: row.customerId !== customer.id && allowed(access, "publish", row.storeId),
+        canReview: row.customerId !== customer.id && actsOnCatalog(access, "review", row.storeId),
+        canPublish: row.customerId !== customer.id && actsOnCatalog(access, "publish", row.storeId),
         reviewedByName: row.reviewedBy ? names.get(row.reviewedBy) ?? "Administración local" : null,
         publishedByName: row.publishedBy ? names.get(row.publishedBy) ?? "Administración local" : null,
         baselineChanged,
@@ -226,12 +284,14 @@ export class CatalogAdminService implements OnApplicationShutdown {
     const { action, reason } = input.data;
     const db = await supplierDemoDatabase(this.db);
     return db.$transaction(async tx => {
+      await lockInternalAccess(tx, customer.id);
       await lockSupplierAccount(tx, customer.id);
       const access = await authorization(tx, customer);
       const capability = action === "publish" ? "publish" : "review";
-      const storeIds = access.grants.filter(grant => grant.capability === capability || grant.capability === "owner").map(grant => grant.storeId);
+      const global = access.internal ? hasPermission(access.internal, `catalog.${capability}`) : access.creator;
+      const storeIds = access.internal ? [] : access.grants.filter(grant => grant.capability === capability || grant.capability === "owner").map(grant => grant.storeId);
       const request = await tx.supplierCatalogRequest.findUnique({
-        where: { id, status: { notIn: ["draft", "applied"] }, ...(access.creator ? {} : { storeId: { in: storeIds } }) },
+        where: { id, status: { notIn: ["draft", "applied"] }, ...(global ? {} : { storeId: { in: storeIds } }) },
         select: { customerId: true, storeId: true, store: { select: { slug: true } } },
       });
       if (!request) throw new ForbiddenException("Tu cuenta no tiene permiso para realizar esta acción.");

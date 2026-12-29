@@ -9,15 +9,23 @@ model Customer {
   savedCart    SavedCustomerCart?
   orders       OrderConfirmation[]
   pqrsCases    PqrsCase[]
+  pqrsStaff    PqrsStaff?
   supplierMemberships SupplierMembership[]
   supplierApplications SupplierApplication[]
   reviewedSupplierApplications SupplierApplication[] @relation("SupplierApplicationReviewer")
   reviewedSupplierDocuments SupplierDocumentVersion[] @relation("SupplierDocumentReviewer")
   supplierOnboardings SupplierOnboarding[] @relation("SupplierOnboardingCreator")
   activatedSupplierOnboardings SupplierOnboarding[] @relation("SupplierOnboardingActivator")
+  supplierContractDrafts SupplierContractVersion[]
+  supplierContractEvents SupplierContractEvent[]
   supplierDraft SupplierApplicationDraft?
   supplierCatalogRequests SupplierCatalogRequest[]
   catalogCreator CatalogCreator?
+  internalStaff InternalStaffAccess?
+  internalStaffChanges InternalStaffEvent[] @relation("InternalStaffActor")
+  managedInternalCases InternalCaseManagement[]
+  internalCaseNotices InternalCaseNotice[]
+  internalCaseNoticeReads InternalCaseNoticeRead[]
   catalogGrants CatalogGrant[]
   catalogAuditEvents CatalogAuditEvent[]
   fulfillmentEvents OrderFulfillmentEvent[]

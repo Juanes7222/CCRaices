@@ -30,6 +30,8 @@ export interface SupplierApplicationInbox {
 }
 
 export interface SupplierApplicationReview extends SupplierApplicationSummary {
+  permissions: import("./internal-permissions").InternalPermission[];
+  documentsReady: boolean;
   applicantEmail: string;
   dossier: SupplierDossier | null;
   businessActivity: string;
@@ -40,6 +42,7 @@ export interface SupplierApplicationReview extends SupplierApplicationSummary {
   documents: SupplierDocumentVersion[];
   onboarding: SupplierOnboardedStore | null;
   canOnboard: boolean;
+  contracts: SupplierContractVersion[];
 }
 
 export interface SupplierOnboardedStore {
@@ -48,7 +51,27 @@ export interface SupplierOnboardedStore {
     category: string; description: string | null; profileRevision: number;
   };
   createdAt: string;
-  activation: { date: string; reviewer: string | null; reference: string | null } | null;
+  activation: { date: string; reviewer: string | null; reference: string | null; contractVersion: number | null } | null;
+}
+
+export type SupplierContractAction = "reviewed" | "returned" | "accepted" | "formalized";
+
+export interface SupplierContractVersion {
+  version: number;
+  state: "draft" | SupplierContractAction;
+  templateVersion: string;
+  supplierName: string;
+  notificationAddress: string;
+  paragraphs: string[];
+  digest: string;
+  createdAt: string;
+  author: string | null;
+  events: { action: SupplierContractAction; date: string; actor: string | null; note: string | null }[];
+}
+
+export interface SupplierContractFile {
+  versions: SupplierContractVersion[];
+  acceptance: string;
 }
 
 export type SupplierDocumentStatus = "pending" | "accepted" | "correction";

@@ -1,0 +1,29 @@
+enum InternalCaseNoticeKind {
+  assigned
+  escalated
+
+  @@map("internal_case_notice_kind")
+}
+
+model InternalCaseNotice {
+  id          String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId String                 @map("recipient_id") @db.Uuid
+  source      InternalCaseSource
+  caseId      String                 @map("case_id") @db.Uuid
+  kind        InternalCaseNoticeKind
+  createdAt   DateTime               @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  recipient   Customer               @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt(sort: Desc), id])
+  @@map("internal_case_notices")
+}
+
+model InternalCaseNoticeRead {
+  recipientId String   @map("recipient_id") @db.Uuid
+  noticeKey   String   @map("notice_key") @db.VarChar(96)
+  readAt      DateTime @default(now()) @map("read_at") @db.Timestamptz(3)
+  recipient   Customer @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@id([recipientId, noticeKey])
+  @@map("internal_case_notice_reads")
+}

@@ -82,6 +82,8 @@
 .products li, .history li { border-top: 1px solid var(--border); padding: 12px 0; }
 .attachments li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; border-top: 1px solid var(--border); }
 .attachments a { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+.attachments .attachmentDownload { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: var(--muted); font-size: 13px; }
+.attachmentDownload:hover { text-decoration: underline; }
 .products li, .history li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .history li > p:not(.note) { margin-top: 4px; font-size: 14px; color: var(--muted); }
 .empty { color: var(--muted); }

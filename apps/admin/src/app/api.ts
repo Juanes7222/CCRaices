@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import type { CustomerProfile } from "@ccraices/shared/customers";
+import type { InternalProfile } from "@ccraices/shared/internal-permissions";
 
 export const secureCookie = process.env.NODE_ENV === "production";
 export const sessionCookie = secureCookie ? "__Host-raices_internal" : "raices_internal";
@@ -38,10 +38,10 @@ export async function internalRequest<T>(path: string, options?: Options): Promi
   }
 }
 
-export const readTeamMember = cache(() => internalRequest<CustomerProfile>("/me"));
+export const readTeamMember = cache(() => internalRequest<InternalProfile>("/me"));
 
 export async function panelRequest<T>(path: string, body?: unknown) {
   const result = await internalRequest<T>(path, body === undefined ? undefined : { method: "POST", body });
-  if ("error" in result && (result.status === 401 || result.status === 403)) redirect("/ingreso");
+  if ("error" in result && result.status === 401) redirect("/ingreso");
   return result;
 }

@@ -5,8 +5,10 @@ import { BadRequestException, ConflictException, ForbiddenException, NotFoundExc
 import { z } from "zod";
 import { databaseTime } from "../orders/order-state";
 import { dossierSchema } from "./dossier";
-import { lockSupplierAccount, requireApplicationCreator } from "./supplier-access";
+import { lockSupplierAccount } from "./supplier-access";
+import { hasPermission, requireInternalChange, requireInternalPermission } from "../internal/staff-access";
 import { documentVersions } from "./supplier-documents";
+import { readContractVersions } from "./supplier-contracts";
 import { mandatoryDocumentsValidated, onboardedStoreFields, serializeOnboarding } from "./onboard-supplier";
 
 type DB = ReturnType<typeof createPrismaClient>;
@@ -47,9 +49,11 @@ export async function listApplications(db: DB, actor: CustomerProfile, input: un
   const byDecision = order === "default" && (status === "approved" || status === "declined");
   const pageSize = 20;
   return db.$transaction(async tx => {
-    await requireApplicationCreator(tx, actor);
+    const access = await requireInternalPermission(tx, actor, "applications.read");
+    const readDocuments = hasPermission(access, "documents.read");
+    if (status === "documents" && !readDocuments) throw new ForbiddenException("Tu cuenta no tiene permiso para consultar documentos.");
     const groups = await tx.supplierApplication.groupBy({ by: ["status"], where: base, _count: true });
-    const documents = await tx.supplierApplication.count({ where: withDocuments });
+    const documents = readDocuments ? await tx.supplierApplication.count({ where: withDocuments }) : 0;
     const counts = { all: 0, pending: 0, approved: 0, declined: 0, documents };
     for (const group of groups) {
       counts[group.status] = group._count;
@@ -57,7 +61,7 @@ export async function listApplications(db: DB, actor: CustomerProfile, input: un
     }
     const rows = await tx.supplierApplication.findMany({
       where,
-      select: { ...summaryFields, ...(!["declined", "pending"].includes(status) ? {
+      select: { ...summaryFields, ...(readDocuments && !["declined", "pending"].includes(status) ? {
         _count: { select: { documents: { where: { status: "pending" } } } },
       } : {}) },
       orderBy: [byDecision ? { reviewedAt: direction } : { createdAt: direction }, { id: direction }],
@@ -75,7 +79,8 @@ export async function listApplications(db: DB, actor: CustomerProfile, input: un
 export async function applicationDetail(db: DB, actor: CustomerProfile, id: string): Promise<SupplierApplicationReview> {
   checkId(id);
   return db.$transaction(async tx => {
-    await requireApplicationCreator(tx, actor);
+    const access = await requireInternalPermission(tx, actor, "applications.read");
+    const permissions = access.permissions.filter(permission => hasPermission(access, permission));
     const row = await tx.supplierApplication.findUnique({
       where: { id, ...newBusinesses },
       select: { ...summaryFields, customerId: true, customer: { select: { name: true, email: true, googleFirebaseUid: true } },
@@ -84,19 +89,21 @@ export async function applicationDetail(db: DB, actor: CustomerProfile, id: stri
     });
     if (!row) throw new NotFoundException("Postulación no encontrada.");
     const documents = row.status === "approved" ? await documentVersions(tx, id) : [];
-    return { ...summarize(row), applicantEmail: row.customer.email, ownApplication: row.customerId === actor.id,
+    const documentsReady = mandatoryDocumentsValidated(documents);
+    return { ...summarize(row), permissions, documentsReady, applicantEmail: row.customer.email, ownApplication: row.customerId === actor.id,
       businessActivity: row.reason, dossier: dossierSchema.safeParse(row.dossier).data ?? null,
       decision: row.decision, reviewedAt: row.reviewedAt?.toISOString() ?? null, reviewedByName: row.reviewer?.name ?? null,
-      documents, onboarding: row.onboarding ? serializeOnboarding(row.onboarding) : null,
+      documents: permissions.includes("documents.read") ? documents : [], onboarding: row.onboarding ? serializeOnboarding(row.onboarding) : null,
+      contracts: row.status === "approved" && permissions.includes("contracts.read") ? await readContractVersions(tx, id, true) : [],
       canOnboard: !row.onboarding && row.status === "approved" && row.customerId !== actor.id && Boolean(row.customer.googleFirebaseUid)
-        && mandatoryDocumentsValidated(documents) };
+        && documentsReady && permissions.includes("applications.onboard") };
   }, { isolationLevel: "RepeatableRead" });
 }
 
 export async function reviewApplication(db: DB, id: string, status: "approved" | "declined", reason: string | null, actor?: CustomerProfile) {
   checkId(id);
   await db.$transaction(async tx => {
-    if (actor) await requireApplicationCreator(tx, actor);
+    if (actor) await requireInternalChange(tx, actor, "applications.review");
     const application = await tx.supplierApplication.findUnique({ where: { id, ...newBusinesses }, select: { customerId: true } });
     if (!application) throw new NotFoundException("Postulación no encontrada.");
     if (actor?.id === application.customerId) throw new ForbiddenException("Otra persona debe revisar tu postulación.");

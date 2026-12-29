@@ -19,7 +19,7 @@ export function StaffLogin() {
   </section>;
 }
 
-type ActivityDraft = Pick<PqrsCaseDetail, "id" | "revision" | "priority" | "status" | "assignee" | "staff" | "pendingReopening">;
+type ActivityDraft = Pick<PqrsCaseDetail, "id" | "revision" | "priority" | "status" | "assignee" | "staff" | "pendingReopening" | "permissions">;
 
 export function ActivityForm({ detail, requestId }: { detail: ActivityDraft; requestId: string }) {
   const [result, action, pending] = useActionState(recordActivity.bind(null, detail.id), {});
@@ -29,9 +29,12 @@ export function ActivityForm({ detail, requestId }: { detail: ActivityDraft; req
   const [note, setNote] = useState("");
   const [response, setResponse] = useState("");
   const transitions = detail.pendingReopening ? [] : workflow.transitions[detail.status];
-  const statusOptions = [detail.status, ...transitions] as PqrsStatus[];
+  const advance = detail.permissions.includes("pqrs.advance");
+  const assign = detail.permissions.includes("pqrs.assign");
+  const respond = detail.permissions.includes("pqrs.respond");
+  const statusOptions = [detail.status, ...transitions.filter(option => option === "responded" ? respond : advance)] as PqrsStatus[];
   const formerAssignee = detail.assignee && !detail.staff.some(staff => staff.id === detail.assignee?.id) ? detail.assignee : null;
-  const canRespond = status === "responded";
+  const canRespond = status === "responded" && respond;
   const requiresResponse = canRespond && status !== detail.status;
   const publishing = requiresResponse || (canRespond && response.trim().length > 0);
 
@@ -46,26 +49,26 @@ export function ActivityForm({ detail, requestId }: { detail: ActivityDraft; req
     <input type="hidden" name="requestId" value={requestId} />
     <input type="hidden" name="revision" value={detail.revision} />
     <fieldset className={styles.form} disabled={pending}>
-      <div className={styles.field}>
+      {statusOptions.length > 1 ? <div className={styles.field}>
         <label htmlFor="activity-status">Estado</label>
         <select id="activity-status" name="status" value={status} onChange={event => setStatus(event.target.value as PqrsStatus)}>
           {statusOptions.map(value => <option value={value} key={value}>{workflow.status[value]}</option>)}
         </select>
-      </div>
-      <div className={styles.field}>
+      </div> : <input type="hidden" name="status" value={detail.status} />}
+      {assign ? <div className={styles.field}>
         <label htmlFor="activity-assignee">Responsable</label>
         <select id="activity-assignee" name="assigneeId" value={assignee} onChange={event => setAssignee(event.target.value)}>
           <option value="">Sin asignar</option>
           {formerAssignee && <option value={formerAssignee.id}>{formerAssignee.name} (inactivo)</option>}
           {detail.staff.map(staff => <option value={staff.id} key={staff.id}>{staff.name}</option>)}
         </select>
-      </div>
-      <div className={styles.field}>
+      </div> : <input type="hidden" name="assigneeId" value={detail.assignee?.id ?? ""} />}
+      {advance ? <div className={styles.field}>
         <label htmlFor="activity-priority">Prioridad</label>
         <select id="activity-priority" name="priority" value={priority} onChange={event => setPriority(event.target.value as typeof priority)}>
           {Object.entries(workflow.priority).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select>
-      </div>
+      </div> : <input type="hidden" name="priority" value={detail.priority} />}
       {canRespond && <div className={styles.responseField}>
         <label htmlFor="activity-response">Respuesta al cliente</label>
         <p id="activity-response-help">La persona que tenga el radicado y el código privado podrá leerla.</p>

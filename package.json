@@ -22,8 +22,13 @@
     "supplier:applications": "pnpm --filter @ccraices/api supplier:applications",
     "supplier:catalog": "pnpm --filter @ccraices/api supplier:catalog",
     "supplier:creator": "pnpm --filter @ccraices/api supplier:creator",
+    "internal:admin": "pnpm --filter @ccraices/api internal:admin",
     "playwright:install": "cross-env PLAYWRIGHT_SKIP_BROWSER_GC=1 playwright install chromium",
-    "test:shipping": "playwright test tests/shipping.spec.ts"
+    "test:shipping": "playwright test tests/shipping.spec.ts",
+    "test:supplier-journey": "cross-env CCRAICES_SUPPLIER_E2E=1 playwright test tests/supplier-journey.spec.ts --workers=1 --trace=retain-on-failure",
+    "test:internal-inbox": "cross-env CCRAICES_INTERNAL_INBOX_E2E=1 playwright test tests/internal-inbox.spec.ts --workers=1 --trace=retain-on-failure",
+    "test:internal-permissions": "cross-env CCRAICES_INTERNAL_PERMISSIONS_E2E=1 playwright test tests/internal-permissions.spec.ts --workers=1 --trace=retain-on-failure",
+    "test:internal-cases": "cross-env CCRAICES_INTERNAL_CASES_E2E=1 playwright test tests/internal-cases.spec.ts --workers=1 --trace=retain-on-failure"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

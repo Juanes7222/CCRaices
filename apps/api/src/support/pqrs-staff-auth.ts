@@ -8,6 +8,8 @@ import { argon2id, hash, verify } from "argon2";
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { pqrsDemoClient } from "./pqrs-demo";
+import { pqrsPermissions } from "./pqrs-permissions";
+import type { InternalPermission } from "@ccraices/shared/internal-permissions";
 
 export const staffEmail = z.string().trim().toLowerCase().max(254).pipe(z.email());
 export const passwordOptions = { type: argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
@@ -48,6 +50,7 @@ export class PqrsStaffAuth {
       if (!await verify(encoded, password) || !staff?.active) {
         throw new UnauthorizedException("El correo o la contraseña no coinciden.");
       }
+      await pqrsPermissions(db, staff.id);
 
       const token = randomBytes(32).toString("hex");
       const now = new Date();
@@ -77,7 +80,7 @@ export class PqrsStaffAuth {
     this.attempts.set(email, { ...entry, count: entry.count + 1 });
   }
 
-  async authenticate(authorization?: string): Promise<PqrsStaffMember> {
+  async authenticate(authorization?: string): Promise<PqrsStaffMember & { permissions: InternalPermission[] }> {
     const tokenDigest = sessionDigest(authorization);
     const db = await pqrsDemoClient(this.database);
     const session = await db.pqrsStaffSession.findUnique({
@@ -85,7 +88,7 @@ export class PqrsStaffAuth {
       select: { staff: { select: staffFields } },
     });
     if (!session) throw new UnauthorizedException("Inicia sesión con una cuenta de personal activa.");
-    return session.staff;
+    return { ...session.staff, permissions: await pqrsPermissions(db, session.staff.id) };
   }
 
   async logout(authorization?: string) {
@@ -95,7 +98,7 @@ export class PqrsStaffAuth {
   }
 }
 
-export type StaffRequest = { headers: { authorization?: string }; staff: PqrsStaffMember };
+export type StaffRequest = { headers: { authorization?: string }; staff: PqrsStaffMember & { permissions: InternalPermission[] } };
 
 @Injectable()
 export class PqrsStaffGuard implements CanActivate {

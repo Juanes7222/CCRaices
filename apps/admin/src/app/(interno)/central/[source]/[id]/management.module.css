@@ -1,0 +1,20 @@
+.heading { margin: 16px 0 20px; overflow-wrap: anywhere; }
+.heading h1 { margin: 4px 0 10px; }
+.heading p { margin: 0; color: var(--muted); }
+.summary, .forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; margin: 0 0 20px; }
+.summary > div, .form, .history { background: var(--surface, white); border: 1px solid var(--stroke); border-radius: 10px; padding: 16px; min-width: 0; }
+.summary dt, .history small, .form small { font-size: 13px; color: var(--muted); }
+.summary dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.alert { display: block; color: var(--clay); }
+.alert[data-alert="overdue"], .form [role="alert"] { color: var(--error); }
+.form fieldset { display: grid; gap: 10px; padding: 0; margin: 0; min-width: 0; border: 0; }
+.form legend { font-weight: 700; margin-bottom: 10px; padding: 0; }
+.form label { display: grid; gap: 4px; font-size: 14px; }
+.form :is(input, select) { width: 100%; min-height: 42px; padding: 8px; font-size: 16px; border: 1px solid var(--stroke); border-radius: 8px; background: var(--paper); }
+.form button { justify-self: start; }
+.form p, .history li p { margin: 0; }
+.history ol { display: grid; gap: 12px; padding-left: 22px; }
+.history li { padding-bottom: 12px; border-bottom: 1px solid var(--stroke); }
+.history li:last-child { border-bottom: 0; padding-bottom: 0; }
+.history small { display: block; }
+.reason { white-space: pre-wrap; overflow-wrap: anywhere; }
