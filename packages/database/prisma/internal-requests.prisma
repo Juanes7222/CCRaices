@@ -15,6 +15,7 @@ model InternalRequest {
   type          RequestType               @relation(fields: [typeCode], references: [code], onDelete: Restrict)
   evidence      InternalRequestEvidence[]
   decision      InternalRequestDecision?
+  workEvents    InternalRequestWorkEvent[]
 
   @@unique([filerId, requestKey])
   @@map("internal_requests")
@@ -45,11 +46,39 @@ model InternalRequestEvidence {
   id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   requestId String          @map("request_id") @db.Uuid
   position  Int
+  workRevision Int?          @map("work_revision")
   name      String          @db.VarChar(120)
   byteSize  Int             @map("byte_size")
   content   Bytes
   request   InternalRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  workEvent InternalRequestWorkEvent? @relation(fields: [requestId, workRevision], references: [requestId, revision], onDelete: Restrict, map: "internal_request_evidence_work_event_fkey")
 
-  @@unique([requestId, position])
   @@map("internal_request_evidence")
+}
+
+enum InternalRequestWorkAction {
+  schedule
+  execute
+  verify
+
+  @@map("internal_request_work_action")
+}
+
+model InternalRequestWorkEvent {
+  requestId      String                     @map("request_id") @db.Uuid
+  revision       Int
+  action         InternalRequestWorkAction
+  previousStatus String                     @map("previous_status") @db.VarChar(10)
+  scheduledAt    DateTime?                  @map("scheduled_at") @db.Timestamptz(3)
+  actorId        String                     @map("actor_id") @db.Uuid
+  actorName      String                     @map("actor_name") @db.VarChar(100)
+  actorRole      InternalRole               @map("actor_role")
+  reason         String                     @db.VarChar(500)
+  createdAt      DateTime                   @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  request        InternalRequest            @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  actor          Customer                   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  evidence       InternalRequestEvidence[]
+
+  @@id([requestId, revision])
+  @@map("internal_request_work_events")
 }

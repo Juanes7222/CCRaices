@@ -1,11 +1,13 @@
-import type { CaseEvent, InternalCaseDetail } from "@ccraices/shared/internal-inbox";
+import type { CaseEvent, CaseEvidence, InternalCaseDetail, InternalRequestWorkAction } from "@ccraices/shared/internal-inbox";
+import limits from "@ccraices/shared/pqrs-attachments.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
 import { previewQuery } from "@ccraices/shared/private-files";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarCheck, CalendarClock, CheckCheck, ChevronsUp, ClipboardCheck, FileText, MessageSquare, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { panelRequest } from "../../../../api";
 import { centralPath, deadlineInput, deadlineLabels, deadlineTime, detailUrl, sourceLabels, statuses, statusLabel } from "../../filters";
-import { CaseForm } from "./form";
+import { CaseForm, Reference, Tracking } from "./form";
 import { DocumentPreview } from "../../../postulaciones/[id]/document-preview";
 import s from "./management.module.css";
 
@@ -15,6 +17,28 @@ function timestamp(value: string) {
   return deadlineTime.format(new Date(value));
 }
 
+const workLabels = {
+  schedule: { title: "Programación", status: "scheduled" },
+  execute: { title: "Ejecución", status: "executed" },
+  verify: { title: "Verificación", status: "verified" },
+} as const satisfies Record<InternalRequestWorkAction, { title: string; status: keyof typeof statuses.internal }>;
+const historyRoles = { a1: "A1", a2: "A2", employee: "Empleado" };
+
+function EvidenceList({ id, files }: { id: string; files: CaseEvidence[] }) {
+  return <ul>{files.map(file => {
+    const href = `/evidencias/${id}/${file.id}`;
+    return <li className="document-links" key={file.id}>
+      <DocumentPreview name={file.name} metadata={`${Math.ceil(file.byteSize / 1024)} KB`} href={href + previewQuery} />
+      <a className="document-download" href={href} download>Descargar {file.name}</a>
+    </li>;
+  })}</ul>;
+}
+
+const eventIcons = {
+  assign: UserRound, escalate: ChevronsUp, deadline: CalendarClock, authorize: ShieldCheck,
+  schedule: CalendarCheck, execute: ClipboardCheck, verify: CheckCheck, pqrs_activity: MessageSquare,
+};
+
 function history(event: CaseEvent) {
   switch (event.action) {
     case "assign": return { title: "Responsable", previous: event.previous?.name ?? "Sin asignar", next: event.next?.name ?? "Sin asignar" };
@@ -23,6 +47,11 @@ function history(event: CaseEvent) {
       next: event.next ? timestamp(event.next) : "Sin fecha" };
     case "authorize": return { title: "Autorización administrativa", previous: statuses.internal.pending_authorization,
       next: statuses.internal[event.next] };
+    case "schedule":
+    case "execute":
+    case "verify":
+      return { title: event.action === "schedule" && event.previous === "scheduled" ? "Reprogramación" : workLabels[event.action].title,
+        previous: statuses.internal[event.previous], next: statuses.internal[workLabels[event.action].status] };
     case "pqrs_activity": {
       const label = ({ status, priority, assignee }: typeof event.previous) =>
         [workflow.status[status], workflow.priority[priority], assignee ?? "Sin asignar"].join(" · ");
@@ -38,95 +67,146 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
     if (result.status === 404) notFound();
     return <><Link href={centralPath} className="return">Volver a la central</Link><p role="alert">{result.error}</p></>;
   }
-  const { entry, revision, pqrsRevision, responsibleId, actions, candidates, events, filing } = result.data;
+  const { entry, revision, pqrsRevision, responsibleId, actions, candidates, events, filing, canAttachWorkEvidence } = result.data;
   const form = { source, id, revision, pqrsRevision };
-  return <>
-    <Link href={centralPath} className="return">Volver a la central</Link>
-    <header className={s.heading}>
-      <p>{sourceLabels[entry.source]} · {entry.reference}{entry.ticket && ` / ${entry.ticket}`}</p>
-      <h1>{entry.subject}</h1>
-      {entry.source !== "internal" && <Link href={detailUrl(entry)} className="return" prefetch={false}>Abrir expediente original</Link>}
-    </header>
-    <dl className={s.summary}>
-      <div><dt>Estado</dt><dd>{statusLabel(entry)}</dd></div>
-      <div><dt>Responsable</dt><dd>{entry.responsible ?? "Sin asignar"}</dd></div>
-      <div><dt>Escalamiento</dt><dd>{entry.escalated ? "Escalado" : "Sin escalar"}</dd></div>
-      <div><dt>Vencimiento</dt><dd>{entry.dueAt ? <time dateTime={entry.dueAt}>{timestamp(entry.dueAt)}</time> : "Sin fecha"}
-        {entry.alert && <strong className={s.alert} data-alert={entry.alert}>{deadlineLabels[entry.alert]}</strong>}
-      </dd></div>
-    </dl>
-    {filing && <section className={s.history} aria-label="Radicación">
-      <h2>Radicación</h2>
-      <dl className="facts">
-        <div><dt>Tipo de solicitud</dt><dd>{filing.type.code} · {filing.type.name}</dd></div>
-        <div><dt>Categoría</dt><dd>{filing.type.category.code} · {filing.type.category.name}</dd></div>
-        <div><dt>Solicitante</dt><dd>{filing.requester}</dd></div>
-        <div><dt>Radicó</dt><dd>{filing.filer}</dd></div>
-        <div><dt>Descripción</dt><dd>{filing.description}</dd></div>
-      </dl>
-      {entry.status === "pending_authorization" && <p>Este trámite requiere autorización administrativa antes de su ejecución.</p>}
-      {entry.status === "approved" && filing.type.category.requiresAdminApproval && <p>Ejecución del trámite pendiente.</p>}
-      {filing.evidence.length > 0 && <section aria-label="Evidencias">
-        <h3>Evidencias</h3>
-        <ul>{filing.evidence.map(file => {
-          const href = `/evidencias/${entry.id}/${file.id}`;
-          return <li className="document-links" key={file.id}>
-            <DocumentPreview name={file.name} metadata={`${Math.ceil(file.byteSize / 1024)} KB`} href={href + previewQuery} />
-            <a className="document-download" href={href} download>Descargar {file.name}</a>
-          </li>;
-        })}</ul>
-      </section>}
-    </section>}
-    {actions.length > 0 && <section aria-label="Actuaciones" className={s.forms} key={`${revision}-${pqrsRevision}`}>
-      {actions.includes("authorize") && <CaseForm {...form} action="authorize" label="Autorización administrativa">
-        <label>Decisión
-          <select name="outcome" defaultValue="" required>
-            <option value="" disabled>Selecciona una decisión</option>
-            <option value="approved">Aprobar</option>
-            <option value="rejected">Rechazar</option>
-          </select>
-        </label>
-      </CaseForm>}
-      {actions.includes("assign") && <CaseForm {...form} action="assign" label="Asignar responsable">
-        <label>Responsable
-          <select name="responsibleId" defaultValue={responsibleId ?? ""}>
-            <option value="">Sin asignar</option>
-            {responsibleId && !candidates.some(member => member.id === responsibleId) &&
-              <option value={responsibleId} disabled>{entry.responsible} (no disponible)</option>}
-            {candidates.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
-          </select>
-        </label>
-      </CaseForm>}
-      {actions.includes("escalate") && <CaseForm {...form} action="escalate" label="Gestionar escalamiento">
-        <label>Escalamiento
-          <select name="escalated" defaultValue={entry.escalated ? "yes" : "no"}>
-            <option value="no">Sin escalar</option><option value="yes">Escalado</option>
-          </select>
-        </label>
-      </CaseForm>}
-      {actions.includes("deadline") && <CaseForm {...form} action="deadline" label="Gestionar vencimiento">
-        <label>Fecha y hora de vencimiento
-          <input name="dueAt" type="datetime-local" defaultValue={entry.dueAt ? deadlineInput(entry.dueAt) : ""} />
-        </label>
-        <small>Hora de Bogotá. Deja el campo vacío para retirar la fecha.</small>
-      </CaseForm>}
-    </section>}
-    <section className={s.history} aria-labelledby="case-history">
-      <h2 id="case-history">Historial de actuaciones</h2>
-      {events.length || filing ? <ol>{events.map(event => {
-        const item = history(event);
-        return <li key={event.id}>
-          <strong>{item.title}</strong>
-          <small>{event.actor}{event.action === "authorize" && ` (${event.actorRole.toUpperCase()})`} · <time dateTime={event.createdAt}>{timestamp(event.createdAt)}</time></small>
-          <p>{item.previous === item.next ? item.next : <><span>{item.previous}</span> → <span>{item.next}</span></>}</p>
-          {event.reason && <p className={s.reason}>{event.reason}</p>}
-        </li>;
-      })}{filing && <li>
-        <strong>Radicación interna</strong>
-        <small>{filing.filer} · <time dateTime={filing.createdAt}>{timestamp(filing.createdAt)}</time></small>
-        <p>{entry.reference} · {entry.ticket}</p>
-        {filing.evidence.length > 0 && <p>Evidencias: {filing.evidence.map(file => file.name).join(", ")}</p>}
-      </li>}</ol> : <p>Todavía no hay actuaciones registradas.</p>}
-    </section>
-  </>;
+  const schedule = events.find(event => event.action === "schedule");
+  const scheduledTime = schedule && "scheduledAt" in schedule ? schedule.scheduledAt : null;
+  const evidenceInput = canAttachWorkEvidence ? <label>Evidencias (opcional)
+    <input name="evidence" type="file" multiple accept={limits.extensions.join(",")} />
+    <small>Hasta dos PDF, JPG o PNG de 2 MB cada uno.</small>
+  </label> : null;
+  const hasWork = actions.some(action => ["authorize", "schedule", "execute", "verify"].includes(action));
+  return <article className={s.case}>
+    <nav aria-label="Expediente" className={s.links}>
+      <Link href={centralPath}><ArrowLeft aria-hidden />Volver a la central</Link>
+      {entry.source !== "internal" && <Link href={detailUrl(entry)} prefetch={false} className={s.original}>
+        Abrir expediente original<ArrowUpRight aria-hidden />
+      </Link>}
+    </nav>
+    <div className={s.sheet}>
+      <header className={s.heading}>
+        <div className={s.title}>
+          <h1>{entry.subject}</h1>
+          <span className={`status ${s.status}`} data-state={entry.status}>
+            <span className="sr-only">Estado </span>{statusLabel(entry)}
+          </span>
+        </div>
+        <p className={s.subtitle}>{sourceLabels[entry.source]}{entry.source === "catalog" && ` · ${entry.kind}`}
+          {entry.source !== "pqrs" && entry.context && ` · ${entry.context}`}
+          {entry.priority && ` · Prioridad ${workflow.priority[entry.priority].toLowerCase()}`}
+          {entry.pendingReopening && " · Reapertura pendiente"}
+        </p>
+        <Reference value={entry.ticket ? `${entry.reference} / ${entry.ticket}` : entry.reference} />
+      </header>
+      <div className={s.layout}>
+        {filing && <section className={s.filing} aria-label="Radicación">
+          <h2>Radicación</h2>
+          <dl className="facts">
+            <div><dt>Tipo de solicitud</dt><dd>{filing.type.code} · {filing.type.name}</dd></div>
+            <div><dt>Categoría</dt><dd>{filing.type.category.code} · {filing.type.category.name}</dd></div>
+            <div><dt>Solicitante</dt><dd>{filing.requester}</dd></div>
+            <div><dt>Radicó</dt><dd>{filing.filer}</dd></div>
+            <div><dt>Descripción</dt><dd>{filing.description}</dd></div>
+          </dl>
+          {entry.status === "pending_authorization" && <p>Este trámite requiere autorización administrativa antes de su ejecución.</p>}
+          {entry.status === "approved" && filing.type.category.requiresAdminApproval && <p>Ejecución del trámite pendiente.</p>}
+          {filing.evidence.length > 0 && <section aria-label="Evidencias">
+            <h3>Evidencias</h3>
+            <EvidenceList id={entry.id} files={filing.evidence} />
+          </section>}
+        </section>}
+        <aside className={s.side} aria-label="Gestión del expediente">
+          <Tracking {...form} key={id} rows={[
+            { action: "assign", value: entry.responsible ?? "Sin asignar",
+              editor: actions.includes("assign") && <label>Responsable
+                <select name="responsibleId" defaultValue={responsibleId ?? ""}>
+                  <option value="">Sin asignar</option>
+                  {responsibleId && !candidates.some(member => member.id === responsibleId) &&
+                    <option value={responsibleId} disabled>{entry.responsible} (no disponible)</option>}
+                  {candidates.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+                </select>
+              </label> },
+            { action: "escalate", value: entry.escalated ? <strong className={s.alert}>Escalado</strong> : "Sin escalar",
+              editor: actions.includes("escalate") && <label>Escalamiento
+                <select name="escalated" defaultValue={entry.escalated ? "yes" : "no"}>
+                  <option value="no">Sin escalar</option><option value="yes">Escalado</option>
+                </select>
+              </label> },
+            { action: "deadline", value: <>
+              {entry.dueAt ? <time dateTime={entry.dueAt}>{timestamp(entry.dueAt)}</time> : "Sin fecha"}
+              {entry.alert && <strong className={s.alert} data-alert={entry.alert}>{deadlineLabels[entry.alert]}</strong>}
+            </>, editor: actions.includes("deadline") && <label>Fecha y hora de vencimiento
+              <input name="dueAt" type="datetime-local" defaultValue={entry.dueAt ? deadlineInput(entry.dueAt) : ""} />
+              <small>Hora de Bogotá. Deja el campo vacío para retirar la fecha.</small>
+            </label> },
+          ]} />
+          {scheduledTime && <p className={s.scheduled}>Fecha programada
+            <time dateTime={scheduledTime}>{timestamp(scheduledTime)}</time>
+          </p>}
+          {hasWork && <section aria-label="Actuaciones" className={s.work} key={`${revision}-${pqrsRevision}`}>
+            {actions.includes("authorize") && <CaseForm {...form} action="authorize" label="Autorización administrativa">
+              <label>Decisión
+                <select name="outcome" defaultValue="" required>
+                  <option value="" disabled>Selecciona una decisión</option>
+                  <option value="approved">Aprobar</option>
+                  <option value="rejected">Rechazar</option>
+                </select>
+              </label>
+            </CaseForm>}
+            {actions.includes("schedule") && <CaseForm {...form} action="schedule" label={scheduledTime ? "Reprogramar ejecución" : "Programar ejecución"}>
+              <label>Fecha y hora programadas
+                <input name="scheduledAt" type="datetime-local" defaultValue={scheduledTime ? deadlineInput(scheduledTime) : ""} required />
+                <small>Hora de Bogotá.</small>
+              </label>
+              {evidenceInput}
+            </CaseForm>}
+            {actions.includes("execute") && <CaseForm {...form} action="execute" label="Registrar ejecución">
+              <p>Describe la actuación realizada y su resultado.</p>
+              {evidenceInput}
+            </CaseForm>}
+            {actions.includes("verify") && <CaseForm {...form} action="verify" label="Verificar ejecución">
+              <p>Registra qué comprobaste sobre la ejecución.</p>
+              {evidenceInput}
+            </CaseForm>}
+          </section>}
+        </aside>
+        <section className={s.history} aria-labelledby="case-history">
+          <h2 id="case-history">Historial de actuaciones</h2>
+          <ol>
+            {events.map(event => {
+              const item = history(event);
+              const Icon = eventIcons[event.action];
+              return <li key={event.id}>
+                <span className={s.marker}><Icon aria-hidden /></span>
+                <header>
+                  <h3>{item.title}</h3>
+                  <time dateTime={event.createdAt}>{timestamp(event.createdAt)}</time>
+                </header>
+                <p className={s.actor}>{event.actor}{"actorRole" in event && ` (${historyRoles[event.actorRole]})`}</p>
+                <p className={s.change}>
+                  {item.previous !== item.next && <><span>{item.previous}</span><ArrowRight aria-hidden /><span className="sr-only">cambió a</span></>}
+                  <strong>{item.next}</strong>
+                </p>
+                {event.reason && <p className={s.reason}>{event.reason}</p>}
+                {"scheduledAt" in event && event.scheduledAt && <p>Programada para <time dateTime={event.scheduledAt}>{timestamp(event.scheduledAt)}</time></p>}
+                {"evidence" in event && event.evidence.length > 0 && <EvidenceList id={entry.id} files={event.evidence} />}
+              </li>;
+            })}
+            <li>
+              <span className={s.marker}><FileText aria-hidden /></span>
+              <header>
+                <h3>{filing ? "Radicación interna" : "Radicación"}</h3>
+                <time dateTime={entry.createdAt}>{timestamp(entry.createdAt)}</time>
+              </header>
+              {filing ? <>
+                <p className={s.actor}>{filing.filer}</p>
+                <p>{entry.reference} · {entry.ticket}</p>
+                {filing.evidence.length > 0 && <p>Evidencias: {filing.evidence.map(file => file.name).join(", ")}</p>}
+              </> : <p className={s.actor}>{sourceLabels[entry.source]}</p>}
+            </li>
+          </ol>
+        </section>
+      </div>
+    </div>
+  </article>;
 }

@@ -16,6 +16,7 @@ const statuses = [
   "application:pending", "application:approved", "application:declined",
   "catalog:submitted", "catalog:approved", "catalog:declined", "catalog:published", "catalog:applied",
   "internal:filed", "internal:pending_authorization", "internal:approved", "internal:rejected",
+  "internal:scheduled", "internal:executed", "internal:verified",
 ] as const;
 const querySchema = z.strictObject({
   source: z.enum(["", ...sources]).default(""),

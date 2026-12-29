@@ -12,7 +12,10 @@ export function FilingForm({ requestKey, types, canAttach }: InternalRequestOpti
 
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setDraft(new FormData(event.currentTarget));
+    const fields = new FormData(event.currentTarget);
+    const evidence = fields.get("evidence");
+    if (evidence instanceof File && !evidence.name) fields.delete("evidence");
+    setDraft(fields);
   }
 
   return <>

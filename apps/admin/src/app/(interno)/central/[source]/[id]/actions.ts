@@ -1,18 +1,44 @@
 "use server";
 
-import type { CaseAction } from "@ccraices/shared/internal-inbox";
+import type { CaseAction, InternalRequestWorkAction } from "@ccraices/shared/internal-inbox";
 import { revalidatePath } from "next/cache";
 import { panelRequest } from "../../../../api";
 import { casePath, centralPath } from "../../filters";
+import { appendRequestEvidence } from "../../evidence-form";
 
 type State = { error?: string; saved?: boolean };
 
+async function saveWork(id: string, action: InternalRequestWorkAction, revision: number, fields: FormData): Promise<State> {
+  const body = new FormData();
+  body.set("action", action);
+  body.set("revision", String(revision));
+  body.set("reason", String(fields.get("reason") ?? ""));
+  if (action === "schedule") {
+    const date = fields.get("scheduledAt");
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(date)) {
+      return { error: "Indica la fecha y hora programadas." };
+    }
+    body.set("scheduledAt", date + ":00-05:00");
+  }
+  const error = appendRequestEvidence(body, fields);
+  if (error) return { error };
+  const result = await panelRequest(`/requests/${encodeURIComponent(id)}/work`, body);
+  if ("error" in result) return { error: result.error };
+  revalidatePath(centralPath);
+  revalidatePath(casePath("internal", id));
+  return { saved: true };
+}
+
 export async function saveCase(
-  source: string, id: string, action: CaseAction, revision: number, pqrsRevision: number | null, _: State, form: FormData,
+  source: string, id: string, action: CaseAction, revision: number, pqrsRevision: number | null, form: FormData,
 ): Promise<State> {
   const base = { revision, pqrsRevision, reason: form.get("reason") };
   let data;
   switch (action) {
+    case "schedule":
+    case "execute":
+    case "verify":
+      return saveWork(id, action, revision, form);
     case "assign": {
       const responsible = form.get("responsibleId");
       if (typeof responsible !== "string") return { error: "Elige un responsable." };

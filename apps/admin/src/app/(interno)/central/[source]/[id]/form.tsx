@@ -1,24 +1,120 @@
 "use client";
 
 import type { CaseAction } from "@ccraices/shared/internal-inbox";
-import { useActionState, type ReactNode } from "react";
+import { CalendarClock, Check, ChevronsUp, Copy, Pencil, UserRound, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { saveCase } from "./actions";
 import s from "./management.module.css";
 
-export function CaseForm({ source, id, action, revision, pqrsRevision, label, children }: {
-  source: string; id: string; action: CaseAction; revision: number; pqrsRevision: number | null; label: string; children: ReactNode;
+export function Reference({ value }: { value: string }) {
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  return <div className={s.reference}>
+    <span>{value}</span>
+    <button type="button" aria-label="Copiar referencia" title="Copiar referencia" onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(value);
+        setNotice("Copiada");
+      } catch {
+        setNotice("Selecciona la referencia para copiarla.");
+      }
+    }}>{notice === "Copiada" ? <Check aria-hidden /> : <Copy aria-hidden />}</button>
+    <span role="status">{notice}</span>
+  </div>;
+}
+
+type FormProps = {
+  source: string; id: string; action: CaseAction; revision: number; pqrsRevision: number | null;
+  label: string; children: ReactNode;
+};
+
+export function CaseForm({ source, id, action, revision, pqrsRevision, label, children, onClose }: FormProps & {
+  onClose?: () => void;
 }) {
-  const [state, submit, pending] = useActionState(saveCase.bind(null, source, id, action, revision, pqrsRevision), {});
-  return <form action={submit} aria-label={label} className={s.form}>
+  const [state, setState] = useState<{ error?: string; saved?: boolean }>({});
+  const [pending, startTransition] = useTransition();
+  const [invalidReason, setInvalidReason] = useState(false);
+  const errorId = useId();
+
+  return <form method="post" aria-label={label} className={s.form} onSubmit={event => {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const reason = String(fields.get("reason") ?? "").replace(/[\r\n\t]+/g, " ").trim();
+    if (reason.length < 3) {
+      setInvalidReason(true);
+      event.currentTarget.querySelector("textarea")?.focus();
+      return;
+    }
+    fields.set("reason", reason);
+    const evidence = fields.get("evidence");
+    if (evidence instanceof File && !evidence.name) fields.delete("evidence");
+    startTransition(async () => {
+      const result = await saveCase(source, id, action, revision, pqrsRevision, fields);
+      setState(result);
+      if (result.saved) onClose?.();
+    });
+  }}>
     <fieldset disabled={pending}>
-      <legend>{label}</legend>
+      <legend className={onClose ? "sr-only" : undefined}>{label}</legend>
       {children}
       <label>Motivo
-        <input name="reason" minLength={3} maxLength={500} required />
+        <textarea name="reason" maxLength={500} rows={2} aria-required="true" placeholder="Explica el motivo del cambio"
+          aria-invalid={invalidReason} aria-describedby={invalidReason ? errorId : undefined}
+          onChange={event => { if (event.target.value.trim().length >= 3) setInvalidReason(false); }} />
       </label>
+      {invalidReason && <p role="alert" id={errorId}>Escribe un motivo de al menos 3 caracteres.</p>}
       {state.error && <p role="alert">{state.error}</p>}
       {state.saved && <p role="status">Actuación guardada.</p>}
-      <button className="button">{pending ? "Guardando…" : "Guardar"}</button>
+      <footer>
+        <button className="button">{pending ? "Guardando…" : "Guardar cambios"}</button>
+        {onClose && <button type="button" onClick={onClose}>Cancelar</button>}
+      </footer>
     </fieldset>
   </form>;
+}
+
+const properties = {
+  assign: { title: "Responsable", label: "Asignar responsable", icon: UserRound },
+  escalate: { title: "Escalamiento", label: "Gestionar escalamiento", icon: ChevronsUp },
+  deadline: { title: "Vencimiento", label: "Gestionar vencimiento", icon: CalendarClock },
+};
+
+type Property = keyof typeof properties;
+type Row = { action: Property; value: ReactNode; editor?: ReactNode };
+
+export function Tracking({ rows, ...form }: Pick<FormProps, "source" | "id" | "revision" | "pqrsRevision"> & { rows: Row[] }) {
+  const [active, setActive] = useState<Property | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const prefix = useId();
+  function close() {
+    trigger.current?.focus({ preventScroll: true });
+    setActive(null);
+  }
+  return <section aria-label="Seguimiento" className={s.tracking}>
+    <h2>Seguimiento</h2>
+    {rows.map(({ action, value, editor }) => {
+      const { title, label, icon: Icon } = properties[action];
+      const open = active === action;
+      const info = <><Icon aria-hidden /><span><span className={s.property}>{title}</span>{value}</span></>;
+      return <div className={s.row} key={action} onKeyDown={event => {
+        if (open && event.key === "Escape" && !event.defaultPrevented) close();
+      }}>
+        {editor ? <>
+          <button type="button" className={s.toggle} aria-label={label} aria-expanded={open}
+            aria-controls={prefix + action} aria-describedby={prefix + action + "-value"}
+            ref={open ? trigger : null} onClick={() => setActive(open ? null : action)}>
+            <span id={prefix + action + "-value"} className={s.info}>{info}</span>
+            {open ? <X aria-hidden /> : <Pencil aria-hidden />}
+          </button>
+          <div id={prefix + action} hidden={!open}>
+            {open && <CaseForm {...form} key={`${form.revision}-${form.pqrsRevision}`} action={action} label={label} onClose={close}>{editor}</CaseForm>}
+          </div>
+        </> : <div className={s.info}>{info}</div>}
+      </div>;
+    })}
+  </section>;
 }

@@ -126,8 +126,8 @@ li:last-child .row { border-radius: 0 0 16px 16px; }
 .row-state { display: grid; gap: 5px; }
 .pagination { justify-content: center; padding: 15px; gap: 24px; }
 .status { display: inline-block; width: fit-content; padding: 4px 9px; border-radius: 7px; background: #f1f0ec; color: #696157; font: 630 12px/1.45 var(--sans); }
-.status[data-state="pending"], .status[data-state="pending_authorization"] { background: #fff1cf; color: #85520f; }
-.status[data-state="accepted"], .status[data-state="approved"] { background: #e7f0e1; color: #395c34; }
+.status[data-state="pending"], .status[data-state="pending_authorization"], .status[data-state="scheduled"] { background: #fff1cf; color: #85520f; }
+.status[data-state="accepted"], .status[data-state="approved"], .status[data-state="verified"] { background: #e7f0e1; color: #395c34; }
 .status[data-state="correction"], .status[data-state="declined"], .status[data-state="rejected"] { background: #faebe7; color: var(--error); }
 
 @keyframes enter { from { opacity: 0; transform: translateY(4px); } }

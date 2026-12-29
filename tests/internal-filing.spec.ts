@@ -93,6 +93,7 @@ test("Radica y autoriza trámites del Anexo C con evidencia privada e historial"
     expect(await duplicate.json()).toEqual(await first.json());
     expect((await request.post(api + "/internal/requests", { headers, multipart: { ...payload, subject: tag + " distinto" } })).status()).toBe(409);
 
+    await page.getByRole("button", { name: "Gestionar escalamiento" }).click();
     const escalation = page.getByRole("form", { name: "Gestionar escalamiento" });
     await escalation.getByLabel("Escalamiento").selectOption("yes");
     await escalation.getByLabel("Motivo").fill("Requiere seguimiento interno.");
@@ -167,6 +168,141 @@ test("Radica y autoriza trámites del Anexo C con evidencia privada e historial"
       }
       await db.internalStaffAccess.deleteMany({ where: { customerId: { in: reviewers } } });
       await db.customer.deleteMany({ where: { id: { in: reviewers } } });
+    } finally {
+      await db.$disconnect();
+    }
+  }
+});
+
+test("Programa, registra y verifica la ejecución con permisos y evidencias por actuación", async ({ context, page, request }) => {
+  test.setTimeout(90_000);
+  const db = openDemoDatabase();
+  const key = randomBytes(5).toString("hex");
+  const caseId = randomUUID();
+  const subject = "Seguimiento SOL " + key;
+  const token = randomBytes(32).toString("hex");
+  const headers = { authorization: "Bearer " + token };
+  const actorIds: string[] = [];
+  const caseUrl = api + "/internal/cases/internal/" + caseId;
+  const actionUrl = api + "/internal/requests/" + caseId + "/work";
+  const pdf = samplePdf();
+  const date = new Date(Date.now() + 2 * 24 * 60 * 60_000).toISOString().slice(0, 16);
+  const alternative = new Date(Date.now() + 3 * 24 * 60 * 60_000).toISOString().slice(0, 16);
+  const send = (action: string, revision: number, extra: Record<string, string> = {}) =>
+    request.post(actionUrl, { headers, multipart: {
+      action, revision: String(revision), reason: "Seguimiento del trámite de prueba.", ...extra,
+    } });
+
+  try {
+    const email = "ejecucion-" + key + "@example.test";
+    const actor = await db.customer.create({ data: {
+      name: "Operador " + key, email, googleFirebaseUid: email,
+      internalStaff: { create: { role: "employee", permissions: ["requests.read", "requests.schedule", "requests.attach"] } },
+      sessions: { create: { audience: "internal", expiresAt: new Date(Date.now() + 900_000),
+        tokenDigest: createHash("sha256").update(token).digest("hex") } },
+    } });
+    actorIds.push(actor.id);
+    const a1 = await db.customer.create({ data: { name: "Administrador de prueba", email: "autoriza-" + email,
+      googleFirebaseUid: "autoriza-" + email, internalStaff: { create: { role: "a1" } } } });
+    actorIds.push(a1.id);
+    await db.internalRequest.create({ data: {
+      id: caseId, requestKey: randomUUID(), requestDigest: "1".repeat(64), typeCode: "SOL-23",
+      subject, description: "Solicitud de soporte ficticia para probar el seguimiento.", requester: "Solicitante de prueba",
+      filerId: actor.id, filerName: actor.name,
+      decision: { create: { actorId: a1.id, actorRole: "a1", actorName: a1.name, outcome: "approved", reason: "Trabajo autorizado." } },
+    } });
+    const grant = (...permissions: string[]) => db.internalStaffAccess.update({
+      where: { customerId: actor.id }, data: { permissions: ["requests.read", ...permissions] },
+    });
+    await context.addCookies([{ name: "raices_internal", value: token, url: admin, httpOnly: true }]);
+    await page.goto(admin + "/central/internal/" + caseId);
+    const schedule = page.getByRole("form", { name: "Programar ejecución" });
+    await expect(schedule).toBeVisible();
+    expect((await send("execute", 0)).status()).toBe(403);
+    expect((await send("schedule", 0, { scheduledAt: "2000-01-01T10:00:00-05:00" })).status()).toBe(400);
+
+    await schedule.getByLabel("Fecha y hora programadas").fill(date);
+    await schedule.getByLabel("Motivo").fill("Se acordó la fecha del trabajo.");
+    await schedule.getByLabel("Evidencias").setInputFiles({ name: "Plan de trabajo.pdf", mimeType: "application/pdf", buffer: pdf });
+    await schedule.getByRole("button", { name: "Guardar" }).click();
+    const history = page.getByRole("region", { name: "Historial de actuaciones" });
+    await expect(history).toContainText("Se acordó la fecha del trabajo.");
+    await expect(history).toContainText("Plan de trabajo.pdf");
+    await expect(page.getByRole("form", { name: "Registrar ejecución" })).toHaveCount(0);
+
+    const reschedule = page.getByRole("form", { name: "Reprogramar ejecución" });
+    await reschedule.getByLabel("Fecha y hora programadas").fill(alternative);
+    await reschedule.getByLabel("Motivo").fill("Se ajustó la fecha con el solicitante.");
+    await reschedule.getByRole("button", { name: "Guardar" }).click();
+    await expect(history).toContainText("Reprogramación");
+
+    await grant("requests.execute");
+    expect((await send("schedule", 2, { scheduledAt: date + ":00-05:00" })).status()).toBe(403);
+    expect((await send("execute", 1)).status()).toBe(409);
+    const executionPayload = {
+      action: "execute", revision: "2", reason: "Se corrigió el problema reportado.",
+      evidenceNames: JSON.stringify(["Resultado.pdf"]),
+      evidence: { name: "resultado.pdf", mimeType: "application/pdf", buffer: pdf },
+    };
+    expect((await request.post(actionUrl, { headers, multipart: executionPayload })).status()).toBe(403);
+    await grant("requests.execute", "requests.attach");
+    await page.reload();
+    const execute = page.getByRole("form", { name: "Registrar ejecución" });
+    await execute.getByLabel("Motivo").fill(executionPayload.reason);
+    await execute.getByLabel("Evidencias").setInputFiles({
+      name: "Resultado.pdf", mimeType: "application/pdf", buffer: pdf,
+    });
+    await execute.getByRole("button", { name: "Guardar" }).click();
+    await expect(history).toContainText("Resultado.pdf");
+    // Simulate a clock adjustment between revisions on this disposable case.
+    await db.internalRequestWorkEvent.updateMany({
+      where: { requestId: caseId, revision: 3 }, data: { createdAt: new Date(Date.now() - 60_000) },
+    });
+    expect((await send("verify", 3)).status()).toBe(403);
+    expect((await send("execute", 3)).status()).toBe(409);
+
+    await grant("requests.verify", "requests.attach");
+    await page.reload();
+    const verify = page.getByRole("form", { name: "Verificar ejecución" });
+    await verify.getByLabel("Motivo").fill("Se comprobó la corrección con el solicitante.");
+    await verify.getByLabel("Evidencias").setInputFiles({ name: "Verificación.pdf", mimeType: "application/pdf", buffer: pdf });
+    await verify.getByRole("button", { name: "Guardar" }).click();
+    await expect(history).toContainText("Se comprobó la corrección con el solicitante.");
+    await expect(history.getByRole("heading", { level: 3 })).toHaveText([
+      "Verificación", "Ejecución", "Reprogramación", "Programación", "Autorización administrativa", "Radicación interna",
+    ]);
+    await expect(verify).toHaveCount(0);
+    const detail = await request.get(caseUrl, { headers });
+    await expect(detail).toBeOK();
+    const body: InternalCaseDetail = await detail.json();
+    expect(body).toMatchObject({ entry: { status: "verified" }, revision: 4, filing: { evidence: [] }, actions: [] });
+    expect(body.events.map(event => event.action)).toEqual(["verify", "execute", "schedule", "schedule", "authorize"]);
+    expect(body.events[0]).toMatchObject({ actor: actor.name, actorRole: "employee", previous: "executed",
+      evidence: [{ name: "Verificación.pdf" }] });
+    expect(body.events[2]).toMatchObject({ previous: "scheduled", scheduledAt: new Date(alternative + ":00-05:00").toISOString() });
+    expect(body.events[3]).toMatchObject({ previous: "approved", scheduledAt: new Date(date + ":00-05:00").toISOString() });
+    await history.getByRole("button", { name: /Verificación\.pdf/ }).click();
+    const modal = page.getByRole("dialog", { name: "Verificación.pdf" });
+    const previewUrl = await modal.locator("iframe").getAttribute("src");
+    const preview = await context.request.get(admin + previewUrl);
+    await expect(preview).toBeOK();
+    expect(await preview.body()).toEqual(pdf);
+    await modal.getByRole("button", { name: "Cerrar vista previa" }).click();
+    await page.goto(admin + "/central?origen=internal&estado=internal%3Averified&q=" + encodeURIComponent(subject));
+    await expect(page.getByRole("link", { name: new RegExp(subject) })).toBeVisible();
+    await grant();
+    expect((await send("verify", 4)).status()).toBe(403);
+    await db.internalStaffAccess.update({ where: { customerId: actor.id }, data: { active: false } });
+    expect((await context.request.get(admin + previewUrl)).status()).toBe(404);
+  } finally {
+    try {
+      await db.internalRequestEvidence.deleteMany({ where: { requestId: caseId } });
+      await db.internalRequestWorkEvent.deleteMany({ where: { requestId: caseId } });
+      await db.internalCaseManagement.deleteMany({ where: { source: "internal", caseId } });
+      await db.internalRequestDecision.deleteMany({ where: { requestId: caseId } });
+      await db.internalRequest.deleteMany({ where: { id: caseId } });
+      await db.internalStaffAccess.deleteMany({ where: { customerId: { in: actorIds } } });
+      await db.customer.deleteMany({ where: { id: { in: actorIds } } });
     } finally {
       await db.$disconnect();
     }

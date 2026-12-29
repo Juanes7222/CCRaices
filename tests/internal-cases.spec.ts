@@ -93,7 +93,25 @@ test("La central gestiona expedientes y notifica al responsable con los permisos
     await page.getByRole("link", { name: "Gestionar expediente " + identifiers.application }).click();
     await expect(page.getByRole("heading", { name: tag + " Taller" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+    const tracking = page.getByRole("region", { name: "Seguimiento" });
+    await page.evaluate(() => {
+      let value = "";
+      Object.defineProperty(navigator, "clipboard", { value: {
+        writeText: async (text: string) => { value = text; },
+        readText: async () => value,
+      } });
+    });
+    await page.getByRole("button", { name: "Copiar referencia" }).click();
+    await expect(page.getByText("Copiada", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(identifiers.application);
+    const assignButton = tracking.getByRole("button", { name: "Asignar responsable" });
+    await expect(tracking.getByRole("form")).toHaveCount(0);
+    await assignButton.press("Enter");
     const assignment = page.getByRole("form", { name: "Asignar responsable" });
+    await assignment.getByLabel("Motivo").press("Escape");
+    await expect(assignButton).toBeFocused();
+    await expect(assignButton).toHaveAttribute("aria-expanded", "false");
+    await assignButton.click();
     await assignment.getByLabel("Responsable").selectOption(employee.id);
     await assignment.getByLabel("Motivo").fill("El empleado verificará la postulación.");
     await assignment.getByRole("button", { name: "Guardar" }).click();
@@ -103,6 +121,9 @@ test("La central gestiona expedientes y notifica al responsable con los permisos
     expect(assigned.events[0]).toMatchObject({ action: "assign", previous: null, next: { id: employee.id, name: employeeName }, actor: reviewer.name });
     expect((await change("application", employeeToken, assigned, { action: "assign", responsibleId: null, reason: "Retiro sin permiso." })).status()).toBe(403);
 
+    await expect(assignButton).toHaveAttribute("aria-expanded", "false");
+    await expect(assignButton).toContainText(employeeName);
+    await tracking.getByRole("button", { name: "Gestionar escalamiento" }).click();
     const escalation = page.getByRole("form", { name: "Gestionar escalamiento" });
     await escalation.getByLabel("Escalamiento").selectOption("yes");
     await escalation.getByLabel("Motivo").fill("La postulación requiere apoyo.");
@@ -132,6 +153,7 @@ test("La central gestiona expedientes y notifica al responsable con los permisos
       await expect(link).toHaveAttribute("href", "/central/application/" + identifiers.application);
       await link.click();
       await expect(employeePage.getByRole("heading", { name: tag + " Taller" })).toBeVisible();
+      await expect(employeePage.getByRole("region", { name: "Seguimiento" }).getByRole("button")).toHaveCount(0);
       const readNotice = (await notifications(employeeToken)).find(notice => notice.kind === "escalated")!;
       expect(readNotice.readAt).not.toBeNull();
       expect((await markRead(readNotice.id, employeeToken)).status()).toBe(204);
@@ -139,9 +161,15 @@ test("La central gestiona expedientes y notifica al responsable con los permisos
       await employeeContext.close();
     }
 
+    const deadlineButton = tracking.getByRole("button", { name: "Gestionar vencimiento" });
+    await deadlineButton.click();
     const deadline = page.getByRole("form", { name: "Gestionar vencimiento" });
     await deadline.getByLabel("Fecha y hora de vencimiento").fill("2020-02-03T14:25");
-    await deadline.getByLabel("Motivo").fill("Fecha de revisión acordada.");
+    await deadline.getByRole("button", { name: "Guardar" }).click();
+    await expect(deadline.getByRole("alert")).toContainText("motivo");
+    await expect(deadline.getByLabel("Motivo")).toBeFocused();
+    await expect(deadline.getByLabel("Fecha y hora de vencimiento")).toHaveValue("2020-02-03T14:25");
+    await deadline.getByLabel("Motivo").fill("Fecha de revisión\nacordada.");
     await deadline.getByRole("button", { name: "Guardar" }).click();
     await expect(page.getByText("Fecha de revisión acordada.")).toBeVisible();
     expect((await read("application", a1)).entry.dueAt).toBe("2020-02-03T19:25:00.000Z");
@@ -227,6 +255,7 @@ test("La central gestiona expedientes y notifica al responsable con los permisos
     await db.pqrsStaff.update({ where: { id: staffIds[1] }, data: { active: false } });
     expect((await notifications(employeeToken)).some(notice => notice.source === "pqrs")).toBe(false);
 
+    await deadlineButton.click();
     await deadline.getByLabel("Fecha y hora de vencimiento").fill("");
     await deadline.getByLabel("Motivo").fill("Se retira la fecha acordada.");
     await deadline.getByRole("button", { name: "Guardar" }).click();

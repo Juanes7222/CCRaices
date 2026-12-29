@@ -37,12 +37,18 @@ export async function internalRequestOptions(db: DB, actor: CustomerProfile): Pr
   return { types: rows.map(requestType), canAttach: hasPermission(access, "requests.attach") };
 }
 
-function readEvidenceNames(value: string | undefined, length: number) {
+export function readRequestEvidence(value: string | undefined, files: UploadedDocument[]) {
+  let names: string[];
   try {
-    return z.array(z.string()).length(length).parse(JSON.parse(value ?? "[]"));
+    names = z.array(z.string()).length(files.length).parse(JSON.parse(value ?? "[]"));
   } catch {
     throw new BadRequestException("Revisa los nombres de las evidencias.");
   }
+  return files.map((file, position) => ({ ...readPrivateDocument(names[position], file, limits), position }));
+}
+
+export async function lockInternalRequest(tx: Pick<DB, "$queryRaw">, id: string) {
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"raices:internal-request:" + id.toLowerCase()}, 0))::text`;
 }
 
 export async function fileInternalRequest(db: DB, actor: CustomerProfile, body: unknown, files: UploadedDocument[] = []) {
@@ -53,8 +59,7 @@ export async function fileInternalRequest(db: DB, actor: CustomerProfile, body: 
     throw new ForbiddenException("Tu cuenta no tiene permiso para adjuntar evidencias.");
   }
   const { evidenceNames, ...input } = parsed.data;
-  const names = readEvidenceNames(evidenceNames, files.length);
-  const evidence = files.map((file, position) => ({ ...readPrivateDocument(names[position], file, limits), position }));
+  const evidence = readRequestEvidence(evidenceNames, files);
   const digest = createHash("sha256").update(JSON.stringify({
     ...input,
     evidence: evidence.map(file => ({ name: file.name, hash: createHash("sha256").update(file.content).digest("hex") })),
@@ -85,7 +90,7 @@ export async function fileInternalRequest(db: DB, actor: CustomerProfile, body: 
 export async function internalFiling(db: Pick<DB, "internalRequest">, id: string): Promise<NonNullable<InternalCaseDetail["filing"]>> {
   const row = await db.internalRequest.findUniqueOrThrow({
     where: { id }, select: { type: { select: typeFields }, requester: true, description: true, filerName: true, createdAt: true,
-      evidence: { orderBy: { position: "asc" }, select: { id: true, name: true, byteSize: true } } },
+      evidence: { where: { workRevision: null }, orderBy: { position: "asc" }, select: { id: true, name: true, byteSize: true } } },
   });
   return { type: requestType(row.type), requester: row.requester, description: row.description,
     filer: row.filerName, createdAt: row.createdAt.toISOString(), evidence: row.evidence };

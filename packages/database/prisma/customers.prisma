@@ -26,6 +26,7 @@ model Customer {
   managedInternalCases InternalCaseManagement[]
   filedInternalRequests InternalRequest[]
   internalRequestDecisions InternalRequestDecision[]
+  internalRequestWorkEvents InternalRequestWorkEvent[]
   internalCaseNotices InternalCaseNotice[]
   internalCaseNoticeReads InternalCaseNoticeRead[]
   catalogGrants CatalogGrant[]

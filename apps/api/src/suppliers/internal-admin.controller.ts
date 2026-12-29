@@ -57,6 +57,17 @@ export class InternalAccessController {
     return this.catalog.fileRequest(request.customer, body, files);
   }
 
+  @Post("requests/:id/work")
+  @UseGuards(InternalSessionGuard)
+  @UseInterceptors(InternalRequestEvidenceUpload)
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  recordRequestWork(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown,
+    @UploadedFiles() files?: UploadedDocument[],
+  ) {
+    return this.catalog.recordRequestWork(request.customer, id, body, files);
+  }
+
   @Get("requests/:id/evidence/:evidenceId")
   @UseGuards(InternalSessionGuard)
   @Header("Cache-Control", "private, no-store")

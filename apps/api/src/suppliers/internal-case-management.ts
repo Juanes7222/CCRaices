@@ -10,7 +10,8 @@ import { hasPermission, requireInternalChange, requireInternalPermission, rolePe
 import { databaseTime } from "../orders/order-state";
 import { activePqrsStaff, caseModule, queryInbox, serializeEntry, sourceSchema } from "./internal-inbox";
 import { lockSupplierAccount } from "./supplier-access";
-import { internalFiling } from "./internal-request-filing";
+import { internalFiling, lockInternalRequest } from "./internal-request-filing";
+import { availableWork, requestWorkHistory } from "./internal-request-work";
 
 type DB = ReturnType<typeof createPrismaClient>;
 type Tx = Omit<DB, "$connect" | "$disconnect" | "$on" | "$use" | "$extends" | "$transaction">;
@@ -85,14 +86,23 @@ async function caseEvents(tx: Tx, key: ReturnType<typeof caseKey>): Promise<Case
     actor: event.actorName, reason: event.reason, createdAt: event.createdAt.toISOString(),
   } as CaseEvent));
   if (key.source === "internal") {
+    // Management and work share a revision sequence even if the database clock moves backwards.
+    const work = await requestWorkHistory(tx, key.caseId);
+    managed.push(...work);
+    const eventRevision = (event: CaseEvent) => Number(event.id.split("-").at(-1));
+    managed.sort((a, b) => eventRevision(b) - eventRevision(a));
     const decision = await tx.internalRequestDecision.findUnique({ where: { requestId: key.caseId },
       select: { actorName: true, actorRole: true, outcome: true, reason: true, createdAt: true } });
     if (decision && (decision.actorRole === "a1" || decision.actorRole === "a2")) {
-      managed.push({
+      // The decision has no revision. It necessarily precedes all work on the request.
+      const createdAt = decision.createdAt.toISOString();
+      const firstWork = work.at(-1);
+      const afterWork = firstWork ? managed.indexOf(firstWork) + 1 : 0;
+      const older = managed.findIndex((event, index) => index >= afterWork && event.createdAt < createdAt);
+      managed.splice(older < 0 ? managed.length : older, 0, {
         id: "authorization", action: "authorize", actor: decision.actorName, actorRole: decision.actorRole,
-        next: decision.outcome, reason: decision.reason, createdAt: decision.createdAt.toISOString(),
+        next: decision.outcome, reason: decision.reason, createdAt,
       });
-      managed.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     }
   }
   if (key.source !== "pqrs") return managed;
@@ -118,10 +128,14 @@ export async function readInternalCase(db: DB, actor: CustomerProfile, source: s
     if (row.source === "internal" && row.status === "pending_authorization" && hasPermission(access, "requests.authorize")) {
       allowed.push("authorize");
     }
+    if (row.source === "internal") {
+      allowed.push(...availableWork(row.status).filter(action => hasPermission(access, `requests.${action}`)));
+    }
     const candidates = allowed.includes("assign") ? await eligibleStaff(tx, key.source) : [];
     return { entry: serializeEntry(row), revision: row.revision, pqrsRevision: row.pqrsRevision,
       responsibleId: row.responsibleId, actions: allowed, candidates, events: await caseEvents(tx, key),
-      filing: key.source === "internal" ? await internalFiling(tx, id) : undefined };
+      filing: key.source === "internal" ? await internalFiling(tx, id) : undefined,
+      canAttachWorkEvidence: key.source === "internal" && hasPermission(access, "requests.attach") };
   }, { isolationLevel: "RepeatableRead" });
 }
 
@@ -131,7 +145,7 @@ async function lockCase(tx: Tx, { source, caseId }: ReturnType<typeof caseKey>) 
   } else if (source === "catalog") {
     await tx.$queryRaw`SELECT id FROM public.supplier_catalog_requests WHERE id = ${caseId}::uuid FOR NO KEY UPDATE`;
   } else if (source === "internal") {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"raices:internal-request:" + caseId}, 0))::text`;
+    await lockInternalRequest(tx, caseId);
   } else {
     const application = await tx.supplierApplication.findUnique({
       where: { id: caseId, storeId: null, businessName: { not: null } }, select: { customerId: true },

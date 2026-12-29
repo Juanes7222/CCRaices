@@ -1,11 +1,14 @@
 import type { PqrsPriority, PqrsStatus } from "./pqrs";
 import type { SupplierApplicationStatus } from "./suppliers";
 import type { CatalogQueueStatus, CatalogRequestKind } from "./supplier-catalog";
+import type { InternalRole } from "./internal-permissions";
 
 export type InboxSource = "pqrs" | "application" | "catalog" | "internal";
 export type DeadlineAlert = "overdue" | "soon";
-export type CaseAction = "assign" | "escalate" | "deadline" | "authorize";
+export type InternalRequestWorkAction = "schedule" | "execute" | "verify";
+export type CaseAction = "assign" | "escalate" | "deadline" | "authorize" | InternalRequestWorkAction;
 export type InternalRequestOutcome = "approved" | "rejected";
+export type InternalRequestStatus = "filed" | "pending_authorization" | InternalRequestOutcome | "scheduled" | "executed" | "verified";
 export interface CaseResponsible {
   id: string;
   name: string;
@@ -27,7 +30,7 @@ export type InternalInboxEntry<TDate = string> = InboxEntry<TDate> & (
   | { source: "pqrs"; status: PqrsStatus; ticket: string; kind: string; priority: PqrsPriority; pendingReopening: boolean }
   | { source: "application"; status: SupplierApplicationStatus; ticket: null; kind: null; priority: null; pendingReopening: false }
   | { source: "catalog"; status: CatalogQueueStatus | "applied"; ticket: null; kind: CatalogRequestKind; priority: null; pendingReopening: false }
-  | { source: "internal"; status: "filed" | "pending_authorization" | InternalRequestOutcome; ticket: string; kind: string; priority: null; pendingReopening: false }
+  | { source: "internal"; status: InternalRequestStatus; ticket: string; kind: string; priority: null; pendingReopening: false }
 );
 
 export interface InternalInbox {
@@ -49,6 +52,8 @@ export type CaseChange =
   | { action: "escalate"; previous: boolean; next: boolean }
   | { action: "deadline"; previous: string | null; next: string | null }
   | { action: "authorize"; next: InternalRequestOutcome; actorRole: "a1" | "a2" }
+  | { action: InternalRequestWorkAction; previous: "approved" | "scheduled" | "executed";
+      scheduledAt: string | null; actorRole: InternalRole; evidence: CaseEvidence[] }
   | { action: "pqrs_activity"; previous: PqrsActivityState; next: PqrsActivityState };
 
 export type CaseEvent = CaseChange & { id: string; actor: string; reason: string; createdAt: string };
@@ -61,14 +66,21 @@ export interface InternalCaseDetail {
   actions: CaseAction[];
   candidates: CaseResponsible[];
   events: CaseEvent[];
+  canAttachWorkEvidence?: boolean;
   filing?: {
     type: InternalRequestType;
     description: string;
     requester: string;
     filer: string;
     createdAt: string;
-    evidence: { id: string; name: string; byteSize: number }[];
+    evidence: CaseEvidence[];
   };
+}
+
+export interface CaseEvidence {
+  id: string;
+  name: string;
+  byteSize: number;
 }
 
 export interface InternalRequestType {

@@ -157,6 +157,8 @@ A1 y A2 pueden consultar, radicar y adjuntar. En **Equipo**, los empleados recib
 
 Con el panel, la API y la base demo en ejecución, `pnpm test:internal-filing` verifica la radicación, el reintento, el historial y el acceso a las evidencias.
 
+Una solicitud aprobada se puede **Programar**, luego **Registrar ejecución** y finalmente **Verificar ejecución**. Se puede reprogramar antes de registrar la ejecución. La fecha programada se ingresa en hora de Bogotá. A1 y A2 tienen acceso a los tres pasos, y **Equipo** permite delegarlos por separado. Cada actuación guarda el motivo, el estado anterior y el nuevo, el autor, su rol y la fecha. Con permiso de adjuntar, admite hasta dos evidencias privadas que se consultan desde el historial de esa actuación. El registro de ejecución documenta el trabajo realizado en el módulo o canal correspondiente.
+
 ### Equipo y permisos de la central
 
 El operador de la base demo asigna A1 o A2 a cuentas Raíces ya vinculadas con Google. Cada asignación queda registrada con su motivo.

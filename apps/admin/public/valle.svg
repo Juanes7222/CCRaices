@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 200" fill="none">
+  <defs>
+    <pattern id="crop" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(28)">
+      <path d="M0 0V6" stroke="#af8b67" stroke-width="1.4"/>
+    </pattern>
+    <g id="palm" fill="currentColor">
+      <path d="M-2 0Q3-55-5-107Q5-55 2 0Z"/>
+      <path transform="translate(-5 -106)" d="M0 0Q-16-20-32 1Q-15-10 0 0Q-19-5-20 20Q-13 4 0 0Q-7 7-3 19Q-3 7 0 0Q17 2 21 18Q23-2 0 0Q17-10 33 0Q20-18 0 0Q5-14 19-16Q6-19 0 0Q-7-19-21-17Q-7-12 0 0Z"/>
+    </g>
+    <path id="hill" d="M109 200Q165 161 254 158Q375 154 423 200Z"/>
+    <g id="house">
+      <path fill="#fffefa" d="M0 0V-15L9-24L18-15V0Z"/>
+      <path fill="#efdbbb" d="M18 0V-15H39V0Z"/>
+      <path fill="#99502e" d="M-3-14L8-26H32L43-14H17L8-23L0-14Z"/>
+      <path fill="#583524" d="M6 0V-11H11V0ZM22-11H26V-6H22ZM31-11H35V-6H31Z"/>
+    </g>
+  </defs>
+  <circle cx="346" cy="87" r="51" fill="#edce9a"/>
+  <g stroke="#99502e" stroke-width="1.6" stroke-linecap="round">
+    <path d="M239 56q7-2 11 4q1-7 9-9m19-11q5-2 8 3q2-5 7-6m-19 30q5-2 8 3q2-6 8-6"/>
+  </g>
+  <path fill="#e9dcca" d="M80 200Q145 150 191 131T281 95Q299 84 326 97T404 82Q467 28 540 62V200Z"/>
+  <path fill="#d8c6a8" d="M174 200Q221 101 290 119T389 104Q467 51 540 82V200Z"/>
+  <path fill="#c1c1a0" d="M85 200Q153 155 183 141Q225 118 259 131T354 159Q411 155 540 87V200Z"/>
+  <path fill="#858d69" d="M258 200Q324 147 397 129Q475 100 540 114V200Z"/>
+  <g color="#667951">
+    <use href="#palm" transform="translate(390 144) scale(.52)"/>
+    <use href="#palm" transform="translate(459 161) scale(1.14)"/>
+    <use href="#palm" transform="translate(494 151) scale(.81)"/>
+    <use href="#palm" transform="translate(194 172) scale(.56)"/>
+  </g>
+  <use href="#house" transform="translate(241 157) scale(.82)"/>
+  <use href="#house" transform="translate(283 161) scale(.6)"/>
+  <path fill="#a6a786" d="M0 200Q144 157 221 150Q311 139 453 200Z"/>
+  <use href="#hill" fill="#efdbbb"/>
+  <use href="#hill" fill="url(#crop)"/>
+  <path fill="#667951" d="M299 200Q416 128 540 135V200Z"/>
+  <g stroke="#c1c1a0" stroke-width="1.3">
+    <path d="M324 200Q434 140 540 141M349 200Q452 149 540 148M377 200Q454 161 540 155M409 200Q478 166 540 164M442 200Q494 177 540 175M476 200Q510 186 540 186"/>
+  </g>
+</svg>

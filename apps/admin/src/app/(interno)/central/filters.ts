@@ -27,7 +27,8 @@ export const statuses = {
   pqrs: workflow.status,
   application: { pending: "Pendiente", approved: "Aprobación preliminar", declined: "Rechazada" },
   catalog: { submitted: "En revisión", approved: "Aprobada", declined: "Rechazada", published: "Publicada", applied: "Aplicada" },
-  internal: { filed: "Radicada", pending_authorization: "Pendiente de autorización", approved: "Aprobada", rejected: "Rechazada" },
+  internal: { filed: "Radicada", pending_authorization: "Pendiente de autorización", approved: "Aprobada", rejected: "Rechazada",
+    scheduled: "Programada", executed: "Ejecutada", verified: "Verificada" },
 };
 
 type Search = Record<string, string | string[] | undefined>;
