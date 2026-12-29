@@ -4,7 +4,8 @@ import type { CatalogQueueStatus, CatalogRequestKind } from "./supplier-catalog"
 
 export type InboxSource = "pqrs" | "application" | "catalog" | "internal";
 export type DeadlineAlert = "overdue" | "soon";
-export type CaseAction = "assign" | "escalate" | "deadline";
+export type CaseAction = "assign" | "escalate" | "deadline" | "authorize";
+export type InternalRequestOutcome = "approved" | "rejected";
 export interface CaseResponsible {
   id: string;
   name: string;
@@ -26,7 +27,7 @@ export type InternalInboxEntry<TDate = string> = InboxEntry<TDate> & (
   | { source: "pqrs"; status: PqrsStatus; ticket: string; kind: string; priority: PqrsPriority; pendingReopening: boolean }
   | { source: "application"; status: SupplierApplicationStatus; ticket: null; kind: null; priority: null; pendingReopening: false }
   | { source: "catalog"; status: CatalogQueueStatus | "applied"; ticket: null; kind: CatalogRequestKind; priority: null; pendingReopening: false }
-  | { source: "internal"; status: "filed"; ticket: string; kind: string; priority: null; pendingReopening: false }
+  | { source: "internal"; status: "filed" | "pending_authorization" | InternalRequestOutcome; ticket: string; kind: string; priority: null; pendingReopening: false }
 );
 
 export interface InternalInbox {
@@ -47,6 +48,7 @@ export type CaseChange =
   | { action: "assign"; previous: CaseResponsible | null; next: CaseResponsible | null }
   | { action: "escalate"; previous: boolean; next: boolean }
   | { action: "deadline"; previous: string | null; next: string | null }
+  | { action: "authorize"; next: InternalRequestOutcome; actorRole: "a1" | "a2" }
   | { action: "pqrs_activity"; previous: PqrsActivityState; next: PqrsActivityState };
 
 export type CaseEvent = CaseChange & { id: string; actor: string; reason: string; createdAt: string };

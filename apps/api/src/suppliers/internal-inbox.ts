@@ -15,7 +15,7 @@ const statuses = [
   "pqrs:filed", "pqrs:in_review", "pqrs:responded", "pqrs:resolved", "pqrs:closed",
   "application:pending", "application:approved", "application:declined",
   "catalog:submitted", "catalog:approved", "catalog:declined", "catalog:published", "catalog:applied",
-  "internal:filed",
+  "internal:filed", "internal:pending_authorization", "internal:approved", "internal:rejected",
 ] as const;
 const querySchema = z.strictObject({
   source: z.enum(["", ...sources]).default(""),

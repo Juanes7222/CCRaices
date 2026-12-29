@@ -4,7 +4,7 @@ import { previewQuery } from "@ccraices/shared/private-files";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { panelRequest } from "../../../../api";
-import { centralPath, deadlineInput, deadlineLabels, deadlineTime, detailUrl, sourceLabels, statusLabel } from "../../filters";
+import { centralPath, deadlineInput, deadlineLabels, deadlineTime, detailUrl, sourceLabels, statuses, statusLabel } from "../../filters";
 import { CaseForm } from "./form";
 import { DocumentPreview } from "../../../postulaciones/[id]/document-preview";
 import s from "./management.module.css";
@@ -21,6 +21,8 @@ function history(event: CaseEvent) {
     case "escalate": return { title: "Escalamiento", previous: event.previous ? "Escalado" : "Sin escalar", next: event.next ? "Escalado" : "Sin escalar" };
     case "deadline": return { title: "Vencimiento", previous: event.previous ? timestamp(event.previous) : "Sin fecha",
       next: event.next ? timestamp(event.next) : "Sin fecha" };
+    case "authorize": return { title: "Autorización administrativa", previous: statuses.internal.pending_authorization,
+      next: statuses.internal[event.next] };
     case "pqrs_activity": {
       const label = ({ status, priority, assignee }: typeof event.previous) =>
         [workflow.status[status], workflow.priority[priority], assignee ?? "Sin asignar"].join(" · ");
@@ -62,7 +64,8 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
         <div><dt>Radicó</dt><dd>{filing.filer}</dd></div>
         <div><dt>Descripción</dt><dd>{filing.description}</dd></div>
       </dl>
-      {filing.type.category.requiresAdminApproval && <p>Este trámite requiere autorización administrativa antes de su ejecución.</p>}
+      {entry.status === "pending_authorization" && <p>Este trámite requiere autorización administrativa antes de su ejecución.</p>}
+      {entry.status === "approved" && filing.type.category.requiresAdminApproval && <p>Ejecución del trámite pendiente.</p>}
       {filing.evidence.length > 0 && <section aria-label="Evidencias">
         <h3>Evidencias</h3>
         <ul>{filing.evidence.map(file => {
@@ -75,6 +78,15 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
       </section>}
     </section>}
     {actions.length > 0 && <section aria-label="Actuaciones" className={s.forms} key={`${revision}-${pqrsRevision}`}>
+      {actions.includes("authorize") && <CaseForm {...form} action="authorize" label="Autorización administrativa">
+        <label>Decisión
+          <select name="outcome" defaultValue="" required>
+            <option value="" disabled>Selecciona una decisión</option>
+            <option value="approved">Aprobar</option>
+            <option value="rejected">Rechazar</option>
+          </select>
+        </label>
+      </CaseForm>}
       {actions.includes("assign") && <CaseForm {...form} action="assign" label="Asignar responsable">
         <label>Responsable
           <select name="responsibleId" defaultValue={responsibleId ?? ""}>
@@ -105,7 +117,7 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
         const item = history(event);
         return <li key={event.id}>
           <strong>{item.title}</strong>
-          <small>{event.actor} · <time dateTime={event.createdAt}>{timestamp(event.createdAt)}</time></small>
+          <small>{event.actor}{event.action === "authorize" && ` (${event.actorRole.toUpperCase()})`} · <time dateTime={event.createdAt}>{timestamp(event.createdAt)}</time></small>
           <p>{item.previous === item.next ? item.next : <><span>{item.previous}</span> → <span>{item.next}</span></>}</p>
           {event.reason && <p className={s.reason}>{event.reason}</p>}
         </li>;

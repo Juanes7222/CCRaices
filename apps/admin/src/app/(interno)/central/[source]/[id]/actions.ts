@@ -33,6 +33,9 @@ export async function saveCase(
       data = { action, dueAt: date ? date + ":00-05:00" : null };
       break;
     }
+    case "authorize":
+      data = { action, outcome: form.get("outcome") };
+      break;
   }
   const path = casePath(source, id);
   const result = await panelRequest(`/cases/${encodeURIComponent(source)}/${encodeURIComponent(id)}`, { ...base, ...data });

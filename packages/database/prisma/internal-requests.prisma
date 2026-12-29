@@ -14,9 +14,31 @@ model InternalRequest {
   filer         Customer                  @relation(fields: [filerId], references: [id], onDelete: Restrict)
   type          RequestType               @relation(fields: [typeCode], references: [code], onDelete: Restrict)
   evidence      InternalRequestEvidence[]
+  decision      InternalRequestDecision?
 
   @@unique([filerId, requestKey])
   @@map("internal_requests")
+}
+
+enum InternalRequestOutcome {
+  approved
+  rejected
+
+  @@map("internal_request_outcome")
+}
+
+model InternalRequestDecision {
+  requestId String                 @id @map("request_id") @db.Uuid
+  outcome   InternalRequestOutcome
+  reason    String                 @db.VarChar(500)
+  actorId   String                 @map("actor_id") @db.Uuid
+  actorName String                 @map("actor_name") @db.VarChar(100)
+  actorRole InternalRole           @map("actor_role")
+  createdAt DateTime               @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  request   InternalRequest        @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  actor     Customer               @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@map("internal_request_decisions")
 }
 
 model InternalRequestEvidence {

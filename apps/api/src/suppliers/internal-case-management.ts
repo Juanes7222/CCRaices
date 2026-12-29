@@ -25,6 +25,7 @@ const changeSchema = z.discriminatedUnion("action", [
   z.strictObject({ ...base, action: z.literal("escalate"), escalated: z.boolean() }),
   z.strictObject({ ...base, action: z.literal("deadline"), dueAt: z.iso.datetime({ offset: true })
     .transform(value => new Date(value)).pipe(z.date()).nullable() }),
+  z.strictObject({ ...base, action: z.literal("authorize"), outcome: z.enum(["approved", "rejected"]) }),
 ]);
 type Change = z.output<typeof changeSchema>;
 
@@ -34,7 +35,7 @@ function caseKey(source: string, id: string) {
   return { source: parsed.data, caseId: id };
 }
 
-function permission(source: InboxSource, action: CaseAction | "read"): InternalPermission {
+function permission(source: InboxSource, action: typeof actions[number] | "read"): InternalPermission {
   return `${caseModule[source]}.${action}`;
 }
 
@@ -83,6 +84,17 @@ async function caseEvents(tx: Tx, key: ReturnType<typeof caseKey>): Promise<Case
     ...(event.change as object), action: event.action, id: "central-" + event.revision,
     actor: event.actorName, reason: event.reason, createdAt: event.createdAt.toISOString(),
   } as CaseEvent));
+  if (key.source === "internal") {
+    const decision = await tx.internalRequestDecision.findUnique({ where: { requestId: key.caseId },
+      select: { actorName: true, actorRole: true, outcome: true, reason: true, createdAt: true } });
+    if (decision && (decision.actorRole === "a1" || decision.actorRole === "a2")) {
+      managed.push({
+        id: "authorization", action: "authorize", actor: decision.actorName, actorRole: decision.actorRole,
+        next: decision.outcome, reason: decision.reason, createdAt: decision.createdAt.toISOString(),
+      });
+      managed.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    }
+  }
   if (key.source !== "pqrs") return managed;
   const pqrs = await tx.pqrsActivity.findMany({
     where: { caseId: key.caseId }, orderBy: { revision: "desc" },
@@ -102,7 +114,10 @@ export async function readInternalCase(db: DB, actor: CustomerProfile, source: s
     const access = await requireInternalPermission(tx, actor, permission(key.source, "read"));
     await pqrsIdentity(tx, key.source, actor);
     const row = await getCase(tx, key.source, id);
-    const allowed = actions.filter(action => hasPermission(access, permission(key.source, action)));
+    const allowed: CaseAction[] = actions.filter(action => hasPermission(access, permission(key.source, action)));
+    if (row.source === "internal" && row.status === "pending_authorization" && hasPermission(access, "requests.authorize")) {
+      allowed.push("authorize");
+    }
     const candidates = allowed.includes("assign") ? await eligibleStaff(tx, key.source) : [];
     return { entry: serializeEntry(row), revision: row.revision, pqrsRevision: row.pqrsRevision,
       responsibleId: row.responsibleId, actions: allowed, candidates, events: await caseEvents(tx, key),
@@ -127,7 +142,9 @@ async function lockCase(tx: Tx, { source, caseId }: ReturnType<typeof caseKey>) 
   }
 }
 
-function stateChange(row: Awaited<ReturnType<typeof getCase>>, next: Change, responsible: { id: string; name: string } | null) {
+function stateChange(row: Awaited<ReturnType<typeof getCase>>, next: Exclude<Change, { action: "authorize" }>,
+  responsible: { id: string; name: string } | null,
+) {
   switch (next.action) {
     case "assign": return {
       previous: row.responsibleId && row.responsible ? { id: row.responsibleId, name: row.responsible } : null,
@@ -143,13 +160,24 @@ export async function updateInternalCase(db: DB, actor: CustomerProfile, source:
   const parsed = changeSchema.safeParse(input);
   if (!parsed.success) throw new BadRequestException("Revisa los datos de la actuación y escribe un motivo de 3 a 500 caracteres.");
   const next = parsed.data;
+  if (next.action === "authorize" && key.source !== "internal") throw new NotFoundException("Solicitud interna no encontrada.");
   return db.$transaction(async tx => {
-    await requireInternalChange(tx, actor, permission(key.source, next.action));
+    const access = await requireInternalChange(tx, actor, next.action === "authorize" ? "requests.authorize" : permission(key.source, next.action));
     await lockCase(tx, key);
     const staff = await pqrsIdentity(tx, key.source, actor);
     const row = await getCase(tx, key.source, id);
     if (next.revision !== row.revision || next.pqrsRevision !== row.pqrsRevision) {
       throw new ConflictException("El expediente cambió. Recárgalo antes de guardar otra actuación.");
+    }
+    if (next.action === "authorize") {
+      if (access.role !== "a1" && access.role !== "a2") throw new ForbiddenException("La autorización corresponde a A1 o A2.");
+      if (row.status !== "pending_authorization") {
+        throw new ConflictException("La solicitud no tiene una autorización administrativa pendiente.");
+      }
+      await tx.internalRequestDecision.create({ data: {
+        requestId: id, outcome: next.outcome, reason: next.reason, actorId: actor.id, actorName: actor.name, actorRole: access.role,
+      } });
+      return { revision: row.revision, pqrsRevision: row.pqrsRevision };
     }
     if ((next.action === "assign" && next.responsibleId === row.responsibleId) ||
       (next.action === "escalate" && next.escalated === row.escalated) ||

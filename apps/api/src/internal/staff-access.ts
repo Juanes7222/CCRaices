@@ -9,7 +9,7 @@ type Reader = Pick<DB, "internalStaffAccess" | "catalogCreator">;
 
 export const permissions = Object.entries(labels).flatMap(([module, actions]) =>
   Object.keys(actions).map(action => `${module}.${action}` as InternalPermission));
-const restricted = new Set<InternalPermission>(["applications.onboard", "applications.activate", "contracts.formalize"]);
+const restricted = new Set<InternalPermission>(["applications.onboard", "applications.activate", "contracts.formalize", "requests.authorize"]);
 export const employeePermissions = permissions.filter(permission => !restricted.has(permission));
 
 // A1 handles commercial onboarding. A2 can inspect it and operate catalog and support.

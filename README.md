@@ -153,7 +153,7 @@ El vencimiento se ingresa en hora de Bogotá. La bandeja muestra **Por vencer** 
 
 Desde **Central → Radicar solicitud interna**, el personal autorizado selecciona un código SOL, identifica al solicitante, describe el caso y revisa los datos antes de confirmar. Puede adjuntar hasta dos evidencias privadas en PDF, JPG o PNG de 2 MB cada una. La radicación genera un radicado y un ticket y registra en el historial al operador real. El expediente entra en la bandeja como **Solicitud interna** y admite asignación, escalamiento y vencimientos con sus permisos habituales.
 
-A1 y A2 pueden consultar, radicar y adjuntar. En **Equipo**, los empleados reciben permisos independientes de consulta, radicación y carga de evidencias. La consulta da acceso a las evidencias guardadas. Las categorías críticas se señalan en el expediente y su autorización administrativa corresponde a una actuación posterior. Radicar un código registra el trámite sin aplicar el cambio al módulo de origen.
+A1 y A2 pueden consultar, radicar y adjuntar. En **Equipo**, los empleados reciben permisos independientes de consulta, radicación y carga de evidencias. La consulta da acceso a las evidencias guardadas. Las solicitudes de categoría crítica ingresan como **Pendiente de autorización**. Solo A1 o A2 pueden aprobarlas o rechazarlas con motivo desde el expediente. La decisión se registra una sola vez en el historial con autor, rol y fecha. Si se aprueba, el trámite queda pendiente de ejecución.
 
 Con el panel, la API y la base demo en ejecución, `pnpm test:internal-filing` verifica la radicación, el reintento, el historial y el acceso a las evidencias.
 
