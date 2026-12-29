@@ -2,6 +2,7 @@ enum InternalCaseSource {
   pqrs
   application
   catalog
+  internal
 
   @@map("internal_case_source")
 }

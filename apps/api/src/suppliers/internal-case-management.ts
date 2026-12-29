@@ -10,6 +10,7 @@ import { hasPermission, requireInternalChange, requireInternalPermission, rolePe
 import { databaseTime } from "../orders/order-state";
 import { activePqrsStaff, caseModule, queryInbox, serializeEntry, sourceSchema } from "./internal-inbox";
 import { lockSupplierAccount } from "./supplier-access";
+import { internalFiling } from "./internal-request-filing";
 
 type DB = ReturnType<typeof createPrismaClient>;
 type Tx = Omit<DB, "$connect" | "$disconnect" | "$on" | "$use" | "$extends" | "$transaction">;
@@ -104,7 +105,8 @@ export async function readInternalCase(db: DB, actor: CustomerProfile, source: s
     const allowed = actions.filter(action => hasPermission(access, permission(key.source, action)));
     const candidates = allowed.includes("assign") ? await eligibleStaff(tx, key.source) : [];
     return { entry: serializeEntry(row), revision: row.revision, pqrsRevision: row.pqrsRevision,
-      responsibleId: row.responsibleId, actions: allowed, candidates, events: await caseEvents(tx, key) };
+      responsibleId: row.responsibleId, actions: allowed, candidates, events: await caseEvents(tx, key),
+      filing: key.source === "internal" ? await internalFiling(tx, id) : undefined };
   }, { isolationLevel: "RepeatableRead" });
 }
 
@@ -113,6 +115,8 @@ async function lockCase(tx: Tx, { source, caseId }: ReturnType<typeof caseKey>) 
     await tx.$queryRaw`SELECT id FROM public.pqrs_cases WHERE id = ${caseId}::uuid FOR NO KEY UPDATE`;
   } else if (source === "catalog") {
     await tx.$queryRaw`SELECT id FROM public.supplier_catalog_requests WHERE id = ${caseId}::uuid FOR NO KEY UPDATE`;
+  } else if (source === "internal") {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"raices:internal-request:" + caseId}, 0))::text`;
   } else {
     const application = await tx.supplierApplication.findUnique({
       where: { id: caseId, storeId: null, businessName: { not: null } }, select: { customerId: true },

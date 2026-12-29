@@ -1,19 +1,21 @@
 import type { createPrismaClient } from "@ccraices/database/client";
 import type { CustomerProfile } from "@ccraices/shared/customers";
 import type { InboxSource, InternalInbox, InternalInboxEntry } from "@ccraices/shared/internal-inbox";
+import type { InternalProfile } from "@ccraices/shared/internal-permissions";
 import { BadRequestException } from "@nestjs/common";
 import { z } from "zod";
 import { hasPermission, requireInternalProfile } from "../internal/staff-access";
 
 type DB = ReturnType<typeof createPrismaClient>;
 const pageSize = 25;
-export const sourceSchema = z.enum(["pqrs", "application", "catalog"]);
-export const caseModule = { pqrs: "pqrs", application: "applications", catalog: "catalog" } as const;
+export const sourceSchema = z.enum(["pqrs", "application", "catalog", "internal"]);
+export const caseModule = { pqrs: "pqrs", application: "applications", catalog: "catalog", internal: "requests" } as const;
 const sources = sourceSchema.options;
 const statuses = [
   "pqrs:filed", "pqrs:in_review", "pqrs:responded", "pqrs:resolved", "pqrs:closed",
   "application:pending", "application:approved", "application:declined",
   "catalog:submitted", "catalog:approved", "catalog:declined", "catalog:published", "catalog:applied",
+  "internal:filed",
 ] as const;
 const querySchema = z.strictObject({
   source: z.enum(["", ...sources]).default(""),
@@ -40,8 +42,9 @@ export function serializeEntry({ revision, pqrsRevision, responsibleId, recipien
   return { ...row, createdAt: row.createdAt.toISOString(), dueAt: row.dueAt?.toISOString() ?? null };
 }
 
-export async function readableCaseSources(tx: Pick<DB, "internalStaffAccess" | "catalogCreator" | "pqrsStaff">, actor: CustomerProfile) {
-  const access = await requireInternalProfile(tx, actor);
+export async function readableCaseSources(tx: Pick<DB, "internalStaffAccess" | "catalogCreator" | "pqrsStaff">, actor: CustomerProfile,
+  profile?: InternalProfile) {
+  const access = profile ?? await requireInternalProfile(tx, actor);
   const readable = sources.filter(source => hasPermission(access, `${caseModule[source]}.read`));
   if (readable.includes("pqrs") && !await activePqrsStaff(tx, actor.id)) return readable.filter(source => source !== "pqrs");
   return readable;
@@ -51,10 +54,12 @@ export async function readInternalInbox(db: DB, actor: CustomerProfile, input: u
   const parsed = querySchema.safeParse(input);
   if (!parsed.success) throw new BadRequestException("Revisa los filtros de la central.");
   return db.$transaction(async tx => {
-    const readable = await readableCaseSources(tx, actor);
+    const access = await requireInternalProfile(tx, actor);
+    const readable = await readableCaseSources(tx, actor, access);
     const rows = await queryInbox(tx, readable, parsed.data);
     return {
       canReadPqrs: readable.includes("pqrs"), sources: readable,
+      canFileInternalRequest: hasPermission(access, "requests.create"),
       entries: rows.slice(0, pageSize).map(serializeEntry), hasMore: rows.length > pageSize,
     };
   }, { isolationLevel: "RepeatableRead" });

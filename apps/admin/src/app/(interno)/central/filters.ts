@@ -18,20 +18,22 @@ export function casePath(source: string, id: string) {
 export function detailUrl(entry: InternalInboxEntry) {
   const id = encodeURIComponent(entry.id);
   if (entry.source === "application") return `/postulaciones/${id}?desde=central`;
+  if (entry.source === "internal") return casePath(entry.source, entry.id);
   const path = entry.source === "pqrs" ? `/gestion.html/${id}` : `/administracion/catalogo/${id}`;
   return new URL(path, process.env.ADMIN_STOREFRONT_URL ?? "http://127.0.0.1:3000").href;
 }
-export const sourceLabels = { pqrs: "PQRS", application: "Postulación", catalog: "Solicitud de catálogo" } satisfies Record<InboxSource, string>;
+export const sourceLabels = { pqrs: "PQRS", application: "Postulación", catalog: "Solicitud de catálogo", internal: "Solicitud interna" } satisfies Record<InboxSource, string>;
 export const statuses = {
   pqrs: workflow.status,
   application: { pending: "Pendiente", approved: "Aprobación preliminar", declined: "Rechazada" },
   catalog: { submitted: "En revisión", approved: "Aprobada", declined: "Rechazada", published: "Publicada", applied: "Aplicada" },
+  internal: { filed: "Radicada" },
 };
 
 type Search = Record<string, string | string[] | undefined>;
 
 function readSource(value: string | undefined): InboxSource | "" {
-  return value && (value === "pqrs" || value === "application" || value === "catalog") ? value : "";
+  return value && (value === "pqrs" || value === "application" || value === "catalog" || value === "internal") ? value : "";
 }
 
 export function readFilters(search: Search) {
@@ -64,5 +66,6 @@ export function statusLabel(entry: InternalInboxEntry) {
     case "pqrs": return statuses.pqrs[entry.status];
     case "application": return statuses.application[entry.status];
     case "catalog": return statuses.catalog[entry.status];
+    case "internal": return statuses.internal[entry.status];
   }
 }

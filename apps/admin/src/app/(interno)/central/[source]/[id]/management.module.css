@@ -18,3 +18,6 @@
 .history li:last-child { border-bottom: 0; padding-bottom: 0; }
 .history small { display: block; }
 .reason { white-space: pre-wrap; overflow-wrap: anywhere; }
+.history + .forms, .history + .history { margin-top: 20px; }
+.history dl { margin-block: 12px; }
+.history section { margin-top: 16px; }

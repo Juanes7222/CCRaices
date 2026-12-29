@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Injectable, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Headers, HttpCode, Injectable, Param, Post, Query, Req, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import type { CustomerRequest } from "../customers/customer-auth.guard";
 import { CustomerAuthService } from "../customers/customer-auth.service";
-import { downloadPrivateDocument } from "../uploads/private-document";
+import { downloadPrivateDocument, type UploadedDocument } from "../uploads/private-document";
 import { CatalogAdminService } from "./catalog-admin.service";
+import { InternalRequestEvidenceUpload } from "./internal-request-filing";
 
 @Injectable()
 export class InternalSessionGuard implements CanActivate {
@@ -39,6 +40,29 @@ export class InternalAccessController {
   @Header("Cache-Control", "private, no-store")
   inbox(@Req() request: CustomerRequest, @Query() query: unknown) {
     return this.catalog.internalInbox(request.customer, query);
+  }
+
+  @Get("requests/types")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  requestOptions(@Req() request: CustomerRequest) {
+    return this.catalog.requestOptions(request.customer);
+  }
+
+  @Post("requests")
+  @UseGuards(InternalSessionGuard)
+  @UseInterceptors(InternalRequestEvidenceUpload)
+  @Header("Cache-Control", "private, no-store")
+  fileRequest(@Req() request: CustomerRequest, @Body() body: unknown, @UploadedFiles() files?: UploadedDocument[]) {
+    return this.catalog.fileRequest(request.customer, body, files);
+  }
+
+  @Get("requests/:id/evidence/:evidenceId")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async evidence(@Req() request: CustomerRequest, @Param("id") id: string, @Param("evidenceId") evidenceId: string) {
+    return downloadPrivateDocument(await this.catalog.requestEvidence(request.customer, id, evidenceId));
   }
 
   @Get("cases/:source/:id")

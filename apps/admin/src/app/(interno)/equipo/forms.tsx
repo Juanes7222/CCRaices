@@ -6,7 +6,7 @@ import labels from "@ccraices/shared/internal-permissions.json";
 import { addEmployee, updateEmployee } from "./actions";
 import s from "./staff.module.css";
 
-const modules = { applications: "Postulaciones", documents: "Documentos", contracts: "Contratos", catalog: "Catálogo", pqrs: "PQRS" };
+const modules = { applications: "Postulaciones", documents: "Documentos", contracts: "Contratos", catalog: "Catálogo", pqrs: "PQRS", requests: "Solicitudes internas" };
 
 export function NewEmployee() {
   const [state, action, pending] = useActionState(addEmployee, {});

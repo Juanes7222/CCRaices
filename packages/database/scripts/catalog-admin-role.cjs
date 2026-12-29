@@ -42,6 +42,9 @@ async function provisionCatalogAdmin(db, databaseUrl) {
         ON public.internal_case_management TO ccraices_catalog_admin;
       GRANT SELECT, INSERT ON public.internal_case_events TO ccraices_catalog_admin;
       GRANT SELECT ON public.internal_case_projection, public.internal_case_notice_feed TO ccraices_catalog_admin;
+      GRANT SELECT ON public.request_types, public.request_categories TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT ON public.internal_requests, public.internal_request_evidence TO ccraices_catalog_admin;
+      GRANT USAGE ON SEQUENCE public.internal_requests_number_seq, public.internal_requests_ticket_number_seq TO ccraices_catalog_admin;
       GRANT INSERT (recipient_id, source, case_id, kind) ON public.internal_case_notices TO ccraices_catalog_admin;
       GRANT SELECT, INSERT (recipient_id, notice_key) ON public.internal_case_notice_reads TO ccraices_catalog_admin;
       GRANT SELECT (id, slug, name, is_published, unit_number, category, description, story_title,

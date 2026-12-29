@@ -4,7 +4,7 @@ import { FileText, ScanEye, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 export function DocumentPreview({ name, metadata, href, children }: {
-  name: string; metadata: string; href: string; children: ReactNode;
+  name: string; metadata: string; href: string; children?: ReactNode;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,9 +31,9 @@ export function DocumentPreview({ name, metadata, href, children }: {
         </div>
         <div className="document-dialog-body">
           <iframe src={href} title={`Vista previa de ${name}`} />
-          <div className="document-dialog-review">
+          {children && <div className="document-dialog-review">
             {children}
-          </div>
+          </div>}
         </div>
       </>}
     </dialog>

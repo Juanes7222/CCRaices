@@ -1,10 +1,12 @@
 import type { CaseEvent, InternalCaseDetail } from "@ccraices/shared/internal-inbox";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
+import { previewQuery } from "@ccraices/shared/private-files";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { panelRequest } from "../../../../api";
 import { centralPath, deadlineInput, deadlineLabels, deadlineTime, detailUrl, sourceLabels, statusLabel } from "../../filters";
 import { CaseForm } from "./form";
+import { DocumentPreview } from "../../../postulaciones/[id]/document-preview";
 import s from "./management.module.css";
 
 export const metadata = { title: "Gestión del expediente" };
@@ -34,14 +36,14 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
     if (result.status === 404) notFound();
     return <><Link href={centralPath} className="return">Volver a la central</Link><p role="alert">{result.error}</p></>;
   }
-  const { entry, revision, pqrsRevision, responsibleId, actions, candidates, events } = result.data;
+  const { entry, revision, pqrsRevision, responsibleId, actions, candidates, events, filing } = result.data;
   const form = { source, id, revision, pqrsRevision };
   return <>
     <Link href={centralPath} className="return">Volver a la central</Link>
     <header className={s.heading}>
       <p>{sourceLabels[entry.source]} · {entry.reference}{entry.ticket && ` / ${entry.ticket}`}</p>
       <h1>{entry.subject}</h1>
-      <Link href={detailUrl(entry)} className="return" prefetch={false}>Abrir expediente original</Link>
+      {entry.source !== "internal" && <Link href={detailUrl(entry)} className="return" prefetch={false}>Abrir expediente original</Link>}
     </header>
     <dl className={s.summary}>
       <div><dt>Estado</dt><dd>{statusLabel(entry)}</dd></div>
@@ -51,6 +53,27 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
         {entry.alert && <strong className={s.alert} data-alert={entry.alert}>{deadlineLabels[entry.alert]}</strong>}
       </dd></div>
     </dl>
+    {filing && <section className={s.history} aria-label="Radicación">
+      <h2>Radicación</h2>
+      <dl className="facts">
+        <div><dt>Tipo de solicitud</dt><dd>{filing.type.code} · {filing.type.name}</dd></div>
+        <div><dt>Categoría</dt><dd>{filing.type.category.code} · {filing.type.category.name}</dd></div>
+        <div><dt>Solicitante</dt><dd>{filing.requester}</dd></div>
+        <div><dt>Radicó</dt><dd>{filing.filer}</dd></div>
+        <div><dt>Descripción</dt><dd>{filing.description}</dd></div>
+      </dl>
+      {filing.type.category.requiresAdminApproval && <p>Este trámite requiere autorización administrativa antes de su ejecución.</p>}
+      {filing.evidence.length > 0 && <section aria-label="Evidencias">
+        <h3>Evidencias</h3>
+        <ul>{filing.evidence.map(file => {
+          const href = `/evidencias/${entry.id}/${file.id}`;
+          return <li className="document-links" key={file.id}>
+            <DocumentPreview name={file.name} metadata={`${Math.ceil(file.byteSize / 1024)} KB`} href={href + previewQuery} />
+            <a className="document-download" href={href} download>Descargar {file.name}</a>
+          </li>;
+        })}</ul>
+      </section>}
+    </section>}
     {actions.length > 0 && <section aria-label="Actuaciones" className={s.forms} key={`${revision}-${pqrsRevision}`}>
       {actions.includes("assign") && <CaseForm {...form} action="assign" label="Asignar responsable">
         <label>Responsable
@@ -78,7 +101,7 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
     </section>}
     <section className={s.history} aria-labelledby="case-history">
       <h2 id="case-history">Historial de actuaciones</h2>
-      {events.length ? <ol>{events.map(event => {
+      {events.length || filing ? <ol>{events.map(event => {
         const item = history(event);
         return <li key={event.id}>
           <strong>{item.title}</strong>
@@ -86,7 +109,12 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
           <p>{item.previous === item.next ? item.next : <><span>{item.previous}</span> → <span>{item.next}</span></>}</p>
           {event.reason && <p className={s.reason}>{event.reason}</p>}
         </li>;
-      })}</ol> : <p>Todavía no hay actuaciones registradas.</p>}
+      })}{filing && <li>
+        <strong>Radicación interna</strong>
+        <small>{filing.filer} · <time dateTime={filing.createdAt}>{timestamp(filing.createdAt)}</time></small>
+        <p>{entry.reference} · {entry.ticket}</p>
+        {filing.evidence.length > 0 && <p>Evidencias: {filing.evidence.map(file => file.name).join(", ")}</p>}
+      </li>}</ol> : <p>Todavía no hay actuaciones registradas.</p>}
     </section>
   </>;
 }

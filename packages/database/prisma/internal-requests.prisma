@@ -1,0 +1,33 @@
+model InternalRequest {
+  id            String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number        BigInt                    @unique @default(autoincrement())
+  ticketNumber  BigInt                    @unique @default(autoincrement()) @map("ticket_number")
+  requestKey    String                    @map("request_key") @db.Uuid
+  requestDigest String                    @map("request_digest") @db.Char(64)
+  typeCode      String                    @map("type_code") @db.VarChar(6)
+  subject       String                    @db.VarChar(120)
+  description   String
+  requester     String                    @db.VarChar(120)
+  filerId       String                    @map("filer_id") @db.Uuid
+  filerName     String                    @map("filer_name") @db.VarChar(100)
+  createdAt     DateTime                  @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  filer         Customer                  @relation(fields: [filerId], references: [id], onDelete: Restrict)
+  type          RequestType               @relation(fields: [typeCode], references: [code], onDelete: Restrict)
+  evidence      InternalRequestEvidence[]
+
+  @@unique([filerId, requestKey])
+  @@map("internal_requests")
+}
+
+model InternalRequestEvidence {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId String          @map("request_id") @db.Uuid
+  position  Int
+  name      String          @db.VarChar(120)
+  byteSize  Int             @map("byte_size")
+  content   Bytes
+  request   InternalRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, position])
+  @@map("internal_request_evidence")
+}

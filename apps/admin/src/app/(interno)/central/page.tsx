@@ -32,9 +32,9 @@ function Row({ entry }: { entry: InternalInboxEntry }) {
       <time dateTime={entry.createdAt}>{date.format(new Date(entry.createdAt))}</time>
       <ArrowRight aria-hidden />
     </Link>
-    <Link className={s.manageLink} href={casePath(entry.source, entry.id)} aria-label={`Gestionar expediente ${entry.reference}`} prefetch={false}>
+    {entry.source !== "internal" && <Link className={s.manageLink} href={casePath(entry.source, entry.id)} aria-label={`Gestionar expediente ${entry.reference}`} prefetch={false}>
       Gestionar
-    </Link>
+    </Link>}
   </li>;
 }
 
@@ -43,11 +43,13 @@ export default async function CentralInbox({ searchParams }: { searchParams: Pro
   const query = new URLSearchParams({ source: filters.source, status: filters.status, alert: filters.alert, q: filters.q, page: String(filters.page) });
   const result = await panelRequest<InternalInbox>("/inbox?" + query);
   if ("error" in result) return <><h1>Central de solicitudes</h1><p role="alert">{result.error}</p></>;
-  const { entries, canReadPqrs, hasMore, sources } = result.data;
+  const { entries, canReadPqrs, hasMore, sources, canFileInternalRequest } = result.data;
   const page = filters.page;
   const filtered = filters.source || filters.status || filters.alert || filters.q;
   return <>
-    <header className="page-heading"><h1>Central de solicitudes</h1></header>
+    <header className="page-heading"><h1>Central de solicitudes</h1>
+      {canFileInternalRequest && <Link className="button" href="/central/radicar">Radicar solicitud interna</Link>}
+    </header>
     {!canReadPqrs && <p className={s.notice}>Para ver PQRS necesitas el permiso de consulta y una cuenta activa de atención vinculada.</p>}
     <section className="sheet" aria-label="Bandeja unificada">
       <form key={query.toString()} action={centralPath} role="search" aria-label="Buscar expedientes" className={s.filters}>

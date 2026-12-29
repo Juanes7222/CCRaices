@@ -1,5 +1,6 @@
 model RequestCategory {
   code                  String        @id @db.VarChar(3)
+  name                  String?       @db.VarChar(80)
   requiresAdminApproval Boolean       @map("requires_admin_approval")
   requestTypes          RequestType[]
 
@@ -11,6 +12,7 @@ model RequestType {
   name         String?          @db.VarChar(160)
   categoryCode String?          @map("category_code") @db.VarChar(3)
   category     RequestCategory? @relation(fields: [categoryCode], references: [code], onDelete: Restrict)
+  internalRequests InternalRequest[]
 
   @@index([categoryCode])
   @@map("request_types")

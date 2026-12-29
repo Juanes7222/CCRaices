@@ -52,7 +52,7 @@ pnpm db:seed:reference
 
 El esquema de Prisma está dividido por dominio en `packages/database/prisma`. La primera migración define tiendas, fichas versionadas, variantes, inventario por SKU, carritos y pedidos de una sola tienda. PostgreSQL comprueba cantidades, importes y pesos, permite una sola versión publicada por SKU e impide cambiar las líneas de pedido después de guardarlas. El rol local de aplicación tiene acceso a la vista de catálogo publicada y la vista solo selecciona los campos que expone.
 
-Las migraciones crean estructura. El seed de referencia carga las 13 categorías de solicitudes, los 25 códigos SOL y las 11 definiciones de permisos. El resumen disponible identifica los nombres de SOL-01 y SOL-25. Las demás etiquetas y la clasificación por categoría quedan pendientes de la Guía Maestra.
+Las migraciones cargan los nombres y categorías oficiales de los 25 códigos SOL del Anexo C, incluidas las nueve categorías que requieren autorización administrativa. El seed de referencia carga las 11 definiciones de permisos del anexo.
 
 ### Catálogo demo
 
@@ -148,6 +148,14 @@ Con la web, la API y el panel en marcha, `pnpm test:internal-inbox` prueba la ba
 El vencimiento se ingresa en hora de Bogotá. La bandeja muestra **Por vencer** durante las 24 horas previas y **Vencido** desde la hora fijada. Las alertas se calculan al consultar la central y se desactivan cuando el expediente alcanza su estado final. Las fechas y el historial siguen visibles. `pnpm test:internal-cases` verifica las actuaciones, los filtros y los permisos con expedientes ficticios.
 
 **Notificaciones** muestra a cada responsable las nuevas asignaciones y los escalamientos de sus expedientes. Durante las últimas 24 horas del plazo aparece un aviso para el responsable vigente, también para los expedientes que ya tenían un plazo fijado. El contador se actualiza cada 30 segundos mientras el panel está visible. Cada aviso abre el expediente en la central y se puede marcar como leído. La consulta y el marcado verifican los permisos vigentes del módulo y, en PQRS, el vínculo activo con Atención. Los avisos se entregan dentro del panel.
+
+### Radicación interna del Anexo C
+
+Desde **Central → Radicar solicitud interna**, el personal autorizado selecciona un código SOL, identifica al solicitante, describe el caso y revisa los datos antes de confirmar. Puede adjuntar hasta dos evidencias privadas en PDF, JPG o PNG de 2 MB cada una. La radicación genera un radicado y un ticket y registra en el historial al operador real. El expediente entra en la bandeja como **Solicitud interna** y admite asignación, escalamiento y vencimientos con sus permisos habituales.
+
+A1 y A2 pueden consultar, radicar y adjuntar. En **Equipo**, los empleados reciben permisos independientes de consulta, radicación y carga de evidencias. La consulta da acceso a las evidencias guardadas. Las categorías críticas se señalan en el expediente y su autorización administrativa corresponde a una actuación posterior. Radicar un código registra el trámite sin aplicar el cambio al módulo de origen.
+
+Con el panel, la API y la base demo en ejecución, `pnpm test:internal-filing` verifica la radicación, el reintento, el historial y el acceso a las evidencias.
 
 ### Equipo y permisos de la central
 

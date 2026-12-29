@@ -87,6 +87,7 @@ details .facts { grid-template-columns: minmax(0, 1fr); padding: 10px 0 18px; }
 .detail-grid .document-dialog-heading h2 { margin-bottom: 4px; }
 .document-dialog-heading p { font-size: 13px; color: var(--muted); }
 .document-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 16px; padding: 16px; }
+.document-dialog-body:has(> iframe:only-child) { grid-template-columns: minmax(0, 1fr); }
 .document-dialog iframe { display: block; width: 100%; height: min(68dvh, 820px); border: 1px solid var(--stroke); background: var(--paper); }
 .document-dialog-review { display: grid; gap: 12px; align-content: start; }
 @media (max-width: 720px) {

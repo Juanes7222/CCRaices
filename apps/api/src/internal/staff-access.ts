@@ -14,7 +14,8 @@ export const employeePermissions = permissions.filter(permission => !restricted.
 
 // A1 handles commercial onboarding. A2 can inspect it and operate catalog and support.
 const a2Permissions = permissions.filter(permission => permission.endsWith(".read") ||
-  permission.startsWith("catalog.") || (permission.startsWith("pqrs.") && permission !== "pqrs.reopen"));
+  permission.startsWith("catalog.") || permission.startsWith("requests.") || (permission.startsWith("pqrs.") && permission !== "pqrs.reopen"));
+const legacyPermissions = permissions.filter(permission => !permission.startsWith("requests."));
 
 export function rolePermissions(role: InternalRole, granted: string[]): InternalPermission[] {
   if (role === "a1") return permissions;
@@ -42,7 +43,7 @@ export async function requireInternalProfile(db: Reader, actor: CustomerProfile)
     if (configured?.active) return { ...actor, role: configured.role,
       permissions: rolePermissions(configured.role, configured.permissions), canManageStaff: configured.role !== "employee" };
     if (!configured && await db.catalogCreator.findUnique({ where: { customerId: actor.id }, select: { customerId: true } })) {
-      return { ...actor, role: "legacy", permissions, canManageStaff: false };
+      return { ...actor, role: "legacy", permissions: legacyPermissions, canManageStaff: false };
     }
   }
   throw new ForbiddenException("Tu cuenta no tiene acceso activo al panel interno.");

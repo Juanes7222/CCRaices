@@ -15,11 +15,12 @@ export async function internalFetch(path: string, options: Options = {}): Promis
   const token = options.public ? null : (await cookies()).get(sessionCookie)?.value;
   if (!options.public && !token) return new Response(null, { status: 401 });
   const headers = new Headers(token ? { Authorization: "Bearer " + token } : undefined);
-  const body = options.body === undefined ? undefined : JSON.stringify(options.body);
-  if (body) headers.set("Content-Type", "application/json");
+  const multipart = options.body instanceof FormData;
+  const body = multipart ? options.body as FormData : JSON.stringify(options.body);
+  if (typeof body === "string") headers.set("Content-Type", "application/json");
   const origin = process.env.ADMIN_API_URL ?? "http://127.0.0.1:3001";
   return fetch(new URL("/internal" + path, origin), {
-    method: options.method ?? "GET", headers, body, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10_000),
+    method: options.method ?? "GET", headers, body, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(multipart ? 18_000 : 10_000),
   });
 }
 

@@ -14,6 +14,8 @@ import { onboardSupplier } from "./onboard-supplier";
 import { activateSupplierStore } from "./activate-supplier-store";
 import { updateSupplierContract } from "./supplier-contracts";
 import { readInternalInbox } from "./internal-inbox";
+import { fileInternalRequest, internalRequestEvidence, internalRequestOptions } from "./internal-request-filing";
+import type { UploadedDocument } from "../uploads/private-document";
 import { readInternalCase, updateInternalCase } from "./internal-case-management";
 import { countUnreadCaseNotifications, markCaseNotificationRead, readCaseNotifications } from "./internal-notifications";
 import { documentDownload, reviewDocument } from "./supplier-documents";
@@ -130,6 +132,18 @@ export class CatalogAdminService implements OnApplicationShutdown {
 
   async internalInbox(customer: CustomerProfile, query: unknown) {
     return readInternalInbox(await supplierDemoDatabase(this.db), customer, query);
+  }
+
+  async requestOptions(customer: CustomerProfile) {
+    return internalRequestOptions(await supplierDemoDatabase(this.db), customer);
+  }
+
+  async fileRequest(customer: CustomerProfile, body: unknown, files?: UploadedDocument[]) {
+    return fileInternalRequest(await supplierDemoDatabase(this.db), customer, body, files);
+  }
+
+  async requestEvidence(customer: CustomerProfile, id: string, evidenceId: string) {
+    return internalRequestEvidence(await supplierDemoDatabase(this.db), customer, id, evidenceId);
   }
 
   async internalCase(customer: CustomerProfile, source: string, id: string) {

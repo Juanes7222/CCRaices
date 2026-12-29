@@ -24,6 +24,7 @@ model Customer {
   internalStaff InternalStaffAccess?
   internalStaffChanges InternalStaffEvent[] @relation("InternalStaffActor")
   managedInternalCases InternalCaseManagement[]
+  filedInternalRequests InternalRequest[]
   internalCaseNotices InternalCaseNotice[]
   internalCaseNoticeReads InternalCaseNoticeRead[]
   catalogGrants CatalogGrant[]
