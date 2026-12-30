@@ -85,18 +85,24 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
     </nav>
     <div className={s.sheet}>
       <header className={s.heading}>
-        <div className={s.title}>
-          <h1>{entry.subject}</h1>
-          <span className={`status ${s.status}`} data-state={entry.status}>
-            <span className="sr-only">Estado </span>{statusLabel(entry)}
-          </span>
+        <div>
+          <div className={s.title}>
+            <h1>{entry.subject}</h1>
+            <span className={`status ${s.status}`} data-state={entry.status}>
+              <span className="sr-only">Estado </span>{statusLabel(entry)}
+            </span>
+          </div>
+          <p className={s.subtitle}>{sourceLabels[entry.source]}{entry.source === "catalog" && ` · ${entry.kind}`}
+            {entry.source !== "pqrs" && entry.context && ` · ${entry.context}`}
+            {entry.priority && ` · Prioridad ${workflow.priority[entry.priority].toLowerCase()}`}
+            {entry.pendingReopening && " · Reapertura pendiente"}
+          </p>
         </div>
-        <p className={s.subtitle}>{sourceLabels[entry.source]}{entry.source === "catalog" && ` · ${entry.kind}`}
-          {entry.source !== "pqrs" && entry.context && ` · ${entry.context}`}
-          {entry.priority && ` · Prioridad ${workflow.priority[entry.priority].toLowerCase()}`}
-          {entry.pendingReopening && " · Reapertura pendiente"}
-        </p>
-        <Reference value={entry.ticket ? `${entry.reference} / ${entry.ticket}` : entry.reference} />
+        <div className={s.record}>
+          <p>Referencia del expediente</p>
+          <Reference value={entry.ticket ? `${entry.reference} / ${entry.ticket}` : entry.reference} />
+          <p>Radicación · <time dateTime={entry.createdAt}>{timestamp(entry.createdAt)}</time></p>
+        </div>
       </header>
       <div className={s.layout}>
         {filing && <section className={s.filing} aria-label="Radicación">

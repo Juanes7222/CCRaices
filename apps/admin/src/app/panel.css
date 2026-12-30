@@ -56,11 +56,8 @@ small { font-size: 13px; }
 }
 .navigation .lucide { width: 20px; height: 20px; }
 .navigation [aria-current] { color: white; background: var(--wood); font-weight: 630; }
-.rail::after {
-  content: ""; order: 1; flex: 1; background: url(/cordillera.svg) center bottom / 100% auto no-repeat; opacity: .74;
-}
 .member {
-  order: 2; padding: 20px 12px 20px 18px; display: grid; align-items: center; gap: 10px;
+  margin-top: auto; padding: 20px 12px 20px 18px; display: grid; align-items: center; gap: 10px;
   grid-template-columns: auto minmax(0, 1fr) auto; border-top: 1px solid var(--stroke); background: #fffefa;
 }
 .monogram {
@@ -149,23 +146,20 @@ li:last-child .row { border-radius: 0 0 16px 16px; }
 }
 @media (max-width: 940px) {
   .panel { display: block; }
-  .rail { position: static; flex-direction: row; align-items: center; gap: 15px; height: auto; padding: 12px var(--gutter); border: 0; border-bottom: 1px solid var(--stroke); overflow: visible; }
-  .rail::after, .member div, .navigation > span, .page-bar nav:has(a) span, .page-bar nav:has(a) span + svg { display: none; }
+  .rail { position: static; flex-flow: row wrap; align-items: center; gap: 10px; height: auto; padding: 12px var(--gutter); border: 0; border-bottom: 1px solid var(--stroke); overflow: visible; }
+  .member div, .navigation > span, .page-bar nav:has(a) span, .page-bar nav:has(a) span + svg { display: none; }
   .home { padding: 0; }
   .brand { font-size: 28px; gap: 6px; }
   .brand svg { width: 28px; }
-  .navigation { display: flex; padding: 0; }
-  .navigation a { font-size: 14px; padding: 10px 13px; gap: 7px; }
-  .member { background: none; display: flex; gap: 4px; padding: 0; border: 0; margin-left: auto; }
+  .navigation { display: flex; flex-wrap: wrap; padding: 0; order: 3; width: 100%; }
+  .navigation a { flex: 1; justify-content: center; font-size: 14px; padding: 10px 13px; gap: 7px; }
+  .member { background: none; display: flex; gap: 4px; padding: 0; border: 0; margin: 0 0 0 auto; }
   .workspace { padding-top: 24px; }
   .page-bar { height: 52px; }
   .page-bar nav { font-size: 13px; gap: 5px; }
 }
 @media (max-width: 720px) {
   :root { --gutter: 16px; }
-  .rail { flex-wrap: wrap; gap: 10px; }
-  .navigation { order: 3; width: 100%; }
-  .navigation a { flex: 1; justify-content: center; }
   .page-heading { flex-direction: column; align-items: stretch; margin-bottom: 18px; }
   .search { width: 100%; }
   .search input, .order select { font-size: 16px; }
@@ -188,7 +182,6 @@ li:last-child .row { border-radius: 0 0 16px 16px; }
 }
 @media (max-width: 530px) {
   .navigation a { padding-inline: 6px; }
-  .navigation { flex-wrap: wrap; }
   .navigation .lucide { display: none; }
   .toolbar:has(.filters) { display: block; }
   .toolbar:has(.filters) .order { position: absolute; top: 0; right: 0; }

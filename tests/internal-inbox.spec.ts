@@ -92,7 +92,25 @@ test("La central reúne expedientes originales y conserva sus accesos e historia
     await expect(queue.getByRole("link", { name: /Producto/ })).toHaveAttribute("href", web + "/administracion/catalogo/" + catalogId);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 
-    await page.getByRole("combobox", { name: "Origen", exact: true }).selectOption("pqrs", { timeout: 8000 });
+    const source = page.getByRole("combobox", { name: "Origen", exact: true });
+    const status = page.getByRole("combobox", { name: "Estado", exact: true });
+    const tracking = page.getByRole("group", { name: "Seguimiento" });
+    await status.selectOption("catalog:applied");
+    await expect(source).toHaveValue("catalog");
+    await tracking.getByRole("button", { name: "Escalados" }).click();
+    await expect(tracking.getByRole("button", { name: "Escalados" })).toHaveAttribute("aria-pressed", "true");
+    await expect(queue.getByText("No hay expedientes para esta búsqueda.")).toBeVisible();
+    await expect(page.getByRole("searchbox")).toHaveValue(tag);
+    await expect(status).toHaveValue("catalog:applied");
+    await tracking.getByRole("button", { name: "Todos" }).click();
+    await expect(queue.getByRole("listitem")).toHaveCount(1);
+    await expect(queue.getByRole("link", { name: "Gestionar expediente " + appliedId })).toBeVisible();
+    await page.setViewportSize({ width: 768, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await source.selectOption("pqrs");
+    await expect(status).toHaveValue("");
+    await expect(status.locator('option[value="catalog:applied"]')).toHaveCount(0);
     await page.getByRole("button", { name: "Filtrar", exact: true }).click();
     await expect(queue.getByRole("list").getByRole("listitem")).toHaveCount(1);
     const detail = queue.getByRole("link", { name: new RegExp(subject) });
