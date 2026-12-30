@@ -4,6 +4,7 @@ export interface ConfirmOrderRequest {
   quoteId: string;
   addressLine: string;
   addressDetails?: string;
+  saveAddress?: boolean;
   acceptedDemoConditions: true;
 }
 

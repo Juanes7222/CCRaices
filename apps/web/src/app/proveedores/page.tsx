@@ -9,7 +9,7 @@ import { loadCatalog } from "../storefront";
 import { money } from "../../data/market";
 import { catalogRequest, readStore } from "./tienda/catalog-data";
 import { CatalogWorkspace, catalogPath, productPath, requestsPath } from "./tienda/catalog-ui";
-import { statusLabel } from "./tienda/request-fields";
+import { catalogDate, kinds, statusLabel } from "./tienda/request-fields";
 import { queryString } from "./pedidos/filters";
 import styles from "./portal.module.css";
 
@@ -42,9 +42,8 @@ export default async function SupplierHome() {
     : products.length || !catalog.available || !canRequest ? [catalogPath, "Ver productos"] : [catalogPath + "/gestionar", "Añadir producto"];
   return <CatalogWorkspace current="home">
     <header className={styles.cover}>
-      {shop?.image && <Image src={shop.image} alt="" fill unoptimized loading="eager" />}
-      {shop && <p>Local {shop.unit} / {shop.category}</p>}
       <h1>{storeName}</h1>
+      {shop && <p>Local {shop.unit} · {shop.category}</p>}
       <div>
         <Link className="btn" href={focus[0]}>{focus[1]} <ArrowRight aria-hidden /></Link>
       </div>
@@ -52,7 +51,7 @@ export default async function SupplierHome() {
     {orders && <section className={styles.block} data-dashboard-section>
       <header><h2>Pedidos pendientes</h2><Link href="/proveedores/pedidos">Ver todos <ArrowRight aria-hidden /></Link></header>
       {"data" in orders ? <div className={styles.stages}>
-        {stages.map(([key, label, Icon]) => <Link key={key} href={"/proveedores/pedidos" + queryString(key)}>
+        {stages.map(([key, label, Icon]) => <Link key={key} data-pending={orders.data[key] > 0} href={"/proveedores/pedidos" + queryString(key)}>
           <Icon aria-hidden /><span>{label}</span><strong>{orders.data[key]}</strong><ChevronRight aria-hidden />
         </Link>)}
       </div> : <p role="alert">{orders.error}</p>}
@@ -61,10 +60,11 @@ export default async function SupplierHome() {
       <section className={styles.block} data-dashboard-section>
         <header><h2>Inventario</h2><Link href={catalogPath + "?stock=menor"}>Ver todo <ArrowRight aria-hidden /></Link></header>
         {!catalog.available ? <p role="alert">No se pudo cargar el inventario.</p> :
+          !products.length ? <p>Aún no hay productos publicados en tu tienda.</p> :
           products.slice(0, 4).map(product => <Link key={product.sku} href={productPath(product.sku)} className={styles.line}>
             {product.image ? <Image width={50} height={50} alt="" unoptimized src={productThumbnail(product.image)} /> : <Package aria-hidden />}
             <div>{product.name}<small>{money(product.price)}</small></div>
-            <span>{product.stock ? product.stock + " uds." : "Agotado"}</span>
+            <span className={styles.stock} data-empty={product.stock === 0}>{product.stock ? product.stock + (product.stock === 1 ? " ud." : " uds.") : "Agotado"}</span>
           </Link>)}
         {canRequest && <Link className={styles.shortcut} href={catalogPath + "/gestionar"}><Plus aria-hidden />Añadir producto</Link>}
       </section>
@@ -73,7 +73,8 @@ export default async function SupplierHome() {
         {"error" in recent && <p role="alert">{recent.error}</p>}
         {recent.data?.requests.slice(0, 4).map(item =>
           <Link key={item.id} className={styles.line} href={requestsPath + "/" + item.id + (item.status === "draft" ? "?editar=1" : "")}>
-            <div>{item.subject}<small>{item.status === "draft" ? "Continuar borrador" : statusLabel[item.status]}</small></div>
+            <div>{item.subject}<small>{kinds[item.kind]} · <time dateTime={item.updatedAt}>{catalogDate.format(new Date(item.updatedAt))}</time></small></div>
+            <span className={styles.requestStatus} data-request={item.status}>{item.status === "draft" ? "Continuar borrador" : statusLabel[item.status]}</span>
             <ChevronRight aria-hidden />
           </Link>)}
         {recent.data?.requests.length === 0 && <p>Aquí verás tus borradores y los cambios que envíes a revisión.</p>}

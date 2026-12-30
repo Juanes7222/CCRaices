@@ -7,6 +7,7 @@ model Customer {
   createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   sessions     CustomerSession[]
   savedCart    SavedCustomerCart?
+  savedAddresses SavedCustomerAddress[]
   orders       OrderConfirmation[]
   pqrsCases    PqrsCase[]
   pqrsStaff    PqrsStaff?
@@ -54,4 +55,20 @@ model SavedCustomerCart {
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@map("saved_customer_carts")
+}
+
+model SavedCustomerAddress {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId       String   @map("customer_id") @db.Uuid
+  departmentCode   String   @map("department_code") @db.VarChar(2)
+  municipalityCode String   @map("municipality_code") @db.VarChar(5)
+  addressLine      String   @map("address_line") @db.VarChar(160)
+  addressDetails   String   @default("") @map("address_details") @db.VarChar(160)
+  savedAt          DateTime @default(now()) @map("saved_at") @db.Timestamptz(3)
+  isDefault        Boolean  @default(false) @map("is_default")
+  customer         Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, departmentCode, municipalityCode, addressLine, addressDetails], map: "saved_customer_addresses_destination_key")
+  @@index([customerId, savedAt(sort: Desc)], map: "saved_customer_addresses_customer_saved_at_idx")
+  @@map("saved_customer_addresses")
 }

@@ -3,6 +3,27 @@ import { readPublicCatalog } from "./fixtures/public-catalog";
 
 const web = "http://127.0.0.1:3000";
 
+test("La ficha conserva la identidad del taller y permite ampliar la foto sin perder la talla", async ({ page }) => {
+  await page.goto(web + "/tiendas/luis");
+  const cover = page.locator(".store-cover");
+  const ink = await cover.evaluate(el => getComputedStyle(el).color);
+  const shop = await cover.getByRole("heading").innerText();
+  await page.locator(".piece > a").filter({ hasText: "Zapato formal Oxford" }).click();
+  const seller = page.locator(".purchase .seller");
+  await expect(seller).toContainText(shop);
+  await expect(seller).toHaveCSS("color", ink);
+  const size = page.getByRole("radio", { name: "38" });
+  await size.check();
+  const enlarge = page.getByRole("button", { name: /Ampliar foto/ });
+  await enlarge.press("Enter");
+  const photo = page.getByRole("dialog").getByRole("img");
+  await expect(photo).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(photo).toBeHidden();
+  await expect(enlarge).toBeFocused();
+  await expect(size).toBeChecked();
+});
+
 test("Una tienda y sus productos tienen URL propia y conservan los filtros al volver", async ({ page, request }) => {
   const { products } = await readPublicCatalog(request);
   const storeProducts = products.filter(product => product.storeId === "ruben");

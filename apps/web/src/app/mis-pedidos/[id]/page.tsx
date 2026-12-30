@@ -2,7 +2,9 @@ import type { OrderDetail } from "@ccraices/shared/orders";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { accountRequest } from "../../account-api";
-import { Storefront } from "../../storefront";
+import Image from "next/image";
+import { productThumbnail } from "../../media/product-thumbnail";
+import { Storefront, loadCatalog } from "../../storefront";
 import { StoreLink } from "../../store-link";
 import { ReservationStatus } from "../../reservation-status";
 import { SimulatedPayment } from "../../simulated-payment";
@@ -37,7 +39,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   </Storefront>;
 }
 
-function OrderContent({ order }: { order: OrderDetail }) {
+async function OrderContent({ order }: { order: OrderDetail }) {
+  const { products } = await loadCatalog();
+  const photos = new Map(products.filter(item => item.storeId === order.storeId).map(item => [item.sku, item.image]));
   const place = order.municipality === order.department ? order.department : order.municipality + ", " + order.department;
   return <>
     <header className="order-detail-title">
@@ -49,10 +53,14 @@ function OrderContent({ order }: { order: OrderDetail }) {
       <section>
         <h2>Productos</h2>
         <ul className="order-products">
-          {order.lines.map((line, index) => <li key={line.sku + ":" + index}>
-            <div><strong>{line.name}</strong><small>{line.variant ?? "Estándar"}</small></div>
-            <span>{line.count} × {money(line.price)}</span>
-          </li>)}
+          {order.lines.map((line, index) => {
+            const photo = photos.get(line.sku);
+            return <li key={line.sku + ":" + index}>
+              {photo && <Image src={productThumbnail(photo)} width={64} height={64} alt="" unoptimized />}
+              <div><strong>{line.name}</strong><small>{line.variant ?? "Estándar"}</small></div>
+              <span>{line.count} × {money(line.price)}</span>
+            </li>;
+          })}
         </ul>
         <h2>Entrega</h2>
         <address>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 370" fill="none" stroke="#e5ae70" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="leaf">
+      <path d="M0 0C-27-24-7-44 5-65C4-40 27-25 0 0ZM0 0Q-2-28 4-58" stroke-width="1.5"/>
+      <path d="M0-7L-8-21M0-14L-7-29M0-20L-5-34M0-9L8-22M0-16L9-31M1-24L7-37M1-31L6-42"/>
+    </g>
+    <g id="root">
+      <path d="M0 0C-20 24-46 2-67 26S-100 47-136 51M-36 14C-59 18-74 0-97 16S-130 29-148 19M-64 23Q-84 30-87 49T-109 77M-93 14Q-116 19-121 5M-112 23Q-130 25-140 37" stroke-width="2"/>
+      <path d="M-81 32Q-108 31-118 39M-55 11Q-80 7-80-5M-85 57Q-97 60-108 58M-24 14Q-46 22-56 50T-77 77M-55 48Q-64 63-60 81M-125 50Q-142 52-151 67"/>
+    </g>
+  </defs>
+  <g stroke-width="2">
+    <path d="M190 304C202 267 174 249 198 200S231 98 214 59M192 281C199 236 119 243 111 181M188 232C182 194 145 187 154 130M207 183Q242 159 245 123M192 259Q225 247 225 224"/>
+    <path d="M185 309C209 252 165 259 199 210M194 307Q207 282 195 241M193 276Q185 254 160 244"/>
+  </g>
+  <use href="#leaf" transform="translate(215 65) rotate(-24)"/>
+  <use href="#leaf" transform="translate(220 117) rotate(-46) scale(1.2)"/>
+  <use href="#leaf" transform="translate(220 90) rotate(24) scale(.9)"/>
+  <use href="#leaf" transform="translate(154 140) rotate(-12)"/>
+  <use href="#leaf" transform="translate(154 159) rotate(-53) scale(1.14)"/>
+  <use href="#leaf" transform="translate(169 191) rotate(15) scale(.8)"/>
+  <use href="#leaf" transform="translate(113 191) rotate(-32) scale(.95)"/>
+  <use href="#leaf" transform="translate(132 222) rotate(-76) scale(1.2)"/>
+  <use href="#leaf" transform="translate(174 244) rotate(-98) scale(.86)"/>
+  <use href="#leaf" transform="translate(190 231) rotate(40) scale(.84)"/>
+  <use href="#root" transform="translate(188 295) rotate(4)"/>
+  <use href="#root" transform="translate(190 299) rotate(-34) scale(1.2 .9)"/>
+  <use href="#root" transform="translate(193 301) scale(-.85 .95)"/>
+  <use href="#root" transform="translate(192 299) rotate(42) scale(-.82 1)"/>
+  <path d="M192 297Q180 345 205 366M190 303Q205 333 179 359M170 196Q128 182 106 168M153 151Q171 127 163 115" stroke-width="1.6"/>
+  <g fill="#e5ae70"><circle cx="163" cy="115" r="4"/><circle cx="107" cy="169" r="4"/><circle cx="99" cy="175" r="2.5"/><circle cx="95" cy="165" r="3"/></g>
+</svg>

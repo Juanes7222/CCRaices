@@ -8,6 +8,8 @@ import { readCatalogAdminAccess, catalogAdminPath } from "../administracion/cata
 import { StoreLink } from "../store-link";
 import { ArrowRight, ClipboardList, ShoppingBag, Store } from "lucide-react";
 import { redirect } from "next/navigation";
+import { loadCustomerAddresses } from "../address-actions";
+import { AddressBook } from "./address-book";
 
 export const metadata = { title: "Mi cuenta | Raíces" };
 
@@ -18,8 +20,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (siguiente === "administracion" && "data" in customer) redirect(catalogAdminPath);
   const next = siguiente === "carrito" || siguiente === "pedidos" || siguiente === "proveedores" || siguiente === "administracion"
     ? siguiente : "cuenta";
-  const [adminAccess, registration] = "data" in customer ? await Promise.all([
-    readCatalogAdminAccess(), accountRequest<SupplierRegistration>("/supplier/registration"),
+  const [adminAccess, registration, addresses] = "data" in customer ? await Promise.all([
+    readCatalogAdminAccess(), accountRequest<SupplierRegistration>("/supplier/registration"), loadCustomerAddresses(),
   ]) : [];
   const invitation = registration && "data" in registration && registration.data.invitation;
   const shops = stores.flatMap(({ id, name, unit, image }) => image ? [{ id, name, unit, image }] : []);
@@ -36,6 +38,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             : <StoreLink href="/proveedores"><Store />Portal de proveedores <ArrowRight /></StoreLink>}
           {adminAccess?.inbox && <StoreLink href={catalogAdminPath}><ClipboardList />Revisión de catálogo <ArrowRight /></StoreLink>}
         </div>
+        {addresses && ("error" in addresses ? <p className="account-error" role="alert">{addresses.error}</p>
+          : <AddressBook addresses={addresses.data} />)}
         <section className="linked-access" aria-label="Método de acceso">
           {customer.data.googleConnected ? <small>Google vinculado</small> : <GoogleAccess link />}
         </section>

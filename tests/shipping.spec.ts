@@ -33,7 +33,11 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   const groups = dialog.locator(".cart-group");
   const bags = groups.filter({ hasText: bag.name });
   await expect(groups).toHaveCount(2);
+  await expect(bags.getByLabel("Cantidad de " + bag.name)).toHaveText("2");
+  await expect(bags.locator(".cart-item > strong")).toContainText(cop(subtotal));
   await bags.getByText("Comprar esta tienda").click();
+  const currentStep = dialog.locator('[aria-current="step"]');
+  await expect(currentStep).toContainText("Envío");
   await expect(dialog).not.toContainText(shirt.name);
   await dialog.getByText("Pesos y preparación").click();
   const netWeight = dialog.getByText("Peso neto total", { exact: true }).locator("xpath=following-sibling::dd[1]");
@@ -88,11 +92,15 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   expect(totalCop).toBe(subtotal + freightCop);
   await button("Revisar total").click();
   await expect(dialog.locator(".shipment-summary")).toContainText(cop(totalCop));
+  await expect(currentStep).toContainText("Revisión");
+  await expect(dialog.locator(".quote-totals")).toContainText(cop(freightCop));
   await expect(dialog).toContainText("Calle de prueba 10 # 12-34");
   await expect(dialog.getByRole("heading", { name: "Envigado, Antioquia" })).toBeVisible();
   await dialog.getByText("Datos de la cotización").click();
   await expect(dialog).toContainText("45 × 20 × 17 cm");
   await button("Editar envío").click();
+  await expect(currentStep).toContainText("Envío");
+  await expect(dialog.getByLabel("Dirección de entrega")).toHaveValue("Calle de prueba 10 # 12-34");
   await expect(town).toHaveValue("05266");
   await button("Volver").click();
   await expect(groups).toHaveCount(2);
@@ -100,7 +108,9 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await bags.getByLabel("Restar " + bag.name).click();
   await bags.getByText("Comprar esta tienda").click();
   await expect(estimate).toContainText(cop(bag.price));
-  await expect(dialog.locator(".shipment-summary")).toHaveCount(0);
+  await expect(currentStep).toContainText("Envío");
+  await expect(dialog.locator(".quote-totals")).toHaveCount(0);
+  await expect(dialog.getByText("Total estimado")).toHaveCount(0);
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 760 });
     expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);

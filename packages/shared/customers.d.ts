@@ -16,3 +16,15 @@ export interface CustomerCart {
   lines: CustomerCartLine[];
   updatedAt: string | null;
 }
+
+export interface DeliveryAddress {
+  departmentCode: string;
+  municipalityCode: string;
+  addressLine: string;
+  addressDetails: string;
+}
+
+export interface SavedCustomerAddress extends DeliveryAddress {
+  id: string;
+  isDefault: boolean;
+}

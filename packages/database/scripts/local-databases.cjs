@@ -119,6 +119,8 @@ async function main() {
       await demoAdmin.query("GRANT UPDATE (google_firebase_uid) ON public.customers TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.customer_sessions TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT, UPDATE ON public.saved_customer_carts TO ccraices_app");
+      await demoAdmin.query(`GRANT SELECT, INSERT, UPDATE (saved_at, is_default, department_code, municipality_code, address_line, address_details), DELETE
+        ON public.saved_customer_addresses TO ccraices_app`);
       await demoAdmin.query("GRANT CONNECT ON DATABASE ccraices_demo TO ccraices_app");
       await provisionCatalogAdmin(demoAdmin, demoUrl);
     } finally {

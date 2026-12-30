@@ -1,4 +1,5 @@
 {
   "maxBytes": 4194304,
+  "maxLogoBytes": 524288,
   "mimeTypes": ["image/jpeg", "image/png", "image/webp"]
 }

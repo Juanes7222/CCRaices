@@ -6,7 +6,7 @@ import type { CustomerProfile } from "@ccraices/shared/customers";
 export const customerCookie = "raices_customer_session";
 
 type ApiResult<T> = { data: T } | { status: number; error: string };
-type RequestOptions = { method?: "GET" | "POST" | "PUT"; body?: unknown };
+type RequestOptions = { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown };
 
 export async function accountRequest<T>(
   path: string,

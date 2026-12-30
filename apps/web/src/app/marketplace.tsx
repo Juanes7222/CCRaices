@@ -1,5 +1,6 @@
 "use client";
 
+import { RootMark } from "./root-mark";
 import { Home } from "./home";
 import { StoreLink as Link } from "./store-link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -7,7 +8,7 @@ import type { Destination } from "./storefront";
 import { Collection, StoreDirectory, ProductPage } from "./collection";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowRight, ArrowUp, ChevronLeft, Heart, MapPin,
+  ArrowRight, ArrowUp, ChevronLeft, Heart,
   Menu, Search, ShoppingBag, Store, UserRound, X, House,
 } from "lucide-react";
 import { restoreCart, type CartLine, type Product, type Shop } from "../data/market";
@@ -27,7 +28,7 @@ const sections = [["inicio", "Inicio"], ["tiendas", "Nuestras tiendas"], ["catal
 
 function Brand() {
   return <Link className="brand" href="/#inicio" aria-label="Centro Comercial Raíces, inicio" back>
-    <span>Raíces<small>Centro comercial</small></span>
+    <RootMark /><span>Raíces<small>Centro comercial</small></span>
   </Link>;
 }
 
@@ -172,7 +173,7 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
     <footer>
       <div className="footer-origin">
         <Brand />
-        <span><MapPin aria-hidden="true" /> Cartago, Valle del Cauca</span>
+        <span>Del taller a tus manos</span>
       </div>
       <nav aria-label="Pie de página">
         <Link href="/tiendas">Directorio de tiendas</Link>
@@ -197,10 +198,12 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
       onCancel={(event) => { if (confirmingOrder) event.preventDefault(); }}
       onClose={clearClosedPanel} data-panel={panel?.kind}>
       <div className="panel-bar">
+        {panel?.kind === "product" && <span className="quick-title">Vista rápida</span>}
         {stack.length > 1 && <button disabled={confirmingOrder} onClick={() => {
           direction.current = -1;
           setStack(stack.slice(0, -1));
         }}><ChevronLeft /> Volver</button>}
+        {panel?.kind === "basket" && stack.length === 1 && <span className="quick-title"><ShoppingBag /> Mi compra</span>}
         <button aria-label="Cerrar" className="circle" disabled={confirmingOrder} onClick={close}><X /></button>
       </div>
       <div className="panel-content">
@@ -212,7 +215,7 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
         onAdd={onAdd} onNavigate={close} />}
       {panel?.kind === "basket" && <Basket lines={lines} stores={stores} products={products} available={available} setLines={setLines}
         customer={customer} onNavigate={close} checkout={(shop) => open({ kind: "shipping", shop })} />}
-      {panel?.kind === "shipping" && <Shipping shop={panel.shop} lines={lines} products={products} signedIn={!!customer}
+      {panel?.kind === "shipping" && <Shipping shop={panel.shop} lines={lines} products={products} customerId={customer?.id}
         onConfirming={setConfirmingOrder} onConfirmed={(order, quote) => {
           setLines(current => current.map(line => {
             if (line.storeId !== order.storeId) return line;
@@ -230,7 +233,7 @@ export function Marketplace({ stores, products, available, page, shop, item, ord
           </div>)}</div> : <p>{available ? "Guarda con el corazón las piezas que te gustaría volver a ver." : status}</p>}
           <Link className="btn primary" href="/catalogo" onNavigate={close}>Explorar catálogo <ArrowRight /></Link></>}
       {panel?.kind === "about" && <><h2 id="panel-title" tabIndex={-1}>Conoce Raíces</h2>
-        <p>Raíces reúne a fabricantes de Cartago. Cada tienda prepara y despacha sus propios pedidos.</p>
+        <p>En Raíces compras directamente a quienes hacen cada pieza. Conoce sus talleres, descubre cómo trabajan y elige tus productos. Cada tienda prepara y despacha sus propios pedidos.</p>
         <p>Esta demostración usa imágenes creadas con IA y relatos ilustrativos. Los precios, los plazos y las existencias son de prueba. Los pagos están deshabilitados.</p>
         <Link className="btn primary" href="/tiendas" onNavigate={close}>Ver directorio <ArrowRight /></Link>
         <Link className="text-link" href="/proveedores" onNavigate={close}>Portal de proveedores</Link></>}

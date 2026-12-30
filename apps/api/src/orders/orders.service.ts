@@ -9,22 +9,23 @@ import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { CatalogService } from "../catalog/catalog.service";
 import { removeConfirmedLines } from "../customers/customer-cart.service";
+import { addressText, saveCustomerAddress } from "../customers/customer-addresses.service";
 import { calculateQuote } from "../shipping/quote";
 import { readFreight, saveQuote } from "../shipping/shipping-quotes";
 import { databaseTime, lockStoreCheckout, orderStatus, reservationFields } from "./order-state";
 
 const checkoutWindowMs = 30 * 60 * 1000;
 const termsVersion = "demo-v1";
-const addressText = z.string().trim().max(160).regex(/^[^\p{Cc}]+$/u);
 const confirmationSchema = z.strictObject({
   quoteId: z.uuid(),
   addressLine: addressText.min(6),
   addressDetails: addressText.optional(),
+  saveAddress: z.boolean().optional(),
   acceptedDemoConditions: z.literal(true),
 });
 
 type Client = NonNullable<CatalogDatabase["client"]>;
-type Transaction = Pick<Client, "$queryRaw" | "$executeRaw" | "orderConfirmation" | "shippingSettings" | "savedCustomerCart">;
+type Transaction = Pick<Client, "$queryRaw" | "$executeRaw" | "orderConfirmation" | "shippingSettings" | "savedCustomerCart" | "savedCustomerAddress">;
 
 class RetryConfirmation extends Error {}
 
@@ -170,6 +171,14 @@ export class OrdersService {
       ON CONFLICT (shipping_quote_id) DO NOTHING
     `;
     if (!confirmation) throw new RetryConfirmation();
+    if (request.saveAddress) {
+      await saveCustomerAddress(tx, customerId, {
+        departmentCode: quote.departmentCode,
+        municipalityCode: quote.municipalityCode,
+        addressLine: request.addressLine,
+        addressDetails: request.addressDetails ?? "",
+      });
+    }
     await removeConfirmedLines(tx, customerId, quote);
     return { order: makeReceipt(orderId, quote, stockHoldUntil, "pending_payment") };
   }

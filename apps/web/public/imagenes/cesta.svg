@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="weave" width="20" height="14" patternUnits="userSpaceOnUse">
+      <path fill="#bc7341" d="M0 0H20V14H0Z"/>
+      <path stroke="#f0c78d" stroke-width="5" d="M4 0V14M14 0V14"/>
+      <path stroke="#da955a" stroke-width="5.5" d="M0 3H9M9 10H19M19 3H20"/>
+      <path stroke="#ffe3b4" d="M0 1H8M10 8H18"/>
+    </pattern>
+  </defs>
+  <ellipse cx="82" cy="107" rx="66" ry="6" fill="#ecddc7"/>
+  <path fill="#ba7d4c" d="M120 77Q105 50 111 30Q130 47 120 77M122 66Q118 26 145 18Q147 40 122 66M119 83Q130 56 155 56Q149 75 119 83"/>
+  <path stroke="#744021" stroke-width="1.7" d="M108 94Q118 75 139 30M129 54L115 40M119 78L146 63"/>
+  <path stroke="#ac6332" stroke-width="8" d="M44 55C40-4 114-6 114 55"/>
+  <path stroke="#f5ca87" stroke-width="3" d="M44 54C40-7 114-8 114 54"/>
+  <ellipse cx="78" cy="53" rx="54" ry="13" fill="#91512f" stroke="#dda060" stroke-width="5"/>
+  <path d="M24 53Q78 71 132 53L121 94Q118 108 77 108Q36 108 35 94Z" fill="url(#weave)" stroke="#b26b39" stroke-width="2"/>
+  <path d="M24 52Q77 70 132 52" stroke="#db9351" stroke-width="8"/>
+  <path d="M24 49Q77 67 132 49" stroke="#f5d396" stroke-width="2"/>
+  <path d="M45 53Q44 71 61 74L74 86" stroke="#6c4629" stroke-width="2"/>
+  <path fill="#fff5d8" stroke="#995629" d="M54 72L65 69L75 90L59 97L49 78Z"/>
+  <circle cx="56" cy="76" r="2" fill="#784626"/>
+  <path fill="#a35b32" d="M63 90Q45 81 63 81Q74 70 63 90"/>
+  <path stroke="#a65b32" stroke-width="2" d="M28 92Q4 87 9 101T39 101M20 35L11 29M26 26L20 15"/>
+</svg>

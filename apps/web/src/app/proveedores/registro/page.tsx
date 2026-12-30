@@ -82,7 +82,7 @@ function RegistrationStatus({ registration, shops, showApplication, requestedSte
   return <>
     <figure className={styles.photo}>
       <Image src="/imagenes/cuero.webp" alt="" fill unoptimized loading="eager" />
-      <figcaption><div><span>Oficios de Cartago</span><strong>Marroquinería</strong></div></figcaption>
+      <figcaption><div><span>Oficios de Raíces</span><strong>Marroquinería</strong></div></figcaption>
     </figure>
     <AccessStep step={reviewing ? 3 : undefined}>
       {reviewing ? <>
