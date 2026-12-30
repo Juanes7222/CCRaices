@@ -108,6 +108,7 @@
     grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; inset: auto 0 0; z-index: 5;
     padding: 5px 4px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--panel); gap: 0;
   }
+  .menu:has(a:nth-child(6)) { grid-auto-columns: minmax(62px, 1fr); overflow-x: auto; }
   .menu a { flex-direction: column; padding: 8px 0; font-size: clamp(10px, 3vw, 12px); gap: 3px; color: var(--walnut); }
   .menu :focus-visible { outline-color: var(--cognac); outline-offset: -2px; }
   .frame :is(a, input, textarea, button, select) { scroll-margin-bottom: 90px; }

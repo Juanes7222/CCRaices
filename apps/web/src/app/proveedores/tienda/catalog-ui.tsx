@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { WorkspaceMotion } from "../../view-motion";
 import Image from "next/image";
-import { ArrowLeft, ArrowUpRight, ClipboardCheck, ClipboardList, House, Package, ShoppingBag, Store, UsersRound, Settings } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChartNoAxesCombined, ClipboardCheck, ClipboardList, House, Package, ShoppingBag, Store, UsersRound, Settings } from "lucide-react";
 import { StoreLink as Link } from "../../store-link";
 import { loadCatalog } from "../../storefront";
 import { coverPosition } from "../../workshop";
@@ -22,6 +22,7 @@ const sections = [
   ["home", "Inicio", "/proveedores", House],
   ["store", "Productos", catalogPath, Package],
   ["orders", "Pedidos", "/proveedores/pedidos", ShoppingBag],
+  ["reports", "Reportes", "/proveedores/reportes", ChartNoAxesCombined],
   ["requests", "Solicitudes", requestsPath, ClipboardList],
   ["review", "Revisión", catalogAdminPath, ClipboardCheck],
   ["team", "Equipo", "/proveedores/equipo", UsersRound],
@@ -53,7 +54,7 @@ export async function CatalogWorkspace({ current, view, children }: {
             if (key === "review") return permissions.inbox;
             if (!access) return key === "home";
             if (key === "team") return permissions.creator || permissions.owner;
-            if (key === "orders") return access.orders;
+            if (key === "orders" || key === "reports") return access.orders;
             if (key === "requests") return access.requests || access.createProduct;
             return true;
           }).map(([key, title, path, Icon]) =>

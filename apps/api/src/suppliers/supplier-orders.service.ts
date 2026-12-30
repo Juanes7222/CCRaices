@@ -6,6 +6,7 @@ import { CatalogDatabase } from "../catalog/catalog.database";
 import { carrierDomains, fulfillmentFields, fulfillmentOrder, readFulfillmentEvent } from "../orders/fulfillment";
 import { databaseTime, lockStoreCheckout } from "../orders/order-state";
 import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
+import { salesReport } from "./sales-report";
 
 const orderAccess = { permissions: { hasSome: ["owner", "orders"] } };
 const pageSize = 25;
@@ -85,6 +86,11 @@ export class SupplierOrdersService {
     });
     if (!membership) throw new ForbiddenException("Esta cuenta no tiene acceso a una tienda como proveedor.");
     return { db, membershipId: membership.id, storeId: membership.storeId, storeName: membership.store.name, storeSlug: membership.store.slug };
+  }
+
+  async report(customerId: string, query: unknown) {
+    const { db, storeId, storeSlug, storeName } = await this.access(customerId);
+    return salesReport(db, query, { id: storeId, slug: storeSlug, name: storeName });
   }
 
   async summary(customerId: string) {

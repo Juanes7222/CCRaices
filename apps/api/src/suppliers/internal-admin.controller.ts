@@ -1,10 +1,13 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Injectable, Param, Post, Query, Req, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Injectable, Param, Post, Query, Req, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import type { CustomerRequest } from "../customers/customer-auth.guard";
 import { CustomerAuthService } from "../customers/customer-auth.service";
 import { downloadPrivateDocument, type UploadedDocument } from "../uploads/private-document";
 import { CatalogAdminService } from "./catalog-admin.service";
 import { InternalRequestEvidenceUpload } from "./internal-request-filing";
+import { CatalogDatabase } from "../catalog/catalog.database";
+import { supplierDemoDatabase } from "./supplier-access";
+import { internalSalesReport } from "./sales-report";
 
 @Injectable()
 export class InternalSessionGuard implements CanActivate {
@@ -19,7 +22,20 @@ export class InternalSessionGuard implements CanActivate {
 
 @Controller("internal")
 export class InternalAccessController {
-  constructor(private readonly accounts: CustomerAuthService, private readonly catalog: CatalogAdminService) {}
+  constructor(
+    private readonly accounts: CustomerAuthService,
+    private readonly catalog: CatalogAdminService,
+    private readonly database: CatalogDatabase,
+  ) {}
+
+  @Get("reports")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  async reports(@Req() request: CustomerRequest, @Query() query: { store?: string }) {
+    const access = await this.catalog.requireInternalAccess(request.customer);
+    if (access.role !== "a1" && access.role !== "a2") throw new ForbiddenException("Necesitas acceso de administrador para ver los reportes.");
+    return internalSalesReport(await supplierDemoDatabase(this.database.client), query, query.store);
+  }
 
   @Post("login")
   @HttpCode(200)

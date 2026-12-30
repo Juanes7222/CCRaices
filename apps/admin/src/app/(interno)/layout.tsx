@@ -19,7 +19,7 @@ export default async function InternalLayout({ children }: { children: ReactNode
   return <div className="panel">
     <aside className="rail">
       <Link className="home" href={centralPath}><Brand /></Link>
-      <Navigation canManageStaff={team.data.canManageStaff} permissions={team.data.permissions} />
+      <Navigation canManageStaff={team.data.canManageStaff} permissions={team.data.permissions} role={team.data.role} />
       <div className="member">
         <Monogram name={team.data.name} />
         <div><strong title={team.data.name}>{team.data.name}</strong><small>{({ a1: "Administrador A1", a2: "Administrador A2", employee: "Empleado", legacy: "Equipo de Raíces" })[team.data.role]}</small></div>

@@ -25,6 +25,9 @@
     "./orders": {
       "types": "./orders.d.ts"
     },
+    "./reports": {
+      "types": "./reports.d.ts"
+    },
     "./suppliers": {
       "types": "./suppliers.d.ts"
     },

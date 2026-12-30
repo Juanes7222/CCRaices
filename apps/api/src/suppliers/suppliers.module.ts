@@ -29,6 +29,12 @@ class SupplierOrdersController {
     return this.orders.summary(request.customer.id);
   }
 
+  @Get("report")
+  @Header("Cache-Control", "private, no-store")
+  report(@Req() request: CustomerRequest, @Query() query: unknown) {
+    return this.orders.report(request.customer.id, query);
+  }
+
   @Get(":id")
   @Header("Cache-Control", "private, no-store")
   detail(@Req() request: CustomerRequest, @Param("id") id: string) {

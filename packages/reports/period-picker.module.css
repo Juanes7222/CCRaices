@@ -1,0 +1,73 @@
+.picker {
+  width: min(420px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px);
+  margin: auto; padding: 0; border: 0; border-radius: 22px; color: var(--ink); background: white;
+  font: 14px/1.4 var(--sans); box-shadow: 0 20px 80px #2c150b40; overscroll-behavior: contain;
+}
+.picker::backdrop { background: #28180e52; backdrop-filter: blur(3px); }
+:global(html):has(.picker[open]) { overflow: hidden; }
+.content { padding: 16px clamp(14px, 5vw, 24px) 20px; }
+.heading, .presets, .dates, .actions, .picker button, .calendar :global(.rdp-dropdowns),
+.calendar :global(.rdp-caption_label) { display: flex; align-items: center; }
+.heading, .dates, .actions { justify-content: space-between; }
+.picker .heading h2 { font: 530 26px/1.2 var(--display); letter-spacing: -.04em; color: var(--dark); }
+.picker button { background: transparent; padding: 0; border: 0; color: inherit; justify-content: center; border-radius: 10px; }
+.heading button { width: 38px; height: 38px; margin-right: -7px; }
+.dates { margin: 14px 0; padding: 12px 14px; background: #faf5ef; border-radius: 14px; font-weight: 640; color: var(--dark); }
+.dates small { font-size: 12px; font-weight: 500; color: var(--muted); display: block; margin-bottom: 2px; }
+.dates svg { color: var(--accent); }
+.dates span { font-size: 12px; background: #efe1d2; color: #774222; border-radius: 8px; padding: 5px 9px; }
+.presets { gap: 8px; }
+.picker .presets button { flex: 1; min-height: 36px; border: 1px solid var(--line); font-size: 13px; }
+.presets [aria-pressed="true"] { background: #e9efdf; color: #3a542f; border-color: #c6d5ba; }
+.calendar { margin: 13px 0 0; overflow: hidden; }
+.picker .hint { font-size: 12px; text-align: center; color: var(--muted); margin: 7px 0 14px; }
+.calendar :global(.rdp-month) { position: relative; }
+.calendar :global(.rdp-month_caption) { display: grid; place-items: center; height: 42px; }
+.calendar :is(:global(.rdp-button_previous), :global(.rdp-button_next)) {
+  position: absolute; top: 0; width: 40px; height: 40px; color: var(--dark);
+}
+.calendar :global(.rdp-button_previous) { left: 0; }
+.calendar :global(.rdp-button_next) { right: 0; }
+.calendar button[aria-disabled="true"] { opacity: .25; cursor: default; }
+.calendar :global(.rdp-chevron) { fill: currentColor; width: 16px; height: 16px; }
+.calendar :global(.rdp-dropdown_root) { position: relative; border-radius: 7px; }
+.calendar :global(.rdp-dropdown_root):focus-within { outline: 2px solid var(--accent); }
+.calendar select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.calendar :global(.rdp-caption_label) { padding: 6px; font-size: 16px; font-weight: 660; text-transform: capitalize; gap: 5px; }
+.calendar :global(.rdp-caption_label) svg { width: 12px; height: 12px; }
+.calendar table { width: 100%; border-collapse: separate; border-spacing: 0 4px; table-layout: fixed; }
+.calendar th { height: 26px; font-size: 12px; font-weight: 580; color: var(--muted); text-transform: capitalize; }
+.calendar td { padding: 0; text-align: center; height: clamp(32px, 5dvh, 40px); }
+.calendar td button { width: 100%; height: 100%; font-weight: 500; }
+.calendar td[data-outside] { color: #887a70; }
+.picker td[data-disabled] button { opacity: .32; }
+.calendar td[data-today] button { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.calendar td[data-selected] { background: #f7e8db; color: #783a19; }
+.calendar td:is(:global(.rdp-range_start), :first-child) { border-radius: 11px 0 0 11px; }
+.calendar td:is(:global(.rdp-range_end), :last-child) { border-top-right-radius: 11px; border-bottom-right-radius: 11px; }
+.calendar td:is(:global(.rdp-range_start), :global(.rdp-range_end)) button { color: white; background: var(--accent); font-weight: 670; }
+.calendar[data-preview="true"] td[data-selected] { background: #fbefe4; }
+.calendar button:focus-visible { outline-offset: -3px; outline: 2px solid var(--dark); }
+.calendar td[data-selected] button:focus-visible { outline-color: #bd855b; }
+.actions { gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+.actions button { min-height: 44px; border: 1px solid var(--line); flex: 1; }
+.actions button:last-child { flex: 1.5; color: white; background: var(--dark); border-color: var(--dark); gap: 8px; }
+@media (max-width: 385px) {
+  .dates { padding: 10px 8px; font-size: 12px; }
+  .dates span { padding: 4px; font-size: 11px; }
+  .calendar :global(.rdp-caption_label) { font-size: 14px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .picker button:enabled:not([aria-disabled="true"]):not([aria-pressed="true"]):hover,
+  .calendar :global(.rdp-dropdown_root):hover { background: #f4eee8; color: var(--dark); }
+  .picker .calendar td[data-selected] button:enabled:hover, .picker .actions button:last-child:enabled:hover { background: #793919; color: white; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .picker[data-keyboard="false"][open] { animation: appear 230ms var(--ease); }
+  .picker[data-keyboard="false"]::backdrop { animation: fade 200ms var(--ease); }
+  .picker[data-keyboard="false"] button { transition: transform 140ms var(--ease), background-color 130ms, color 130ms; }
+  .picker[data-keyboard="false"] td { transition: background-color 140ms var(--ease); }
+  .picker[data-keyboard="false"] button:enabled:active { transform: scale(.95); }
+}
+@keyframes appear { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes fade { from { opacity: 0; } }
