@@ -6,7 +6,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { z } from "zod";
 import { databaseTime, lockStoreCheckout } from "../orders/order-state";
 import { photoCropSchema, preparePhoto, type PhotoFile } from "../uploads/photo";
-import { readStoreProfile, saveStoreProfile } from "./store-profile";
+import { readProfileImage, readStoreProfile, saveStoreProfile } from "./store-profile";
 import { checkAccount, manageTeam, readTeam } from "./team";
 import { directSchema } from "./catalog-request-input";
 import { applicationDetail, decideApplication, listApplications } from "./review-applications";
@@ -327,8 +327,12 @@ export class CatalogAdminService implements OnApplicationShutdown {
     return readStoreProfile(await supplierDemoDatabase(this.db), customer);
   }
 
-  async updateStoreProfile(customer: CustomerProfile, input: unknown, photo?: { buffer: Buffer }) {
-    return saveStoreProfile(await supplierDemoDatabase(this.db), customer, input, photo);
+  async profileImage(customer: CustomerProfile, id: string) {
+    return readProfileImage(await supplierDemoDatabase(this.db), customer, id);
+  }
+
+  async updateStoreProfile(customer: CustomerProfile, input: unknown, photo?: PhotoFile, logo?: PhotoFile) {
+    return saveStoreProfile(await supplierDemoDatabase(this.db), customer, input, photo, logo);
   }
 
   async permissions(customer: CustomerProfile) {

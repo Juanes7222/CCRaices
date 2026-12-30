@@ -1,9 +1,18 @@
-export interface StoreSummary {
+export interface StoreIdentity {
+  themeColor: string;
+  coverColor: string | null;
+  stampColor: string | null;
+  stamp: string;
+  logo: string | null;
+  focusX: number;
+  focusY: number;
+}
+
+export interface StoreSummary extends StoreIdentity {
   id: string;
   unit: string;
   name: string;
   category: string;
-  themeColor: string;
   image: string | null;
   description: string | null;
   story: string | null;

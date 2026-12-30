@@ -9,15 +9,15 @@ import { frameStyle, type FramedPhoto } from "./photo-frame";
 
 type Selection = { mode: "keep" | "restore" } | { mode: "replace"; file: File; url: string; crop?: FramedPhoto };
 
-export function usePhoto(current?: string | null, original?: string | null) {
+export function usePhoto(current?: string | null, original?: string | null, kind: "photo" | "logo" = "photo") {
   const [selection, setSelection] = useState<Selection>({ mode: "keep" });
   const [error, setError] = useState("");
   const url = selection.mode === "replace" ? selection.url : null;
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
   function select(file: File) {
-    if (!limits.mimeTypes.includes(file.type) || !file.size || file.size > limits.maxBytes) {
-      setError("Elige una foto JPG, PNG o WebP de hasta 4 MB.");
+    if (!limits.mimeTypes.includes(file.type) || !file.size || file.size > (kind === "logo" ? limits.maxLogoBytes : limits.maxBytes)) {
+      setError(kind === "logo" ? "Elige un logo JPG, PNG o WebP de hasta 512 KB." : "Elige una foto JPG, PNG o WebP de hasta 4 MB.");
       return false;
     }
     setError("");
@@ -36,9 +36,9 @@ export function usePhoto(current?: string | null, original?: string | null) {
     },
     reset(mode: "keep" | "restore") { setSelection({ mode }); setError(""); },
     attach(data: FormData) {
-      data.set("photo", selection.mode);
+      data.set(kind, selection.mode);
       if (selection.mode === "replace") {
-        data.set("image", selection.file);
+        data.set(kind === "logo" ? "logoImage" : "image", selection.file);
         if (selection.crop) data.set("crop", JSON.stringify(selection.crop.frame));
       }
       return data;

@@ -50,11 +50,13 @@ async function provisionCatalogAdmin(db, databaseUrl) {
       GRANT INSERT (recipient_id, source, case_id, kind) ON public.internal_case_notices TO ccraices_catalog_admin;
       GRANT SELECT, INSERT (recipient_id, notice_key) ON public.internal_case_notice_reads TO ccraices_catalog_admin;
       GRANT SELECT (id, slug, name, is_published, unit_number, category, description, story_title,
-        story_text, facade_image_key, profile_revision, updated_at),
+        story_text, facade_image_key, profile_revision, updated_at, theme_color, cover_color, stamp_color, stamp, focus_x, focus_y),
         INSERT (id, slug, unit_number, name, category, theme_color, is_published, updated_at),
-        UPDATE (name, category, description, story_title, story_text, profile_revision, updated_at, is_published)
+        UPDATE (name, category, description, story_title, story_text, profile_revision, updated_at, is_published,
+          theme_color, cover_color, stamp_color, stamp, focus_x, focus_y)
         ON public.stores TO ccraices_catalog_admin;
       GRANT SELECT, INSERT, UPDATE (id, content), DELETE ON public.store_profile_photos TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT, UPDATE (id, content), DELETE ON public.store_logos TO ccraices_catalog_admin;
       GRANT SELECT ON public.catalog_creators, public.supplier_memberships, public.supplier_product_baseline TO ccraices_catalog_admin;
       GRANT INSERT (id, customer_id, store_id, invited_at, expires_at, permissions, accepted_at),
         UPDATE (permissions, revision, revoked_at) ON public.supplier_memberships TO ccraices_catalog_admin;

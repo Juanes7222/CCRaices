@@ -216,11 +216,36 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
 
       await supplier.goto(web + "/proveedores/configuracion");
       await expect(heading(supplier, "Configuración del negocio")).toBeVisible();
+      await expect(supplier.getByRole("radio", { name: "Inicial" })).toBeChecked();
+      const stamp = supplier.getByRole("radio", { name: "Flor" });
+      await stamp.check();
+      await field(supplier, "Principal").fill("#623724");
+      await field(supplier, "Fondo").fill("#321801");
+      await field(supplier, "Sello").fill("#efdbbe");
+      await supplier.locator('input[aria-label="Foto de portada"]').setInputFiles({
+        name: "portada.png", mimeType: "image/png", buffer: originalImage,
+      });
+      await field(supplier, "Horizontal").fill("25");
+      await field(supplier, "Vertical").fill("75");
       await field(supplier, "Actividad del negocio").fill(category);
       await field(supplier, "Descripción breve").fill("Tienda de prueba para el recorrido de la primera venta.");
       await button(supplier, "Guardar cambios").click();
       await expect(supplier).toHaveURL(/guardado=1/);
+      await supplier.reload();
       await expect(field(supplier, "Actividad del negocio")).toHaveValue(category);
+      await expect(stamp).toBeChecked();
+      await expect(field(supplier, "Fondo")).toHaveValue("#321801");
+      await field(supplier, "Logo propio").setInputFiles({
+        name: "logo.png", mimeType: "image/png", buffer: correctedImage,
+      });
+      await expect(supplier.getByRole("radio", { name: "Mi logo" })).toBeChecked();
+      await button(supplier, "Guardar cambios").click();
+      const logo = supplier.locator(".store-window .workshop-stamp img");
+      await expect(logo).toHaveAttribute("src", /^\/media\/perfil\//);
+      await expect.poll(() => logo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+      const privatePath = (await logo.getAttribute("src"))!;
+      expect((await request.get(web + privatePath)).status()).toBe(404);
+      expect((await request.get(web + privatePath.replace("/perfil/", "/tiendas/"))).status()).toBe(404);
 
       await supplier.goto(productRequestsUrl + "/nueva?tipo=SOL-01");
       await field(supplier, "Nombre del producto").fill(product);
@@ -367,11 +392,17 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       const catalog = await readCatalog();
       const publicStore = catalog.stores.find(store => store.unit === unit);
       expect(publicStore?.name).toBe(business);
+      expect(publicStore).toMatchObject({
+        stamp: "logo", themeColor: "#623724", coverColor: "#321801", stampColor: "#efdbbe", focusX: 25, focusY: 75,
+      });
       expect(catalog.products.find(entry => entry.sku === sku)).toBeUndefined();
 
       await buyer.goto(web + "/tiendas");
       await buyer.getByRole("link").filter({ has: heading(buyer, business) }).click();
       await expect(buyer).toHaveURL(web + "/tiendas/" + publicStore?.id);
+      const publicLogo = buyer.locator(".store-window .workshop-stamp img");
+      await expect(publicLogo).toHaveAttribute("src", "/" + publicStore?.logo);
+      await expect.poll(() => publicLogo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
       await expect(buyer.getByRole("heading", { name: business, level: 1, exact: true })).toBeVisible();
       await expect(buyer.getByRole("link", { name: product })).toHaveCount(0);
       const path = new URL(buyer.url()).pathname;
@@ -405,6 +436,10 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       const order = link(cart, "Ver pedido y pago");
       await expect(order).toHaveAttribute("href", /^\/mis-pedidos\/[\da-f-]{36}$/);
       const path = (await order.getAttribute("href"))!;
+      await expect(cart.locator('[aria-current="step"]')).toContainText("Confirmación");
+      const receipt = cart.getByRole("region", { name: "Comprobante del pedido" });
+      await expect(receipt).toContainText(path.split("/").at(-1)!);
+      await expect(receipt).toContainText("Pago simulado pendiente");
       await order.click();
       await expect(heading(buyer, "Pago simulado")).toBeVisible();
       await select(buyer, "Resultado a simular").selectOption("approved");
@@ -436,6 +471,28 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       await expect(tracking).toContainText(carrier);
       await expect(tracking.getByText(guide, { exact: true })).toBeVisible();
       await expect(link(tracking, "Rastrear envío")).toHaveAttribute("href", trackingUrl);
+    });
+
+    await test.step("El proveedor retira el logo y la foto sin perder la portada en móvil", async () => {
+      await supplier.goto(web + "/proveedores/configuracion");
+      const previous = (await readCatalog()).stores.find(store => store.unit === unit)!;
+      await button(supplier, "Quitar logo").click();
+      await button(supplier, "Quitar foto").click();
+      await supplier.getByRole("radio", { name: "Sin sello" }).check();
+      await button(supplier, "Guardar cambios").click();
+      await expect(supplier.getByText("Cambios publicados", { exact: true })).toBeVisible();
+      expect((await readCatalog()).stores.find(store => store.unit === unit)).toMatchObject({
+        stamp: "none", logo: null, image: null, coverColor: "#321801",
+      });
+      expect((await request.get(web + "/" + previous.logo)).status()).toBe(404);
+      await buyer.setViewportSize({ width: 320, height: 740 });
+      await buyer.goto(web + "/tiendas/" + previous.id);
+      const cover = buyer.locator(".store-cover");
+      await expect(cover.locator(".store-window")).toHaveCount(0);
+      await expect(cover.getByRole("heading")).toHaveText(business);
+      const nav = await cover.getByRole("navigation").boundingBox();
+      const caption = await cover.locator(".store-caption").boundingBox();
+      expect(nav!.y).toBeGreaterThanOrEqual(caption!.y + caption!.height);
     });
   } finally {
     try {

@@ -1,5 +1,5 @@
 import { BadRequestException, ServiceUnavailableException, StreamableFile } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
+import { FileFieldsInterceptor, FileInterceptor } from "@nestjs/platform-express";
 import sharp from "sharp";
 import limits from "@ccraices/shared/photo.json";
 import { z } from "zod";
@@ -14,6 +14,9 @@ export const photoCropSchema = z.strictObject({
 });
 type PhotoCrop = z.infer<typeof photoCropSchema>;
 export type PhotoFile = { buffer: Buffer };
+export const IdentityUpload = FileFieldsInterceptor([{ name: "photo", maxCount: 1 }, { name: "logo", maxCount: 1 }], {
+  limits: { fileSize: maxPhotoBytes + 1, files: 2, fields: 1, fieldSize: 65536, parts: 4 },
+});
 export const PhotoUpload = FileInterceptor("photo", {
   limits: { fileSize: maxPhotoBytes + 1, files: 1, fields: 1, fieldSize: 65_536, parts: 3 },
 });
@@ -39,9 +42,10 @@ function signature(bytes: Buffer) {
 }
 
 type Photo = { content: Uint8Array<ArrayBuffer> };
-export function preparePhoto(buffer: Buffer, kind: "store"): Promise<Photo>;
+export function preparePhoto(buffer: Buffer, kind: "store" | "logo"): Promise<Photo>;
 export function preparePhoto(buffer: Buffer, kind: "product", crop?: PhotoCrop): Promise<Photo & { thumbnail: Uint8Array<ArrayBuffer> }>;
-export async function preparePhoto(buffer: Buffer, kind: "store" | "product", crop?: PhotoCrop) {
+export async function preparePhoto(buffer: Buffer, kind: "store" | "product" | "logo", crop?: PhotoCrop) {
+  if (kind === "logo" && buffer.length > limits.maxLogoBytes) throw new BadRequestException("El logo puede pesar hasta 512 KB.");
   if (!buffer.length || buffer.length > maxPhotoBytes) throw new BadRequestException("La foto puede pesar hasta 4 MB.");
   const expected = signature(buffer);
   if (!expected || !limits.mimeTypes.includes("image/" + expected)) throw new BadRequestException("Selecciona una foto JPG, PNG o WebP.");
@@ -64,6 +68,7 @@ export async function preparePhoto(buffer: Buffer, kind: "store" | "product", cr
       if (bytes.length > limit) throw new BadRequestException("La imagen procesada es demasiado grande. Elige una foto más pequeña.");
       return new Uint8Array(bytes);
     }
+    if (kind === "logo") return { content: await encode(400, 400, 90, limits.maxLogoBytes) };
     const content = await encode(1600, kind === "store" ? 1200 : 1600, 82, 2 * 1024 * 1024);
     if (kind === "store") return { content };
     return { content, thumbnail: await encode(560, 560, 78, 512 * 1024) };

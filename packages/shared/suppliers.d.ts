@@ -1,3 +1,5 @@
+import type { StoreIdentity } from "./catalog";
+
 export interface SupplierDossier {
   contact: { contactName: string; phone: string; legalKind: string };
   location: { departmentCode: string; municipalityCode: string; address: string; dispatchPoint: string };
@@ -88,7 +90,8 @@ export interface SupplierDocumentVersion {
   reason: string | null;
 }
 
-export interface StoreProfileSettings {
+export interface StoreProfileSettings extends StoreIdentity {
+  isPublished: boolean;
   slug: string;
   unitNumber: string;
   name: string;

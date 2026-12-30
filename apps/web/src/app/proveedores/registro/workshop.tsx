@@ -29,7 +29,7 @@ export function WorkshopPhoto({ shops, selected }: { shops: Workshop[]; selected
       data-shop={shop?.id} loading="eager" />
     <figcaption>
       <div key={shop?.id} aria-live="polite" aria-atomic="true">
-        <span>{shop ? "Local " + shop.unit : "Cartago, Valle del Cauca"}</span>
+        <span>{shop ? "Local " + shop.unit : "Oficios y talleres"}</span>
         <strong>{shop?.name ?? "Centro Comercial Raíces"}</strong>
       </div>
       {browse && <div className={styles.controls}>

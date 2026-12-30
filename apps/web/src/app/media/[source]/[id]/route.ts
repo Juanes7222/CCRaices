@@ -4,6 +4,7 @@ import { photoIdPattern } from "../../photo-path";
 
 const sources = {
   tiendas: { path: "/catalog/store-photos/", private: false },
+  perfil: { path: "/catalog-admin/store-profile/images/", private: true },
   productos: { path: "/catalog/product-photos/", private: false },
   borradores: { path: "/supplier/catalog/photos/", private: true },
   revision: { path: "/catalog-admin/photos/", private: true },

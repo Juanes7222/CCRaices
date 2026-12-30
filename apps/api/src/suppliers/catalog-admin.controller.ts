@@ -1,5 +1,5 @@
-import { PhotoUpload, photoPayload, webpFile, type PhotoFile } from "../uploads/photo";
-import { Body, Controller, Get, Header, Param, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { IdentityUpload, PhotoUpload, photoPayload, webpFile, type PhotoFile } from "../uploads/photo";
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Query, Req, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { CustomerAuthGuard, type CustomerRequest } from "../customers/customer-auth.guard";
 import { CatalogAdminService } from "./catalog-admin.service";
 
@@ -45,11 +45,19 @@ export class CatalogAdminController {
     return this.catalog.storeProfile(request.customer);
   }
 
+  @Get("store-profile/images/:id")
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async profileImage(@Req() request: CustomerRequest, @Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
+    return webpFile(await this.catalog.profileImage(request.customer, id));
+  }
+
   @Post("store-profile")
   @Header("Cache-Control", "private, no-store")
-  @UseInterceptors(PhotoUpload)
-  updateStoreProfile(@Req() request: CustomerRequest, @Body("profile") profile: unknown, @UploadedFile() photo?: PhotoFile) {
-    return this.catalog.updateStoreProfile(request.customer, profile, photo);
+  @UseInterceptors(IdentityUpload)
+  updateStoreProfile(@Req() request: CustomerRequest, @Body("profile") profile: unknown,
+    @UploadedFiles() files: { photo?: PhotoFile[]; logo?: PhotoFile[] }) {
+    return this.catalog.updateStoreProfile(request.customer, profile, files?.photo?.[0], files?.logo?.[0]);
   }
 
   @Get("permissions")

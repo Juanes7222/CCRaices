@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ArrowLeft, ArrowUpRight, ClipboardCheck, ClipboardList, House, Package, ShoppingBag, Store, UsersRound, Settings } from "lucide-react";
 import { StoreLink as Link } from "../../store-link";
 import { loadCatalog } from "../../storefront";
+import { coverPosition } from "../../workshop";
 import type { SupplierCatalogAccess } from "@ccraices/shared/supplier-catalog";
 import { accountRequest } from "../../account-api";
 import { catalogAdminPath, readCatalogAdminAccess } from "../../administracion/catalogo/access";
@@ -43,7 +44,7 @@ export async function CatalogWorkspace({ current, view, children }: {
   return <div className={portal.frame}>
     <aside className={portal.rail} data-portal-rail>
       {access ? <Link href="/proveedores" className={portal.identity}>
-        {store?.image ? <Image src={store.image} alt="" unoptimized width={46} height={46} /> : <Store aria-hidden />}
+      {store?.image ? <Image src={store.image} alt="" unoptimized width={46} height={46} style={{ objectPosition: coverPosition(store) }} /> : <Store aria-hidden />}
         <div><strong>{access.storeName}</strong><small>{!access.storePublished ? "Tienda en borrador" : permissions?.creator ? "Creador" : permissions?.owner ? "Dueño de tienda" : store ? "Local " + store.unit : "Mi tienda"}</small></div>
       </Link> : <div className={portal.identity}><Store aria-hidden /><strong>Administración</strong></div>}
       <div className={portal.navigation}>

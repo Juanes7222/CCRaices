@@ -11,6 +11,12 @@ model Store {
   name           String       @db.VarChar(160)
   category       String       @db.VarChar(100)
   themeColor     String       @map("theme_color") @db.VarChar(7)
+  coverColor     String?      @map("cover_color") @db.VarChar(7)
+  stampColor     String?      @map("stamp_color") @db.VarChar(7)
+  stamp          String       @default("initial") @db.VarChar(24)
+  focusX         Int          @default(50) @map("focus_x") @db.SmallInt
+  focusY         Int          @default(46) @map("focus_y") @db.SmallInt
+  logo           StoreLogo?
   facadeImageKey String?      @map("facade_image_key")
   description    String?
   storyTitle     String?      @map("story_title")
@@ -34,6 +40,15 @@ model Store {
   catalogAuditEvents CatalogAuditEvent[]
 
   @@map("stores")
+}
+
+model StoreLogo {
+  storeId String @id @map("store_id") @db.Uuid
+  id      String @unique @db.Uuid
+  content Bytes
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@map("store_logos")
 }
 
 model StoreProfilePhoto {

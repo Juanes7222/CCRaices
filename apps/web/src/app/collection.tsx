@@ -3,8 +3,9 @@ import { productThumbnail } from "./media/product-thumbnail";
 import { ProductPhotoTransition, StoreLink as Link } from "./store-link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Search, ShoppingBag } from "lucide-react";
+import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Heart, Search, ShoppingBag } from "lucide-react";
 import { money, type CartLine, type Product, type Shop } from "../data/market";
+import { StoreBanner, workshopColors, WorkshopStamp } from "./workshop";
 import { ProductDetail } from "./shopping";
 
 export type Actions = {
@@ -24,7 +25,7 @@ export function StoreDirectory({ stores }: { stores: Shop[] }) {
     <Trail>Nuestras tiendas</Trail>
     <h1>Nuestras tiendas</h1>
     <div className="store-list">
-      {stores.map((shop, index) => <Link key={shop.id} href={"/tiendas/" + shop.id}>
+      {stores.map((shop, index) => <Link key={shop.id} href={"/tiendas/" + shop.id} style={workshopColors(shop)}>
         {shop.image && <Image width={520} height={360} src={shop.image} alt="" loading={index < 4 ? "eager" : "lazy"} unoptimized />}
         <h2>{shop.name} <ArrowRight /></h2>
         <small className="shop-info"><span>{shop.category}</span><span>Local {shop.unit}</span></small>
@@ -35,26 +36,26 @@ export function StoreDirectory({ stores }: { stores: Shop[] }) {
   </section>;
 }
 
+const storyImages: Record<string, string> = {
+  "/imagenes/fachadas/ruben.webp": "/imagenes/cuero.webp",
+  "/imagenes/fachadas/juan.webp": "/imagenes/bastidor.webp",
+  "/imagenes/fachadas/laura.webp": "/imagenes/tejido.webp",
+};
+
 function StoreCover({ shop, stores }: { shop: Shop; stores: Shop[] }) {
   const index = stores.findIndex(s => s.id === shop.id);
   const neighbor = (step: number) => stores[(index + step + stores.length) % stores.length];
   return <>
     <Trail><Link href="/tiendas" back>Tiendas</Link><ChevronRight />{shop.name}</Trail>
-    <section className="store-cover" style={{ backgroundColor: shop.themeColor }}>
-      {shop.image && <Image src={shop.image} alt="" fill unoptimized preload />}
-      <div>
-        <h1>{shop.name}</h1>
-        <div className="store-caption">
-          <span>{shop.category}</span>
-          {shop.text && <a href="#historia">Nuestra historia</a>}
-          <Link href="/atencion-al-cliente">Atención al cliente</Link>
-        </div>
-      </div>
+    <StoreBanner shop={shop} links={<>
+      {shop.text && <a href="#historia">Nuestra historia <ArrowDown /></a>}
+      <Link href="/atencion-al-cliente">Atención al cliente <ArrowRight /></Link>
+    </>}>
       {stores.length > 1 && <nav aria-label="Recorrer tiendas">
         <Link className="circle" aria-label="Tienda anterior" title={neighbor(-1).name} href={"/tiendas/" + neighbor(-1).id} back><ChevronLeft /></Link>
         <Link className="circle" aria-label="Tienda siguiente" title={neighbor(1).name} href={"/tiendas/" + neighbor(1).id}><ChevronRight /></Link>
       </nav>}
-    </section>
+    </StoreBanner>
   </>;
 }
 
@@ -69,7 +70,7 @@ export function ProductCards({ items, inStore, eager, favorites, toggleFavorite,
     <Link href={"/productos/" + item.sku} photoSku={item.sku} prefetch={false}>
       <ProductPhotoTransition sku={item.sku}>
         <div className="piece-image">
-          {item.image ? <Image src={productThumbnail(item.image)} alt="" width={440} height={440} loading={eager && index < 4 ? "eager" : "lazy"} unoptimized /> : "Imagen pendiente"}
+          {item.image ? <Image src={productThumbnail(item.image)} alt="" width={440} height={440} loading={eager && index < 4 ? "eager" : "lazy"} unoptimized /> : <div className="waiting-photo"><WorkshopStamp shop={item.shop} />Imagen pendiente</div>}
           {!item.stock && <span>Agotado</span>}
         </div>
       </ProductPhotoTransition>
@@ -127,7 +128,7 @@ export function Collection({ products, stores, shop, ...actions }: Actions & { p
   if (order === "nombre") items.sort((a,b) => a.name.localeCompare(b.name, "es"));
   const reset = () => update({ q: "", categoria: "", tienda: "", orden: "" });
 
-  return <div className="commerce">
+  return <div className="commerce" style={shop && workshopColors(shop)}>
     {shop ? <StoreCover shop={shop} stores={stores} /> : <><Trail>Catálogo</Trail><h1>Catálogo</h1></>}
     <section className="collection" aria-label="Productos">
       <div className="collection-tools">
@@ -163,7 +164,7 @@ export function Collection({ products, stores, shop, ...actions }: Actions & { p
           <button className="text-link" onClick={reset}>Ver todo <ArrowRight /></button></div>}
     </section>
     {shop?.text && <section id="historia" className="store-story">
-      {shop.image && <Image src={shop.image} width={500} height={320} alt="" unoptimized />}
+      {shop.image && <Image src={storyImages[shop.image] ?? shop.image} width={500} height={320} alt="" unoptimized />}
       <div><h2>{shop.story ?? shop.name}</h2><p>{shop.text}</p>
         <Link href="/tiendas" className="text-link">Ver otras tiendas <ArrowRight /></Link>
       </div>
@@ -176,13 +177,13 @@ export function ProductPage({ item, products, lines, onAdd, ...actions }: Action
 }) {
   const related = products.filter(p => p.storeId === item.storeId && p.sku !== item.sku)
     .sort((a,b) => Number(b.category === item.category) - Number(a.category === item.category)).slice(0,4);
-  return <div className="commerce">
+  return <div className="commerce" style={workshopColors(item.shop)}>
     <Trail><Link href="/tiendas" back>Tiendas</Link><ChevronRight /><Link href={"/tiendas/" + item.storeId} back photoSku={item.sku}>{item.shop.name}</Link>
       <ChevronRight /><span>{item.name}</span></Trail>
     <ProductDetail full item={item} lines={lines} onAdd={onAdd} saved={actions.favorites.includes(item.sku)}
       onSave={() => actions.toggleFavorite(item.sku)} />
     {!!related.length && <section className="related">
-      <div className="section-heading"><h2>Más de esta tienda</h2><Link className="text-link" href={"/tiendas/" + item.storeId}>Ver todo <ArrowRight /></Link></div>
+      <div className="section-heading"><h2>Más de {item.shop.name}</h2><Link className="text-link" href={"/tiendas/" + item.storeId}>Ver todo <ArrowRight /></Link></div>
       <ProductGrid items={related} inStore {...actions} />
     </section>}
   </div>;

@@ -18,7 +18,9 @@ export const loadCatalog = cache(async function loadCatalog() {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data: PublicCatalog = await response.json();
-    const stores: Shop[] = data.stores.map((store) => ({ ...store, image: storeImage(store.image) }));
+    const stores: Shop[] = data.stores.map((store) => ({
+      ...store, image: storeImage(store.image), logo: storeImage(store.logo),
+    }));
     const bySlug = new Map(stores.map((store) => [store.id, store]));
     const products: Product[] = data.products.flatMap((item) => {
       const shop = bySlug.get(item.storeId);

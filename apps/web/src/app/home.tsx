@@ -1,9 +1,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Store, Truck, Heart } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Store, Truck, Heart } from "lucide-react";
 import type { Product, Shop } from "../data/market";
 import { ProductCards, type Actions } from "./collection";
 import { StoreLink as Link } from "./store-link";
+import { coverPosition } from "./workshop";
 
 type RailProps = {
   children: React.ReactNode;
@@ -51,19 +52,22 @@ function Rail({ children, label, shortLabel, action, href }: RailProps) {
 }
 
 const workshops = [
-  { slug: "juan", photo: "bastidor", title: "Bordados", detail: "Flores bordadas a mano" },
-  { slug: "ruben", photo: "cuero", title: "Cuero", detail: "Bolsos, cinturones y accesorios" },
-  { slug: "laura", photo: "tejido", title: "Tejidos", detail: "Regalos en crochet" },
+  { slug: "juan", photo: "bastidor", detail: "Flores bordadas a mano, puntada a puntada." },
+  { slug: "ruben", photo: "cuero", detail: "Bolsos, cinturones y accesorios de cuero." },
+  { slug: "laura", photo: "tejido", detail: "Regalos tejidos en crochet." },
 ];
 
 const entrance = {
-  photo: "entrada", title: "Raíces", detail: "De Cartago hacia afuera", shop: undefined,
+  photo: "entrada", image: "/imagenes/cuero.webp", shop: undefined,
+  detail: "Descubre tejidos, bordados y piezas de cuero. Compra directamente a quienes los hacen.",
 };
 
 function Entrance({ stores }: { stores: Shop[] }) {
   const slides = [entrance, ...workshops.flatMap(workshop => {
     const shop = stores.find(s => s.id === workshop.slug);
-    return shop ? [{ ...workshop, shop }] : [];
+    if (!shop) return [];
+    const image = workshop.photo === "cuero" ? shop.image ?? "/imagenes/entrada.webp" : "/imagenes/" + workshop.photo + ".webp";
+    return [{ ...workshop, shop, image }];
   })];
   const [photo, setPhoto] = useState(entrance.photo);
   const current = Math.max(0, slides.findIndex(slide => slide.photo === photo));
@@ -74,7 +78,7 @@ function Entrance({ stores }: { stores: Shop[] }) {
     setPhoto(slides[(current + direction + slides.length) % slides.length].photo);
   }
 
-  return <section className="entrance" id="inicio" aria-label="Vivamos la experiencia" aria-roledescription="carrusel"
+  return <section className="entrance" id="inicio" aria-label="Talleres y oficios de Raíces" aria-roledescription="carrusel"
     onTouchStart={event => {
       const first = event.touches[0];
       touch.current = event.touches.length === 1 ? { x: first.clientX, y: first.clientY } : null;
@@ -88,33 +92,35 @@ function Entrance({ stores }: { stores: Shop[] }) {
       if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
     }}>
     <div className="passage">
-      {slides.map(({ photo }, index) => <Image key={photo} src={"/imagenes/" + photo + ".webp"}
-        alt="" fill unoptimized preload={index === 0} fetchPriority={index === 0 ? "high" : "low"}
-        className={index === current ? "in-view" : undefined} />)}
+      <div className="passage-frame">
+        {slides.map((item, index) => <Image key={item.photo} src={item.image}
+          alt="" fill unoptimized preload={index === 0} fetchPriority={index === 0 ? "high" : "low"}
+          style={item.shop?.image === item.image && item.shop ? { objectPosition: coverPosition(item.shop) } : undefined}
+          data-slide={item.photo} className={index === current ? "in-view" : undefined} />)}
+      </div>
     </div>
-    <div aria-live="polite" aria-atomic="true">
-      <div className="entrance-copy" data-entrance={!slide.shop || undefined} key={slide.photo}>
-        <div>
-          <h1>
-            <span>{slide.shop?.name ?? "Centro Comercial"}</span>
-            {slide.title}
-          </h1>
-        </div>
-        <p>{slide.detail}</p>
-        {slide.shop ? <Link className="btn" href={"/tiendas/" + slide.shop.id}>Visitar tienda <ArrowRight /></Link>
+    <div className="entrance-content">
+      <div className="entrance-copy" aria-live="polite" aria-atomic="true">
+        {slides.map((item, index) => <div key={item.photo} aria-hidden={index !== current}>
+          {item.shop ? <h1>{item.shop.name}</h1> : <h1><span className="sr-only">Raíces. </span>De sus manos<br /><em>a las tuyas.</em></h1>}
+          <p>{item.detail}</p>
+        </div>)}
+      </div>
+      <div className="entrance-links">
+        {slide.shop ? <Link className="btn" href={"/tiendas/" + slide.shop.id}>Visitar tienda <ArrowUpRight /></Link>
           : <a className="btn" href="#tiendas">Explorar tiendas <ArrowDown /></a>}
+        <Link href="/catalogo" className="explore-catalog">Ver catálogo <ArrowRight /></Link>
       </div>
+      {slides.length > 1 && <div className="passage-controls">
+        <button className="passage-prev" onClick={() => step(-1)} aria-label="Vista anterior"><ChevronLeft /></button>
+        <div className="passage-steps" role="group" aria-label="Elegir vista">
+          {slides.map((item, index) => <button key={item.photo}
+            aria-label={item.shop?.name ?? "Entrada a Raíces"} aria-current={index === current || undefined}
+            onClick={() => setPhoto(item.photo)} />)}
+        </div>
+        <button className="passage-next" onClick={() => step(1)} aria-label="Vista siguiente"><ChevronRight /></button>
+      </div>}
     </div>
-    <span className="location"><MapPin /> Cartago, Valle del Cauca</span>
-    {slides.length > 1 && <>
-      <button className="passage-prev" aria-label="Vista anterior" onClick={() => step(-1)}><ChevronLeft /></button>
-      <button className="passage-next" aria-label="Vista siguiente" onClick={() => step(1)}><ChevronRight /></button>
-      <div className="passage-steps" role="group" aria-label="Elegir vista">
-        {slides.map((item, index) => <button key={item.photo}
-          aria-label={item.shop?.name ?? "Entrada a Raíces"} aria-current={index === current || undefined}
-          onClick={() => setPhoto(item.photo)} />)}
-      </div>
-    </>}
   </section>;
 }
 
@@ -141,7 +147,7 @@ export function Home({ stores, products, available, status, ...actions }: Action
         {!stores.length && <p className="catalog-status">{status} {!available && <a href="/">Volver a intentar</a>}</p>}
         {stores.map(shop => <Link key={shop.id} className="facade" href={"/tiendas/" + shop.id}>
           <span className="shop-photo" style={{ backgroundColor: shop.themeColor }}>
-            {shop.image && <Image src={shop.image} alt="" fill unoptimized />}
+            {shop.image && <Image src={shop.image} alt="" fill unoptimized style={{ objectPosition: coverPosition(shop) }} />}
             <span>Local {shop.unit} <ArrowUpRight /></span>
           </span>
           <span className="shop-title">{shop.name}</span>
