@@ -3,7 +3,7 @@ import { CatalogDatabase } from "../catalog/catalog.database";
 import { CatalogModule } from "../catalog/catalog.module";
 import { CatalogService } from "../catalog/catalog.service";
 import { calculateQuote, parseRequest } from "./quote";
-import { readFreight, saveQuote } from "./shipping-quotes";
+import { saveQuote } from "./shipping-quotes";
 
 @Controller("shipping")
 class ShippingController {
@@ -19,7 +19,7 @@ class ShippingController {
     if (!prisma) throw new ServiceUnavailableException("Catálogo temporalmente no disponible.");
     const catalog = await this.catalog.read();
     try {
-      const quote = calculateQuote(request, catalog, await readFreight(prisma));
+      const quote = calculateQuote(request, catalog);
       await saveQuote(prisma, quote);
       return quote;
     } catch (error) {

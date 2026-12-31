@@ -131,3 +131,13 @@ model SimulatedPayment {
   @@id([orderId, outcome])
   @@map("simulated_payments")
 }
+
+model CustomerOrderNoticeRead {
+  recipientId String   @map("recipient_id") @db.Uuid
+  noticeKey   String   @map("notice_key") @db.VarChar(96)
+  readAt      DateTime @default(now()) @map("read_at") @db.Timestamptz(3)
+  recipient   Customer @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@id([recipientId, noticeKey])
+  @@map("customer_order_notice_reads")
+}

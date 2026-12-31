@@ -29,6 +29,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const history = customer ? await accountRequest<PqrsOrder[]>("/support/cases/orders") : undefined;
   const orders = history && "data" in history ? history.data.map(order => ({
     id: order.id,
+    delivered: order.delivered,
     label: "#" + order.id.slice(0, 8).toUpperCase() + " " + order.storeName + ", " + orderDate.format(new Date(order.createdAt)),
     products: order.products.map(product => ({
       value: product.id,

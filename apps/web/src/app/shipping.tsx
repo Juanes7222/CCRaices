@@ -54,6 +54,7 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
   const router = useRouter();
   const [carrier, setCarrier] = useState<Carrier>("Servientrega");
   const [quote, setQuote] = useState<ShippingQuote>();
+  const [freightRevision, setFreightRevision] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -65,6 +66,7 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
   const savedAddresses = book?.addresses ?? [];
   const destination = draft ?? savedAddresses.find(address => address.isDefault) ?? savedAddresses[0] ?? emptyAddress;
   const { departmentCode, municipalityCode, addressLine, addressDetails } = destination;
+  const freightKey = JSON.stringify([departmentCode, municipalityCode, addressLine, addressDetails, carrier, freightRevision]);
   const selectedAddress = savedAddresses.find(saved => saved.departmentCode === departmentCode
     && saved.municipalityCode === municipalityCode && saved.addressLine === addressLine && saved.addressDetails === addressDetails);
   const title = useRef<HTMLHeadingElement>(null);
@@ -115,7 +117,9 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
     try {
       const result = await registerQuote({
         storeId: shop.id, lines, carrier,
-        departmentCode, municipalityCode,
+        departmentCode, municipalityCode, addressLine: submittedLine, addressDetails: submittedDetails || undefined,
+        freightCop: Number(value("freightCop")),
+        carrierReference: value("carrierReference") || undefined,
         parcels: Number(value("parcels")) || undefined,
         declaredCop: Number(value("declaredCop")) || undefined,
         dimensionsCm: length ? { length, width, height } : undefined,
@@ -142,17 +146,19 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
     try {
       const result = await confirmOrder({
         quoteId: quote.id,
-        addressLine,
-        addressDetails: addressDetails || undefined,
+        addressLine: quote.addressLine,
+        addressDetails: quote.addressDetails,
         saveAddress: data.has("saveAddress") || undefined,
         acceptedDemoConditions: true,
       });
       if ("error" in result) {
         setError(result.error);
         if (result.status === 401) router.refresh();
-      } else if ("quote" in result) {
-        setQuote(result.quote);
+      } else if ("notice" in result) {
+        setQuote(undefined);
+        setFreightRevision(revision => revision + 1);
         setNotice(result.notice);
+        router.refresh();
       } else onConfirmed(result.order, quote);
     } catch {
       setError("No pudimos recibir la confirmación. Reintenta con el mismo resumen.");
@@ -187,7 +193,7 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
         {quote && <div className="quote-totals">
           <div>Envío con {quote.carrier} <strong>{money(quote.freightCop)} COP</strong></div>
           <div>Total estimado <strong>{money(quote.totalCop)} COP</strong></div>
-          <small>Tarifa de envío definida por Raíces para esta demostración.</small>
+          <small>Importe ingresado del cotizador de la transportadora.</small>
         </div>}
         <details className="explanation" key={quote?.id ?? "estimate"}>
           <summary>Pesos y preparación</summary>
@@ -220,7 +226,7 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
           </label>}
           <DeliveryAddressFields value={destination} onChange={setDraft} />
           <small>Usa una dirección ficticia para este pedido de prueba.</small>
-          <details className="explanation">
+          <details className="explanation" onChange={() => setFreightRevision(revision => revision + 1)}>
             <summary>Medidas, bultos y valor declarado</summary>
             <small>Completa estos datos si la transportadora los pide. Si las piezas viajan juntas, la tienda debe revisar las medidas y el peso del paquete.</small>
             <div className="shipment-fields">
@@ -238,10 +244,15 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
                 {Object.keys(carriers).map((name) => <option key={name}>{name}</option>)}
               </select></label>
               <a className="btn quote-link" href={carriers[carrier]} target="_blank" rel="noopener noreferrer">
-                Consultar cobertura <ArrowUpRight aria-hidden="true" />
+                Cotizar envío <ArrowUpRight aria-hidden="true" />
               </a>
             </div>
           </details>
+          <div className="shipment-fields" key={freightKey}>
+            <label>Valor cotizado (COP)<input type="number" name="freightCop" min="1" max="999999999999" step="1" required /></label>
+            <label>Referencia de la cotización (opcional)<input name="carrierReference" maxLength={120} /></label>
+          </div>
+          <small>Ingresa el valor que muestra el cotizador. Si cambias los datos del envío, vuelve a cotizar.</small>
           {error && <p role="alert">{error}</p>}
           <button className="btn primary" disabled={pending}>{pending ? "Verificando pedido…" : "Revisar total"} <ArrowRight /></button>
         </fieldset>
@@ -257,7 +268,8 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
             {quote.dimensionsCm && <><dt>Medidas</dt><dd>{quote.dimensionsCm.length} × {quote.dimensionsCm.width} × {quote.dimensionsCm.height} cm</dd></>}
             {quote.parcels && <><dt>Bultos</dt><dd>{quote.parcels}</dd></>}
             {quote.declaredCop && <><dt>Valor declarado</dt><dd>{money(quote.declaredCop)} COP</dd></>}
-            <dt>Cotización</dt><dd>{quote.id}</dd>
+            {quote.carrierReference && <><dt>Referencia de la transportadora</dt><dd>{quote.carrierReference}</dd></>}
+            <dt>Cotización en Raíces</dt><dd>{quote.id}</dd>
           </dl>
         </details>
         {customerId ? <form key={quote.id} onSubmit={confirm}>

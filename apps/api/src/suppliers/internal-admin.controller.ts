@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Injectable, Param, Post, Query, Req, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Injectable, Param, Post, Query, Req, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import type { CustomerRequest } from "../customers/customer-auth.guard";
 import { CustomerAuthService } from "../customers/customer-auth.service";
@@ -7,6 +7,7 @@ import { CatalogAdminService } from "./catalog-admin.service";
 import { InternalRequestEvidenceUpload } from "./internal-request-filing";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { supplierDemoDatabase } from "./supplier-access";
+import { RefundReceiptUpload } from "../support/pqrs-returns";
 import { internalSalesReport } from "./sales-report";
 
 @Injectable()
@@ -105,6 +106,33 @@ export class InternalAccessController {
   @Header("Cache-Control", "private, no-store")
   changeCase(@Req() request: CustomerRequest, @Param("source") source: string, @Param("id") id: string, @Body() body: unknown) {
     return this.catalog.changeInternalCase(request.customer, source, id, body);
+  }
+
+  @Post("cases/pqrs/:id/return-decision")
+  @UseGuards(InternalSessionGuard)
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  decideReturn(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.catalog.decidePqrsReturn(request.customer, id, body);
+  }
+
+  @Post("cases/pqrs/:id/return-progress")
+  @UseGuards(InternalSessionGuard)
+  @UseInterceptors(RefundReceiptUpload)
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  recordReturnProgress(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown,
+    @UploadedFile() file?: UploadedDocument,
+  ) {
+    return this.catalog.recordReturnProgress(request.customer, id, body, file);
+  }
+
+  @Get("cases/pqrs/:id/refund-receipt")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async refundReceipt(@Req() request: CustomerRequest, @Param("id") id: string) {
+    return downloadPrivateDocument(await this.catalog.refundReceipt(request.customer, id));
   }
 
   @Get("notifications")

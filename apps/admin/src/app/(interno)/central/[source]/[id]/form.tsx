@@ -1,9 +1,11 @@
 "use client";
 
 import type { CaseAction } from "@ccraices/shared/internal-inbox";
+import type { PqrsReturnStep } from "@ccraices/shared/pqrs";
+import limits from "@ccraices/shared/pqrs-attachments.json";
 import { CalendarClock, Check, ChevronsUp, Copy, Pencil, UserRound, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
-import { saveCase } from "./actions";
+import { useActionState, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { saveCase, saveReturnDecision, saveReturnProgress } from "./actions";
 import s from "./management.module.css";
 
 export function Reference({ value }: { value: string }) {
@@ -85,6 +87,47 @@ const properties = {
 
 type Property = keyof typeof properties;
 type Row = { action: Property; value: ReactNode; editor?: ReactNode };
+
+export function ReturnDecisionForm({ id, revision, requestId }: { id: string; revision: number; requestId: string }) {
+  const [result, action, pending] = useActionState(saveReturnDecision.bind(null, id, requestId, revision), {});
+  const [outcome, setOutcome] = useState("");
+  const [reason, setReason] = useState("");
+  return <form action={action} className={s.form} aria-label="Decidir devolución">
+    <fieldset disabled={pending}>
+      <label>Decisión
+        <select name="outcome" value={outcome} onChange={event => setOutcome(event.target.value)} required>
+          <option value="" disabled>Selecciona una decisión</option>
+          <option value="approved">Aprobar devolución</option>
+          <option value="rejected">Rechazar devolución</option>
+        </select>
+      </label>
+      <label>Motivo de la decisión
+        <textarea name="reason" value={reason} onChange={event => setReason(event.target.value)} rows={4}
+          minLength={3} maxLength={4000} required aria-describedby="return-reason-help" />
+      </label>
+      <small id="return-reason-help">El cliente verá el motivo en Mis pedidos.</small>
+      {result.error && <p role="alert">{result.error}</p>}
+      <footer><button className="button">{pending ? "Publicando…" : "Publicar decisión de devolución"}</button></footer>
+    </fieldset>
+  </form>;
+}
+
+export function ReturnProgressForm({ id, requestId, step }: { id: string; requestId: string; step: PqrsReturnStep }) {
+  const [result, action, pending] = useActionState(saveReturnProgress.bind(null, id, requestId, step), {});
+  const label = step === "received" ? "Registrar recepción" : "Confirmar reembolso";
+  return <form action={action} className={s.form} aria-label={label}>
+    <fieldset disabled={pending}>
+      {step === "refunded" && <>
+        <label>Comprobante del reembolso
+          <input name="receipt" type="file" accept={limits.extensions.join(",")} required aria-describedby="refund-receipt-help" />
+        </label>
+        <small id="refund-receipt-help">Adjunta el comprobante del reembolso realizado. PDF o imagen, hasta 2 MB.</small>
+      </>}
+      {result.error && <p role="alert">{result.error}</p>}
+      <footer><button className="button">{pending ? "Guardando…" : label}</button></footer>
+    </fieldset>
+  </form>;
+}
 
 export function Tracking({ rows, ...form }: Pick<FormProps, "source" | "id" | "revision" | "pqrsRevision"> & { rows: Row[] }) {
   const [active, setActive] = useState<Property | null>(null);

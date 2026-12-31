@@ -222,6 +222,13 @@
 .fulfillmentSteps svg { width: 16px; }
 .progress time { display: block; }
 .progress ol:not(.fulfillmentSteps) li > div { display: block; }
+.shipmentRecords { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.shipmentRecords h3 { font-size: 18px; margin-bottom: 14px; }
+.shipmentRecords dl { display: grid; gap: 10px; margin: 0; }
+.shipmentRecords dt { color: var(--muted); font-size: 14px; }
+.shipmentRecords dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+.shipmentRecords input[type="file"] { max-width: 100%; }
+.shipmentRecords [role="status"] { margin-top: 12px; }
 
 @media (hover: hover) and (pointer: fine) {
   .header a:hover, .filters a:hover { color: var(--cognac); }

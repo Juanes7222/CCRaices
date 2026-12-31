@@ -5,12 +5,33 @@ export interface PqrsOrder {
   storeName: string;
   createdAt: string;
   totalCop: number;
+  delivered: boolean;
   products: { id: string; name: string; variant: string | null; sku: string }[];
   payments: { outcome: SimulatedPaymentOutcome; createdAt: string }[];
 }
 
 export type PqrsStatus = "filed" | "in_review" | "responded" | "resolved" | "closed";
 export type PqrsPriority = "low" | "normal" | "high" | "critical";
+export type PqrsReturnOutcome = "approved" | "rejected";
+export type PqrsReturnStep = "received" | "refunded";
+
+export interface PqrsReturnProgress {
+  receivedAt: string | null;
+  refund: { confirmedAt: string; receiptName: string } | null;
+}
+
+export interface PqrsReturnDecision {
+  outcome: PqrsReturnOutcome;
+  reason: string;
+  decidedAt: string;
+}
+
+export interface PqrsReturnReview {
+  canDecide: boolean;
+  decision: (PqrsReturnDecision & { actor: string }) | null;
+  progress: PqrsReturnProgress;
+  nextStep: PqrsReturnStep | null;
+}
 
 export interface PqrsStaffMember {
   id: string;
@@ -42,6 +63,7 @@ export interface PqrsCaseDetail extends PqrsInboxItem {
   description: string;
   requestedResolution: string | null;
   attachments: PqrsAttachment[];
+  returnReview: PqrsReturnReview | null;
   reopenRequests: (PqrsReopenRequest & { id: string; decidedBy: string | null })[];
   order: {
     id: string;

@@ -9,12 +9,14 @@ import { StoreLink as Link } from "../../../store-link";
 import { loadCatalog } from "../../../storefront";
 import { money } from "../../../../data/market";
 import { FulfillmentForm } from "../fulfillment-form";
+import { ShipmentRecords } from "../shipment-records";
+import { ShipmentUpdateForm } from "../shipment-update-form";
 import { orderDate, orderQuery, queryString } from "../filters";
 import { CatalogWorkspace } from "../../tienda/catalog-ui";
 import styles from "../../supplier.module.css";
 
-const nextStage: Record<FulfillmentStatus, FulfillmentStage | null> = {
-  awaiting_preparation: "preparing", preparing: "ready", ready: "shipped", shipped: null,
+const preparationStage: Record<FulfillmentStatus, FulfillmentStage | null> = {
+  awaiting_preparation: "preparing", preparing: "ready", ready: "shipped", shipped: null, delivered: null,
 };
 
 export default async function SupplierOrderPage({ params, searchParams }: {
@@ -31,7 +33,9 @@ export default async function SupplierOrderPage({ params, searchParams }: {
       <p className={styles.error} role="alert">{result.error}</p></CatalogWorkspace>;
   }
   const order = result.data;
-  const stage = nextStage[order.fulfillmentStatus];
+  const stage = preparationStage[order.fulfillmentStatus];
+  const shipped = order.fulfillmentStatus === "shipped";
+  const delivered = order.fulfillmentStatus === "delivered";
   const place = order.municipality === order.department ? order.department : order.municipality + ", " + order.department;
   const images = new Map((await loadCatalog()).products.map(product => [product.sku, product.image]));
   return <CatalogWorkspace current="orders">
@@ -67,7 +71,7 @@ export default async function SupplierOrderPage({ params, searchParams }: {
         </section>
       </div>
       <section className={styles.progress} aria-labelledby="supplier-tracking">
-        <h2 id="supplier-tracking">{stage ? "Preparación y despacho" : "Despacho completado"}</h2>
+        <h2 id="supplier-tracking">{stage ? "Preparación y despacho" : delivered ? "Entrega confirmada" : "Despacho completado"}</h2>
         {stage && <ol className={styles.fulfillmentSteps} aria-label="Pasos del pedido">
           {(["preparing", "ready", "shipped"] as const).map((key, index) => {
             const complete = order.fulfillmentEvents.some(event => event.stage === key);
@@ -81,6 +85,13 @@ export default async function SupplierOrderPage({ params, searchParams }: {
           <OrderTracking events={order.fulfillmentEvents} />
         </div>}
         {stage && <FulfillmentForm key={stage} id={id} stage={stage} requestId={randomUUID()} />}
+        {shipped && <ShipmentUpdateForm id={id} requestId={randomUUID()} />}
+        {(shipped || delivered) && <ShipmentRecords id={id} records={order.shipmentRecords} />}
+        {shipped && <section className={styles.shipmentRecords} aria-labelledby="confirm-delivery">
+          <h3 id="confirm-delivery">Confirmar entrega</h3>
+          {order.shipmentRecords.deliveryEvidence ? <FulfillmentForm id={id} stage="delivered" requestId={randomUUID()} />
+            : <p>Guarda la evidencia de entrega del pedido para habilitar la confirmación.</p>}
+        </section>}
       </section>
     </div>
   </CatalogWorkspace>;

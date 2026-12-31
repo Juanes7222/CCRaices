@@ -1,0 +1,11 @@
+.section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.request { margin-top: 8px; }
+.request form { margin: 8px 0 16px; }
+.requests { margin-top: 12px; }
+.requests li { padding: 12px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.requestTitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.status { border-radius: 5px; background: var(--linen); color: var(--walnut); padding: 2px 8px; font-size: 13px; font-weight: 650; }
+.detail { margin-top: 4px; color: var(--muted); }
+.response { white-space: pre-wrap; margin-top: 6px; }
+.progress { margin-top: 10px; display: grid; justify-items: start; gap: 4px; }
+.confirmation { color: var(--olive); margin-top: 8px; font-weight: 600; }

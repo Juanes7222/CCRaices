@@ -168,6 +168,10 @@
 .account-links { display: grid; border-top: 1px solid var(--border); margin: 16px 0 24px; }
 .account-links a { display: flex; align-items: center; gap: 12px; min-height: 55px; border-bottom: 1px solid var(--border); }
 .account-links svg:last-child { margin-left: auto; }
+.account-notice-count {
+  font-size: 13px; font-weight: 650; white-space: nowrap; color: var(--walnut);
+  border-radius: 5px; background: var(--linen); padding: 3px 8px;
+}
 @media (hover: hover) and (pointer: fine) {
   .window-controls button:hover { color: var(--walnut); background: var(--paper); }
   .account-mode button:hover, .password-entry button:hover { color: var(--walnut); }
@@ -249,6 +253,7 @@
 .history-list svg, .account-links svg { color: var(--cognac); }
 .history-list a:hover h2, .account-links a:hover { color: var(--cognac); }
 .history-amount { display: grid; justify-items: end; gap: 9px; font-variant-numeric: tabular-nums; }
+.history-shipment-update { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .order-status {
   display: inline-flex;
   align-items: center;
@@ -300,11 +305,13 @@
   font-weight: 650;
 }
 .fulfillment-badge[data-status="shipped"] { background: #edf0e5; color: var(--olive); }
+.fulfillment-badge[data-status="delivered"] { background: #e1eddf; color: #254e39; }
 .fulfillment-waiting { color: var(--muted); }
 .fulfillment-timeline { list-style: none; padding: 0; }
 .fulfillment-timeline > li { padding: 12px 0; border-top: 1px solid var(--border); }
 .fulfillment-timeline li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
 .fulfillment-timeline time, .fulfillment-guide dt { color: var(--muted); font-size: 14px; }
+.fulfillment-update { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 5px; }
 .fulfillment-guide { margin-top: 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
 .fulfillment-guide dd { min-width: 0; overflow-wrap: anywhere; }
 .saved-cart { margin-top: 15px; border-top: 1px solid var(--border); padding-top: 14px; }

@@ -1,12 +1,46 @@
 "use server";
 
 import type { CaseAction, InternalRequestWorkAction } from "@ccraices/shared/internal-inbox";
+import type { PqrsReturnStep } from "@ccraices/shared/pqrs";
+import limits from "@ccraices/shared/pqrs-attachments.json";
 import { revalidatePath } from "next/cache";
 import { panelRequest } from "../../../../api";
 import { casePath, centralPath } from "../../filters";
 import { appendRequestEvidence } from "../../evidence-form";
 
 type State = { error?: string; saved?: boolean };
+
+export async function saveReturnDecision(id: string, requestId: string, revision: number, _: State, form: FormData): Promise<State> {
+  const result = await panelRequest(`/cases/pqrs/${encodeURIComponent(id)}/return-decision`, {
+    requestId, revision, outcome: form.get("outcome"), reason: form.get("reason"),
+  });
+  if ("error" in result) return { error: result.error };
+  revalidatePath(centralPath);
+  revalidatePath(casePath("pqrs", id));
+  return { saved: true };
+}
+
+export async function saveReturnProgress(
+  id: string, requestId: string, step: PqrsReturnStep, _: State, form: FormData,
+): Promise<State> {
+  let body: { requestId: string; step: PqrsReturnStep } | FormData = { requestId, step };
+  if (step === "refunded") {
+    const receipt = form.get("receipt");
+    if (!(receipt instanceof File) || !receipt.size || receipt.size > limits.maxBytes) {
+      return { error: "Elige un comprobante de hasta 2 MB." };
+    }
+    body = new FormData();
+    body.set("requestId", requestId);
+    body.set("step", step);
+    body.set("receiptName", receipt.name);
+    body.set("receipt", receipt);
+  }
+  const result = await panelRequest(`/cases/pqrs/${encodeURIComponent(id)}/return-progress`, body);
+  if ("error" in result) return { error: result.error };
+  revalidatePath(centralPath);
+  revalidatePath(casePath("pqrs", id));
+  return { saved: true };
+}
 
 async function saveWork(id: string, action: InternalRequestWorkAction, revision: number, fields: FormData): Promise<State> {
   const body = new FormData();

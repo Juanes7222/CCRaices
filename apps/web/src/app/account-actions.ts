@@ -11,6 +11,7 @@ type Session = { token: string; expiresAt: string };
 function accountDestination(value: FormDataEntryValue | null) {
   if (value === "carrito") return "/catalogo?carrito=1";
   if (value === "pedidos") return "/mis-pedidos";
+  if (value === "notificaciones") return "/mi-cuenta/notificaciones";
   if (value === "proveedores") return "/proveedores";
   if (value === "registro-proveedor") return "/proveedores/registro";
   if (value === "administracion") return "/administracion/catalogo";

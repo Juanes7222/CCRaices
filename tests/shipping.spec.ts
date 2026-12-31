@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { api, readPublicCatalog } from "./fixtures/public-catalog";
 
@@ -57,8 +58,17 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await expect(town.locator('option[value="05001"]')).toHaveCount(0);
   await department.selectOption("05");
   await town.selectOption("05001");
-  await expect(dialog.getByLabel("Envío (COP)")).toHaveCount(0);
-  await dialog.getByLabel("Dirección de entrega").fill("Calle de prueba 10 # 12-34");
+  const address = dialog.getByLabel("Dirección de entrega");
+  const addressLine = "Calle de prueba 10 # 12-34";
+  await address.fill(addressLine);
+  const freight = dialog.getByLabel("Valor cotizado (COP)");
+  const reference = dialog.getByLabel("Referencia de la cotización (opcional)");
+  const freightCop = 21800;
+  const carrierReference = "COOR-12345";
+  await expect(freight).toHaveValue("");
+  await button("Revisar total").click();
+  await expect(freight).toBeFocused();
+  await expect(currentStep).toContainText("Envío");
 
   // Check the actual popup destination without transmitting any data to a carrier.
   await dialog.getByText("Transportadora", { exact: true }).filter({ visible: true }).click();
@@ -66,7 +76,7 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
     await context.route(url, route => route.fulfill({ contentType: "text/html", body: "Cotizador" }));
     await dialog.getByRole("combobox", { name: "Transportadora" }).selectOption(name);
     const popup = context.waitForEvent("page");
-    await dialog.getByRole("link", { name: "Consultar cobertura" }).click();
+    await dialog.getByRole("link", { name: "Cotizar envío" }).click();
     const tab = await popup;
     await expect(tab).toHaveURL(url);
     expect(await tab.evaluate(() => window.opener === null)).toBe(true);
@@ -77,31 +87,41 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await town.selectOption("05266");
   await dialog.getByText("Medidas, bultos y valor declarado").click();
   await dialog.getByLabel("Largo (cm)").fill("45");
+  await freight.fill(String(freightCop));
   await button("Revisar total").click();
   await expect(dialog.getByRole("alert")).toContainText("tres medidas");
   await dialog.getByLabel("Ancho (cm)").fill("20");
   await dialog.getByLabel("Alto (cm)").fill("17");
-  const response = await request.post(api + "/shipping/quote", { data: {
-    storeId: bag.storeId, departmentCode: "05", municipalityCode: "05266", carrier: "Coordinadora",
-    lines: [{ sku: bag.sku, variant: "Estándar", count: 2, price: bag.price, weight: bag.weight, packedWeight: bag.packedWeight }],
-  } });
-  await expect(response).toBeOK();
-  const { totalCop, freightCop, source } = await response.json();
-  expect(source).toBe("raices-settings");
-  expect(freightCop).toBeGreaterThan(0);
-  expect(totalCop).toBe(subtotal + freightCop);
+  await expect(freight).toHaveValue("");
+  await freight.fill(String(freightCop));
+  await reference.fill(carrierReference);
   await button("Revisar total").click();
-  await expect(dialog.locator(".shipment-summary")).toContainText(cop(totalCop));
+  await expect(dialog.locator(".shipment-summary")).toContainText(cop(subtotal + freightCop));
   await expect(currentStep).toContainText("Revisión");
   await expect(dialog.locator(".quote-totals")).toContainText(cop(freightCop));
-  await expect(dialog).toContainText("Calle de prueba 10 # 12-34");
+  await expect(dialog).toContainText(addressLine);
   await expect(dialog.getByRole("heading", { name: "Envigado, Antioquia" })).toBeVisible();
   await dialog.getByText("Datos de la cotización").click();
   await expect(dialog).toContainText("45 × 20 × 17 cm");
+  await expect(dialog.getByText(carrierReference, { exact: true })).toBeVisible();
   await button("Editar envío").click();
   await expect(currentStep).toContainText("Envío");
-  await expect(dialog.getByLabel("Dirección de entrega")).toHaveValue("Calle de prueba 10 # 12-34");
+  await expect(address).toHaveValue(addressLine);
   await expect(town).toHaveValue("05266");
+  await expect(freight).toHaveValue(String(freightCop));
+  for (const change of [
+    () => address.fill("Carrera de prueba 30 # 40-50"),
+    () => town.selectOption("05001"),
+    () => dialog.getByRole("combobox", { name: "Transportadora" }).selectOption("Servientrega"),
+    () => dialog.getByLabel("Alto (cm)").fill("18"),
+  ]) {
+    await freight.fill(String(freightCop));
+    await reference.fill(carrierReference);
+    await change();
+    await expect(freight).toHaveValue("");
+    await expect(reference).toHaveValue("");
+    await expect(dialog.locator(".quote-totals")).toHaveCount(0);
+  }
   await button("Volver").click();
   await expect(groups).toHaveCount(2);
   await expect(groups.filter({ hasText: shirt.name }).locator(".cart-checkout")).toContainText(cop(shirt.price));
@@ -109,6 +129,7 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await bags.getByText("Comprar esta tienda").click();
   await expect(estimate).toContainText(cop(bag.price));
   await expect(currentStep).toContainText("Envío");
+  await expect(freight).toHaveValue("");
   await expect(dialog.locator(".quote-totals")).toHaveCount(0);
   await expect(dialog.getByText("Total estimado")).toHaveCount(0);
   for (const width of [320, 390, 768]) {
@@ -122,12 +143,14 @@ test("La API rechaza cruces de tienda, stock acumulado y datos manipulados", asy
   const shirt = { sku: "camilo-01", count: 1, variant: "M", price: 89000, weight: "0.22", packedWeight: "0.34" };
   const data = {
     storeId: "ruben", departmentCode: "05", municipalityCode: "05001", lines: [bag],
-    carrier: "Servientrega",
+    addressLine: "Calle de prueba 10 # 12-34", carrier: "Servientrega", freightCop: 18200,
   };
   const post = (values: object) => request.post(api + "/shipping/quote", { data: { ...data, ...values } });
   for (const invalid of [
     { lines: [shirt, bag] }, { lines: [{ ...bag, count: 0.5 }] }, { lines: [{ ...bag, variant: "Personalizado" }] },
-    { carrier: "Otro" }, { freightCop: 1 }, { municipalityCode: "76001" }, { departmentCode: "99" },
+    { carrier: "Otro" }, { freightCop: undefined }, { freightCop: 0 }, { freightCop: -1 }, { freightCop: 12.5 },
+    { freightCop: 1_000_000_000_000 }, { addressLine: "" }, { carrierReference: "x".repeat(121) },
+    { municipalityCode: "76001" }, { departmentCode: "99" },
     { dimensionsCm: { length: 10 } }, { totalCop: 1 },
   ]) expect((await post(invalid)).status()).toBe(400);
   for (const stale of [
@@ -135,4 +158,59 @@ test("La API rechaza cruces de tienda, stock acumulado y datos manipulados", asy
     { lines: [bag, { ...bag, count: 3 }] },
     { storeId: "camilo", lines: [{ ...shirt, count: 4 }, { ...shirt, variant: "S" }] },
   ]) expect((await post(stale)).status()).toBe(409);
+});
+
+test("El pedido exige una cotización para la dirección confirmada y conserva su flete y referencia", async ({ request }) => {
+  const { products } = await readPublicCatalog(request);
+  const bag = products.find(product => product.sku === "ruben-01");
+  if (!bag?.weight || !bag.packedWeight) throw new Error("Publica el bolso de prueba para verificar el envío.");
+
+  const account = await request.post(api + "/customers/register", { data: {
+    name: "Cliente de prueba", email: `${randomUUID()}@example.com`, password: randomUUID(),
+  } });
+  await expect(account).toBeOK();
+  const { token } = await account.json();
+  const headers = { Authorization: `Bearer ${token}` };
+  const quoteRequest = {
+    storeId: bag.storeId, departmentCode: "05", municipalityCode: "05266", carrier: "Coordinadora",
+    addressLine: "Calle de prueba 10 # 12-34", addressDetails: "Apartamento 202", freightCop: 21800,
+    lines: [{ sku: bag.sku, variant: "Estándar", count: 1, price: bag.price, weight: bag.weight, packedWeight: bag.packedWeight }],
+  };
+  const quote = (data: object) => request.post(api + "/shipping/quote", { data: { ...quoteRequest, ...data } });
+  const confirm = (quoteId: string, addressDetails: string) => request.post(api + "/orders", { headers, data: {
+    quoteId, addressLine: quoteRequest.addressLine, addressDetails, acceptedDemoConditions: true,
+  } });
+  let orderId: string | undefined;
+  try {
+    const original = await quote({});
+    await expect(original).toBeOK();
+    const before = await original.json();
+    expect(before).toMatchObject({ source: "carrier-manual", freightCop: 21800 });
+    expect(before.carrierReference).toBeUndefined();
+
+    const changedDetails = "Apartamento 303";
+    const stale = await confirm(before.id, changedDetails);
+    await expect(stale).toBeOK();
+    expect(await stale.json()).toEqual({ notice: expect.stringContaining("Vuelve a cotizar") });
+    const orders = await request.get(api + "/orders", { headers });
+    await expect(orders).toBeOK();
+    expect(await orders.json()).toEqual([]);
+
+    const adjusted = await quote({ addressDetails: changedDetails, freightCop: 24600, carrierReference: " C-24600 " });
+    await expect(adjusted).toBeOK();
+    const updated = await adjusted.json();
+    const totalCop = bag.price + 24600;
+    expect(updated).toMatchObject({ freightCop: 24600, carrierReference: "C-24600", totalCop });
+    const response = await confirm(updated.id, changedDetails);
+    await expect(response).toBeOK();
+    const { order } = await response.json();
+    orderId = order.id;
+    expect(order).toMatchObject({ freightCop: 24600, totalCop });
+    const detail = await request.get(`${api}/orders/${orderId}`, { headers });
+    await expect(detail).toBeOK();
+    expect(await detail.json()).toMatchObject({ freightCop: 24600, carrierReference: "C-24600", addressDetails: changedDetails });
+  } finally {
+    if (orderId) await request.post(`${api}/orders/${orderId}/cancel-reservation`, { headers });
+    await request.post(api + "/customers/logout", { headers });
+  }
 });

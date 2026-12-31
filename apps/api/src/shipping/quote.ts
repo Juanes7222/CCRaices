@@ -4,6 +4,7 @@ import type { PublicCatalog } from "@ccraices/shared/catalog";
 import type { QuoteRequest, ShippingQuote } from "@ccraices/shared/shipping";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { z } from "zod";
+import { addressText } from "../customers/customer-addresses.service";
 
 const amount = z.int().positive().max(999_999_999_999);
 const measure = z.number().positive().max(10_000);
@@ -22,7 +23,12 @@ const requestSchema = z.strictObject({
   lines: z.array(line).min(1).max(100),
   departmentCode: z.string().regex(/^\d{2}$/),
   municipalityCode: z.string().regex(/^\d{5}$/),
+  addressLine: addressText.min(6),
+  addressDetails: addressText.optional(),
   carrier: z.enum(["Servientrega", "Inter Rapidísimo", "Coordinadora"]),
+  freightCop: amount,
+  carrierReference: z.string().trim().max(120).regex(/^[^\p{Cc}]*$/u)
+    .transform(value => value || undefined).optional(),
   parcels: z.int().positive().max(9999).optional(),
   dimensionsCm: z.strictObject({ length: measure, width: measure, height: measure }).optional(),
   declaredCop: amount.optional(),
@@ -31,12 +37,12 @@ const requestSchema = z.strictObject({
 export function parseRequest(body: unknown): QuoteRequest {
   const result = requestSchema.safeParse(body);
   if (!result.success) {
-    throw new BadRequestException("Revisa el destino y los datos del paquete.");
+    throw new BadRequestException("Revisa el destino, los datos del paquete y el valor cotizado en COP.");
   }
   return result.data;
 }
 
-export function calculateQuote(request: QuoteRequest, catalog: PublicCatalog, freightCop: number): ShippingQuote {
+export function calculateQuote(request: QuoteRequest, catalog: PublicCatalog, id: string = randomUUID()): ShippingQuote {
   const department = departments.find(({ code }) => code === request.departmentCode);
   const municipality = department?.municipalities.find(({ code }) => code === request.municipalityCode);
   if (!department || !municipality) {
@@ -73,10 +79,10 @@ export function calculateQuote(request: QuoteRequest, catalog: PublicCatalog, fr
     throw new BadRequestException("El pedido supera los límites de la cotización.");
   }
   return {
-    ...request, id: randomUUID(), source: "raices-settings", currency: "COP",
-    department: department.name, municipality: municipality.name, freightCop,
+    ...request, id, source: "carrier-manual", currency: "COP",
+    department: department.name, municipality: municipality.name,
     origin: "Cartago, Valle del Cauca", netGrams, packedGrams,
     subtotalCop: cents / 100,
-    totalCop: (cents + freightCop * 100) / 100,
+    totalCop: (cents + request.freightCop * 100) / 100,
   };
 }

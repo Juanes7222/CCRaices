@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import type { PqrsLookup, PqrsOrder, PqrsReceipt, PqrsStatus, PqrsSummary } from "@ccraices/shared/pqrs";
+import type { PqrsLookup, PqrsOrder, PqrsReceipt, PqrsStatus } from "@ccraices/shared/pqrs";
 import kinds from "@ccraices/shared/pqrs-types.json";
 import {
   BadRequestException, ConflictException, Injectable, Logger,
@@ -11,6 +11,7 @@ import { CustomerAuthService } from "../customers/customer-auth.service";
 import { pqrsDemoClient } from "./pqrs-demo";
 import type { NewPqrsAttachment } from "./pqrs-attachments";
 import { canReopen, reopenFields, reopenOrder, reopeningText, summarizeReopening } from "./pqrs-reopening";
+import { pqrsSummaryFields, summarizePqrs } from "./pqrs-summary";
 
 const singleLine = z.string().trim().regex(/^[^\p{Cc}]+$/u);
 const paragraph = z.string().trim().regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+$/u);
@@ -35,16 +36,6 @@ const lookup = z.strictObject({
 });
 const reopenRequest = lookup.extend({ requestKey: z.uuidv4(), reason: reopeningText.min(10).max(2000) });
 const lookupDenied = "No encontramos una solicitud con ese radicado y código privado.";
-
-const summaryFields = { number: true, status: true, createdAt: true } as const;
-
-export function summarizePqrs(row: { number: bigint; status: PqrsStatus; createdAt: Date }): PqrsSummary {
-  return {
-    reference: "RAD-" + row.number.toString().padStart(6, "0"),
-    status: row.status,
-    createdAt: row.createdAt.toISOString(),
-  };
-}
 
 function digest(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -76,6 +67,7 @@ export class PqrsService {
       select: {
         orderId: true, storeNameSnapshot: true,
         shippingQuote: { select: { storeSlug: true, subtotalCop: true, freightCop: true } },
+        fulfillmentEvents: { where: { stage: "delivered" }, select: { stage: true } },
         simulatedPayments: { orderBy: { createdAt: "desc" }, select: { outcome: true, createdAt: true } },
         order: { select: {
           createdAt: true,
@@ -86,11 +78,12 @@ export class PqrsService {
         } },
       },
     });
-    return rows.map(({ orderId, storeNameSnapshot, order, shippingQuote, simulatedPayments }) => ({
+    return rows.map(({ orderId, storeNameSnapshot, order, shippingQuote, simulatedPayments, fulfillmentEvents }) => ({
       id: orderId,
       storeName: storeNameSnapshot ?? shippingQuote.storeSlug,
       createdAt: order.createdAt.toISOString(),
       totalCop: shippingQuote.subtotalCop.plus(shippingQuote.freightCop).toNumber(),
+      delivered: fulfillmentEvents.length > 0,
       products: order.lines.map(line => ({
         id: line.id, name: line.nameSnapshot, variant: line.variantSnapshot, sku: line.skuSnapshot,
       })),
@@ -117,6 +110,7 @@ export class PqrsService {
           select: {
             order: { select: { lines: { select: { id: true } } } },
             simulatedPayments: { select: { outcome: true } },
+            fulfillmentEvents: { where: { stage: "delivered" }, select: { stage: true } },
           },
         });
         if (!owned) throw new BadRequestException("Elige un pedido de tu cuenta.");
@@ -128,12 +122,17 @@ export class PqrsService {
         if (paymentOutcome && (productIssue || !owned.simulatedPayments.some(payment => payment.outcome === paymentOutcome))) {
           throw new BadRequestException("Elige un pago de ese pedido.");
         }
-        if (form.kind === "payment_issue" && !paymentOutcome && owned.simulatedPayments.length) {
-          // A payment may have appeared after an order-only case was filed.
+        const needsDelivery = form.kind === "return" && !owned.fulfillmentEvents.length;
+        const needsPayment = form.kind === "payment_issue" && !paymentOutcome && owned.simulatedPayments.length > 0;
+        if (needsDelivery || needsPayment) {
+          // Previously filed cases can still recover their original receipt on an exact retry.
           const retry = await client.pqrsCase.findUnique({
-            where: { requestDigest, customerId: customer.id, orderId }, select: { id: true },
+            where: { requestDigest, customerId: customer.id, orderId, kind: form.kind }, select: { id: true },
           });
-          if (!retry) throw new BadRequestException("Elige un intento de pago de ese pedido.");
+          if (!retry) {
+            if (needsDelivery) throw new ConflictException("Puedes solicitar la devolución desde un pedido entregado.");
+            throw new BadRequestException("Elige un intento de pago de ese pedido.");
+          }
         }
       }
 
@@ -155,7 +154,7 @@ export class PqrsService {
         const existing = await tx.pqrsCase.findUnique({
           where: { requestDigest, ...details },
           select: {
-            ...summaryFields, id: true, codeSeed: true,
+            ...pqrsSummaryFields, id: true, codeSeed: true,
             attachments: { orderBy: { position: "asc" }, select: { digest: true, name: true } },
           },
         });
@@ -190,7 +189,7 @@ export class PqrsService {
     const row = await client.pqrsCase.findUnique({
       where: lookupCriteria(parsed.data),
       select: {
-        ...summaryFields,
+        ...pqrsSummaryFields,
         activities: {
           where: { response: { not: null } },
           orderBy: { revision: "desc" },

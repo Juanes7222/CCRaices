@@ -4,7 +4,9 @@ import { Injectable, NotFoundException, ServiceUnavailableException } from "@nes
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
 import { orderStatus, reservationFields } from "./order-state";
-import { fulfillmentFields, fulfillmentOrder, readFulfillmentEvent } from "./fulfillment";
+import { fulfillmentDetailFields, fulfillmentOrder, readFulfillmentEvent, shipmentUpdateOrder } from "./fulfillment";
+import { pqrsSummaryFields, returnProgressFields, summarizePqrs, summarizeReturnDecision, summarizeReturnProgress } from "../support/pqrs-summary";
+import { refundReceiptFile } from "../support/pqrs-returns";
 
 const fields = {
   orderId: true,
@@ -12,7 +14,9 @@ const fields = {
   ...reservationFields,
   shippingQuote: { select: { storeSlug: true, subtotalCop: true, freightCop: true } },
   order: { select: { createdAt: true } },
-  fulfillmentEvents: { select: { stage: true }, orderBy: fulfillmentOrder, take: 1 },
+  fulfillmentEvents: { orderBy: fulfillmentOrder, take: 1, select: {
+    stage: true, shipmentUpdates: { select: { note: true }, orderBy: shipmentUpdateOrder, take: 1 },
+  } },
 } as const;
 
 function summarize(row: {
@@ -23,7 +27,7 @@ function summarize(row: {
   cancellation: { createdAt: Date } | null;
   shippingQuote: { storeSlug: string; subtotalCop: unknown; freightCop: unknown };
   order: { createdAt: Date };
-  fulfillmentEvents: { stage: NonNullable<OrderSummary["fulfillmentStatus"]> }[];
+  fulfillmentEvents: { stage: NonNullable<OrderSummary["fulfillmentStatus"]>; shipmentUpdates: { note: string }[] }[];
 }, now: Date): OrderSummary {
   const subtotalCop = Number(row.shippingQuote.subtotalCop);
   const freightCop = Number(row.shippingQuote.freightCop);
@@ -35,6 +39,7 @@ function summarize(row: {
     stockHoldUntil: row.stockHoldUntil.toISOString(),
     status: orderStatus(row, now),
     fulfillmentStatus: row.fulfillmentEvents[0]?.stage ?? null,
+    latestShipmentUpdate: row.fulfillmentEvents[0]?.shipmentUpdates[0]?.note ?? null,
     subtotalCop, freightCop,
     totalCop: (Math.round(subtotalCop * 100) + Math.round(freightCop * 100)) / 100,
   };
@@ -67,27 +72,42 @@ export class OrderHistoryService {
         ...fields,
         addressLine: true,
         addressDetails: true,
-        fulfillmentEvents: { orderBy: fulfillmentOrder, select: fulfillmentFields },
+        fulfillmentEvents: { orderBy: fulfillmentOrder, select: fulfillmentDetailFields },
+        pqrsCases: { where: { customerId, kind: "return" }, orderBy: [{ createdAt: "desc" }, { number: "desc" }], select: {
+          ...pqrsSummaryFields, id: true, orderLineId: true, returnProgress: { select: returnProgressFields },
+          activities: { where: { response: { not: null } }, orderBy: { revision: "desc" },
+            select: { response: true, returnOutcome: true, createdAt: true } },
+        } },
         shippingQuote: { select: { ...fields.shippingQuote.select, snapshot: true } },
         order: { select: { createdAt: true, lines: {
           orderBy: [{ skuSnapshot: "asc" }, { id: "asc" }],
-          select: { skuSnapshot: true, nameSnapshot: true, variantSnapshot: true, unitPriceCop: true, quantity: true },
+          select: { id: true, skuSnapshot: true, nameSnapshot: true, variantSnapshot: true, unitPriceCop: true, quantity: true },
         } } },
       },
     });
     if (!row) throw new NotFoundException("Pedido no encontrado.");
 
-    const { department, municipality, carrier } = row.shippingQuote.snapshot as unknown as ShippingQuote;
+    const { department, municipality, carrier, carrierReference } = row.shippingQuote.snapshot as unknown as ShippingQuote;
     return {
       ...summarize(row, new Date()),
       addressLine: row.addressLine,
       addressDetails: row.addressDetails,
-      department, municipality, carrier,
+      department, municipality, carrier, carrierReference,
       fulfillmentEvents: row.fulfillmentEvents.map(readFulfillmentEvent),
       lines: row.order.lines.map(line => ({
-        sku: line.skuSnapshot, name: line.nameSnapshot, variant: line.variantSnapshot,
+        id: line.id, sku: line.skuSnapshot, name: line.nameSnapshot, variant: line.variantSnapshot,
         price: Number(line.unitPriceCop), count: line.quantity,
       })),
+      returnRequests: row.pqrsCases.map(item => ({
+        ...summarizePqrs(item), id: item.id, orderLineId: item.orderLineId,
+        response: item.activities[0]?.returnOutcome ? null : item.activities[0]?.response ?? null,
+        decision: summarizeReturnDecision(item.activities.find(activity => activity.returnOutcome !== null)),
+        progress: summarizeReturnProgress(item.returnProgress),
+      })),
     };
+  }
+
+  refundReceipt(customerId: string, orderId: string, caseId: string) {
+    return refundReceiptFile(this.client, caseId, { orderId, customerId });
   }
 }

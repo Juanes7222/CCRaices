@@ -56,6 +56,8 @@
 .side { grid-area: 1 / 2 / 3; border-left: 1px solid var(--stroke); }
 .case h2 { font-size: 20px; font-weight: 660; }
 .tracking h2 { margin-bottom: 10px; }
+.returnReview { border-top: 1px solid var(--stroke); margin-top: 16px; padding-top: 16px; }
+.returnReview h2 { margin-bottom: 12px; }
 .row + .row, .scheduled, .work form { border-top: 1px solid var(--stroke); }
 .toggle, .info { display: flex; align-items: center; text-align: left; gap: 14px; }
 .info { flex: 1; padding-block: 16px; font-size: 15px; font-weight: 600; min-width: 0; }

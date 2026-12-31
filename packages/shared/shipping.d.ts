@@ -14,7 +14,11 @@ export interface QuoteRequest {
   lines: ShippingLine[];
   departmentCode: string;
   municipalityCode: string;
+  addressLine: string;
+  addressDetails?: string;
   carrier: Carrier;
+  freightCop: number;
+  carrierReference?: string;
   parcels?: number;
   dimensionsCm?: { length: number; width: number; height: number };
   declaredCop?: number;
@@ -23,10 +27,9 @@ export interface QuoteRequest {
 export interface ShippingQuote extends QuoteRequest {
   id: string;
   origin: string;
-  source: "raices-settings";
+  source: "carrier-manual";
   department: string;
   municipality: string;
-  freightCop: number;
   currency: "COP";
   netGrams: number;
   packedGrams: number;

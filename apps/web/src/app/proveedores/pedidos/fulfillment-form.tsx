@@ -10,6 +10,7 @@ const actionLabel: Record<FulfillmentStage, string> = {
   preparing: "Iniciar preparación",
   ready: "Marcar listo para despacho",
   shipped: "Registrar despacho",
+  delivered: "Marcar como entregado",
 };
 
 export function FulfillmentForm({ id, requestId, stage }: {

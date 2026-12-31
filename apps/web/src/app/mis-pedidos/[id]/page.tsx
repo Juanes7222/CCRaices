@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type { OrderDetail } from "@ccraices/shared/orders";
+import workflow from "@ccraices/shared/pqrs-workflow.json";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { accountRequest } from "../../account-api";
@@ -8,9 +10,11 @@ import { Storefront, loadCatalog } from "../../storefront";
 import { StoreLink } from "../../store-link";
 import { ReservationStatus } from "../../reservation-status";
 import { SimulatedPayment } from "../../simulated-payment";
-import { OrderTracking } from "../../order-tracking";
+import { FulfillmentBadge, OrderTracking } from "../../order-tracking";
 import { money } from "../../../data/market";
 import { ReservationActions } from "./reservation-actions";
+import { OrderReturnForm } from "./return-form";
+import styles from "./returns.module.css";
 
 export const metadata = { title: "Detalle del pedido | Raíces" };
 
@@ -46,7 +50,8 @@ async function OrderContent({ order }: { order: OrderDetail }) {
   return <>
     <header className="order-detail-title">
       <h1>{order.storeName}</h1>
-      <ReservationStatus status={order.status} stockHoldUntil={order.stockHoldUntil} />
+      {order.fulfillmentStatus ? <FulfillmentBadge status={order.fulfillmentStatus} />
+        : <ReservationStatus status={order.status} stockHoldUntil={order.stockHoldUntil} />}
     </header>
     <small className="order-reference">Pedido {order.id}</small>
     <div className="order-detail-grid">
@@ -74,11 +79,13 @@ async function OrderContent({ order }: { order: OrderDetail }) {
           <OrderTracking events={order.fulfillmentEvents ?? []} />
         </section>}
         <StoreLink className="text-link" href={"/atencion-al-cliente?pedido=" + order.id + "#radicar"}>Pedir ayuda con este pedido</StoreLink>
+        <OrderReturns order={order} />
       </section>
       <section className="order-receipt" aria-label="Resumen del pedido">
         <dl>
           <dt>Productos</dt><dd>{money(order.subtotalCop)} COP</dd>
           <dt>Envío</dt><dd>{money(order.freightCop)} COP</dd>
+          {order.carrierReference && <><dt>Referencia de la cotización</dt><dd>{order.carrierReference}</dd></>}
           <dt>Total confirmado</dt><dd>{money(order.totalCop)} COP</dd>
         </dl>
         {(order.status === "pending_payment" || order.status === "payment_rejected") && <>
@@ -93,4 +100,48 @@ async function OrderContent({ order }: { order: OrderDetail }) {
       </section>
     </div>
   </>;
+}
+
+function OrderReturns({ order }: { order: OrderDetail }) {
+  const canFile = order.fulfillmentStatus === "delivered" && order.lines.length > 0;
+  if (!canFile && !order.returnRequests.length) return null;
+  const products = new Map(order.lines.map(line => [line.id, line]));
+  return <section className={styles.section} aria-labelledby="order-returns">
+    <h2 id="order-returns">Devoluciones</h2>
+    {order.returnRequests.length > 0 && <ul className={styles.requests} aria-label="Solicitudes de devolución">
+      {order.returnRequests.map(request => {
+        const product = request.orderLineId ? products.get(request.orderLineId) : undefined;
+        return <li key={request.reference}>
+          <div className={styles.requestTitle}>
+            <strong>{request.reference}</strong><span className={styles.status}>
+              {request.decision ? workflow.returnOutcome[request.decision.outcome] : workflow.status[request.status]}
+            </span>
+          </div>
+          <p className={styles.detail}>{product ? `${product.name} · ${product.variant ?? "Estándar"} · ${product.sku}` : "Pedido"}</p>
+          <time dateTime={request.createdAt}>{date.format(new Date(request.createdAt))}</time>
+          {request.decision && <div className={styles.response}>
+            <strong>Motivo de la decisión</strong>
+            <p>{request.decision.reason}</p>
+            <time dateTime={request.decision.decidedAt}>{date.format(new Date(request.decision.decidedAt))}</time>
+          </div>}
+          {request.decision?.outcome === "approved" && <div className={styles.progress}>
+            <p>{request.progress.receivedAt ? <>
+              <strong>Producto recibido</strong> · <time dateTime={request.progress.receivedAt}>
+                {date.format(new Date(request.progress.receivedAt))}
+              </time>
+            </> : "Pendiente de recepción"}</p>
+            <p>{request.progress.refund ? <>
+              <strong>Reembolso confirmado</strong> · <time dateTime={request.progress.refund.confirmedAt}>
+                {date.format(new Date(request.progress.refund.confirmedAt))}
+              </time>
+            </> : "Reembolso pendiente"}</p>
+            {request.progress.refund && <a className="text-link"
+              href={`/mis-pedidos/${order.id}/devoluciones/${request.id}/comprobante`}>Descargar comprobante de reembolso</a>}
+          </div>}
+          {request.response && <p className={styles.response}>{request.response}</p>}
+        </li>;
+      })}
+    </ul>}
+    {canFile && <OrderReturnForm orderId={order.id} lines={order.lines} requestKey={randomUUID()} />}
+  </section>;
 }

@@ -12,6 +12,7 @@ import { activePqrsStaff, caseModule, queryInbox, serializeEntry, sourceSchema }
 import { lockSupplierAccount } from "./supplier-access";
 import { internalFiling, lockInternalRequest } from "./internal-request-filing";
 import { availableWork, requestWorkHistory } from "./internal-request-work";
+import { returnReview, returnReviewFields } from "../support/pqrs-returns";
 
 type DB = ReturnType<typeof createPrismaClient>;
 type Tx = Omit<DB, "$connect" | "$disconnect" | "$on" | "$use" | "$extends" | "$transaction">;
@@ -108,11 +109,12 @@ async function caseEvents(tx: Tx, key: ReturnType<typeof caseKey>): Promise<Case
   if (key.source !== "pqrs") return managed;
   const pqrs = await tx.pqrsActivity.findMany({
     where: { caseId: key.caseId }, orderBy: { revision: "desc" },
-    select: { id: true, actorName: true, note: true, createdAt: true, previousStatus: true, status: true,
+    select: { id: true, actorName: true, note: true, response: true, returnOutcome: true, createdAt: true, previousStatus: true, status: true,
       previousPriority: true, priority: true, previousAssignee: true, assignee: true },
   });
   return managed.concat(pqrs.map((event): CaseEvent => ({
-    id: event.id, action: "pqrs_activity", actor: event.actorName, reason: event.note, createdAt: event.createdAt.toISOString(),
+    id: event.id, action: "pqrs_activity", actor: event.actorName, reason: event.returnOutcome ? event.response ?? "" : event.note,
+    returnOutcome: event.returnOutcome ?? undefined, createdAt: event.createdAt.toISOString(),
     previous: { status: event.previousStatus, priority: event.previousPriority, assignee: event.previousAssignee },
     next: { status: event.status, priority: event.priority, assignee: event.assignee },
   }))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -132,8 +134,11 @@ export async function readInternalCase(db: DB, actor: CustomerProfile, source: s
       allowed.push(...availableWork(row.status).filter(action => hasPermission(access, `requests.${action}`)));
     }
     const candidates = allowed.includes("assign") ? await eligibleStaff(tx, key.source) : [];
+    const pqrs = row.source === "pqrs" && row.kind === "return"
+      ? await tx.pqrsCase.findUnique({ where: { id }, select: returnReviewFields }) : null;
     return { entry: serializeEntry(row), revision: row.revision, pqrsRevision: row.pqrsRevision,
       responsibleId: row.responsibleId, actions: allowed, candidates, events: await caseEvents(tx, key),
+      returnReview: pqrs ? returnReview(pqrs, hasPermission(access, "pqrs.decide_return")) : undefined,
       filing: key.source === "internal" ? await internalFiling(tx, id) : undefined,
       canAttachWorkEvidence: key.source === "internal" && hasPermission(access, "requests.attach") };
   }, { isolationLevel: "RepeatableRead" });

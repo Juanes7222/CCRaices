@@ -11,7 +11,9 @@ import { notifyPqrsAssignment } from "../internal/case-notice-writer";
 import { orderStatus, reservationFields } from "../orders/order-state";
 import { pqrsDemoClient } from "./pqrs-demo";
 import { canReopen, reopenFields, reopenOrder, reopeningText, summarizeReopening } from "./pqrs-reopening";
-import { summarizePqrs } from "./pqrs.service";
+import { summarizePqrs } from "./pqrs-summary";
+import { advanceReturn, decideOrderReturn, refundReceiptFile, returnReviewFields, returnReview } from "./pqrs-returns";
+import type { UploadedDocument } from "../uploads/private-document";
 
 const staffFields = { id: true, name: true } as const;
 const inboxFields = {
@@ -21,7 +23,7 @@ const inboxFields = {
 } as const;
 const activityFields = {
   id: true, actorName: true, previousStatus: true, status: true, previousPriority: true,
-  priority: true, previousAssignee: true, assignee: true, note: true, response: true, createdAt: true,
+  priority: true, previousAssignee: true, assignee: true, note: true, response: true, returnOutcome: true, createdAt: true,
 } as const;
 const status = z.enum(Object.keys(workflow.status) as (keyof typeof workflow.status)[]);
 const priority = z.enum(Object.keys(workflow.priority) as (keyof typeof workflow.priority)[]);
@@ -103,7 +105,7 @@ export class PqrsInboxService {
       db.pqrsCase.findUnique({
         where: { id },
         select: {
-          ...inboxFields, revision: true, name: true, email: true, description: true, requestedResolution: true,
+          ...returnReviewFields, ...inboxFields, revision: true, name: true, email: true, description: true, requestedResolution: true,
           attachments: { orderBy: { position: "asc" }, select: { id: true, name: true, byteSize: true } },
           paymentOutcome: true, orderLine: { select: { nameSnapshot: true, variantSnapshot: true } },
           order: { select: {
@@ -126,6 +128,7 @@ export class PqrsInboxService {
     return {
       ...inboxItem(row), permissions, revision: row.revision, name: row.name, email: row.email,
       description: row.description, requestedResolution: row.requestedResolution, attachments: row.attachments, staff,
+      returnReview: returnReview(row, permissions.includes("pqrs.decide_return")),
       order: order && {
         id: order.orderId, store: order.storeNameSnapshot ?? order.shippingQuote.storeSlug,
         createdAt: order.order.createdAt.toISOString(), status: orderStatus(order, new Date()),
@@ -153,6 +156,18 @@ export class PqrsInboxService {
     });
     if (!file) throw new NotFoundException("Adjunto no encontrado.");
     return file;
+  }
+
+  async decideReturn(id: string, staff: PqrsStaffMember, body: unknown) {
+    return decideOrderReturn(await pqrsDemoClient(this.database), { staff }, id, body);
+  }
+
+  async recordReturnProgress(id: string, staff: PqrsStaffMember, body: unknown, file?: UploadedDocument) {
+    return advanceReturn(await pqrsDemoClient(this.database), { staff }, id, body, file);
+  }
+
+  async refundReceipt(id: string) {
+    return refundReceiptFile(await pqrsDemoClient(this.database), id);
   }
 
   async record(id: string, actor: PqrsStaffMember, body: unknown) {

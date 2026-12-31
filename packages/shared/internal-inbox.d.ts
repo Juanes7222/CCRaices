@@ -1,4 +1,4 @@
-import type { PqrsPriority, PqrsStatus } from "./pqrs";
+import type { PqrsPriority, PqrsReturnOutcome, PqrsReturnReview, PqrsStatus } from "./pqrs";
 import type { SupplierApplicationStatus } from "./suppliers";
 import type { CatalogQueueStatus, CatalogRequestKind } from "./supplier-catalog";
 import type { InternalRole } from "./internal-permissions";
@@ -54,7 +54,7 @@ export type CaseChange =
   | { action: "authorize"; next: InternalRequestOutcome; actorRole: "a1" | "a2" }
   | { action: InternalRequestWorkAction; previous: "approved" | "scheduled" | "executed";
       scheduledAt: string | null; actorRole: InternalRole; evidence: CaseEvidence[] }
-  | { action: "pqrs_activity"; previous: PqrsActivityState; next: PqrsActivityState };
+  | { action: "pqrs_activity"; previous: PqrsActivityState; next: PqrsActivityState; returnOutcome?: PqrsReturnOutcome };
 
 export type CaseEvent = CaseChange & { id: string; actor: string; reason: string; createdAt: string };
 
@@ -67,6 +67,7 @@ export interface InternalCaseDetail {
   candidates: CaseResponsible[];
   events: CaseEvent[];
   canAttachWorkEvidence?: boolean;
+  returnReview?: PqrsReturnReview | null;
   filing?: {
     type: InternalRequestType;
     description: string;

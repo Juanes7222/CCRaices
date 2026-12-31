@@ -6,6 +6,7 @@ export const filters = [
   ["preparing", "En preparación"],
   ["ready", "Listos"],
   ["shipped", "Despachados"],
+  ["delivered", "Entregados"],
 ] as const satisfies ReadonlyArray<readonly [FulfillmentStatus | "", string]>;
 
 export function orderQuery({ pagina, estado }: { pagina?: string; estado?: string }) {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { CaseEvent, CaseEvidence, InternalCaseDetail, InternalRequestWorkAction } from "@ccraices/shared/internal-inbox";
 import limits from "@ccraices/shared/pqrs-attachments.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
@@ -7,7 +8,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { panelRequest } from "../../../../api";
 import { centralPath, deadlineInput, deadlineLabels, deadlineTime, detailUrl, sourceLabels, statuses, statusLabel } from "../../filters";
-import { CaseForm, Reference, Tracking } from "./form";
+import { CaseForm, Reference, ReturnDecisionForm, ReturnProgressForm, Tracking } from "./form";
 import { DocumentPreview } from "../../../postulaciones/[id]/document-preview";
 import s from "./management.module.css";
 
@@ -55,7 +56,8 @@ function history(event: CaseEvent) {
     case "pqrs_activity": {
       const label = ({ status, priority, assignee }: typeof event.previous) =>
         [workflow.status[status], workflow.priority[priority], assignee ?? "Sin asignar"].join(" · ");
-      return { title: "Actuación PQRS", previous: label(event.previous), next: label(event.next) };
+      const title = event.returnOutcome ? `Devolución ${workflow.returnOutcome[event.returnOutcome].toLowerCase()}` : "Actuación PQRS";
+      return { title, previous: label(event.previous), next: label(event.next) };
     }
   }
 }
@@ -67,7 +69,7 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
     if (result.status === 404) notFound();
     return <><Link href={centralPath} className="return">Volver a la central</Link><p role="alert">{result.error}</p></>;
   }
-  const { entry, revision, pqrsRevision, responsibleId, actions, candidates, events, filing, canAttachWorkEvidence } = result.data;
+  const { entry, revision, pqrsRevision, responsibleId, actions, candidates, events, filing, canAttachWorkEvidence, returnReview } = result.data;
   const form = { source, id, revision, pqrsRevision };
   const schedule = events.find(event => event.action === "schedule");
   const scheduledTime = schedule && "scheduledAt" in schedule ? schedule.scheduledAt : null;
@@ -149,6 +151,27 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
           {scheduledTime && <p className={s.scheduled}>Fecha programada
             <time dateTime={scheduledTime}>{timestamp(scheduledTime)}</time>
           </p>}
+          {returnReview && (returnReview.decision || returnReview.canDecide) && <section className={s.returnReview} aria-labelledby="case-return">
+            <h2 id="case-return">Decisión de devolución</h2>
+            {returnReview.decision ? <>
+              <p><strong>{workflow.returnOutcome[returnReview.decision.outcome]}</strong></p>
+              <p>{returnReview.decision.actor} · <time dateTime={returnReview.decision.decidedAt}>{timestamp(returnReview.decision.decidedAt)}</time></p>
+              <p className={s.reason}>{returnReview.decision.reason}</p>
+            </> : pqrsRevision !== null && <ReturnDecisionForm id={id} revision={pqrsRevision} requestId={randomUUID()} key={pqrsRevision} />}
+          </section>}
+          {returnReview?.decision?.outcome === "approved" && <section className={s.returnReview} aria-labelledby="return-progress">
+            <h2 id="return-progress">Avance de la devolución</h2>
+            {returnReview.progress.receivedAt ? <p>Producto recibido · <time dateTime={returnReview.progress.receivedAt}>
+              {timestamp(returnReview.progress.receivedAt)}
+            </time></p> : <p>Pendiente de recepción</p>}
+            {returnReview.progress.refund ? <>
+              <p>Reembolso confirmado · <time dateTime={returnReview.progress.refund.confirmedAt}>
+                {timestamp(returnReview.progress.refund.confirmedAt)}
+              </time></p>
+              <a className="return" href={`/devoluciones/${id}/comprobante`}>Descargar comprobante de reembolso</a>
+            </> : <p>Reembolso pendiente</p>}
+            {returnReview.nextStep && <ReturnProgressForm id={id} requestId={randomUUID()} step={returnReview.nextStep} key={returnReview.nextStep} />}
+          </section>}
           {hasWork && <section aria-label="Actuaciones" className={s.work} key={`${revision}-${pqrsRevision}`}>
             {actions.includes("authorize") && <CaseForm {...form} action="authorize" label="Autorización administrativa">
               <label>Decisión

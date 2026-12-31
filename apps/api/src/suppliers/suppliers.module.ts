@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Module, Param, Post, Put, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Get, Header, Module, Param, Post, Put, Query, Req, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { PhotoUpload, photoPayload, webpFile, type PhotoFile } from "../uploads/photo";
 import { downloadPrivateDocument, type UploadedDocument } from "../uploads/private-document";
 import { CatalogModule } from "../catalog/catalog.module";
@@ -11,6 +11,7 @@ import { SupplierOrdersService } from "./supplier-orders.service";
 import { SupplierCatalogService } from "./supplier-catalog.service";
 import { SupplierRegistrationService } from "./supplier-registration.service";
 import { SupplierDocumentUpload } from "./supplier-documents";
+import { ShipmentRecordUpload, type ShipmentUploads } from "./supplier-shipment-records";
 
 @Controller("supplier/orders")
 @UseGuards(CustomerAuthGuard)
@@ -45,6 +46,28 @@ class SupplierOrdersController {
   @Header("Cache-Control", "private, no-store")
   advance(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
     return this.orders.advance(request.customer.id, id, body);
+  }
+
+  @Post(":id/shipment-updates")
+  @Header("Cache-Control", "private, no-store")
+  addShipmentUpdate(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown) {
+    return this.orders.addShipmentUpdate(request.customer.id, id, body);
+  }
+
+  @Post(":id/shipment-records")
+  @UseInterceptors(ShipmentRecordUpload)
+  @Header("Cache-Control", "private, no-store")
+  recordShipment(@Req() request: CustomerRequest, @Param("id") id: string, @Body() body: unknown,
+    @UploadedFiles() files?: ShipmentUploads,
+  ) {
+    return this.orders.recordShipment(request.customer.id, id, body, files);
+  }
+
+  @Get(":id/shipment-records/:kind")
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async shipmentFile(@Req() request: CustomerRequest, @Param("id") id: string, @Param("kind") kind: string) {
+    return downloadPrivateDocument(await this.orders.shipmentFile(request.customer.id, id, kind));
   }
 }
 

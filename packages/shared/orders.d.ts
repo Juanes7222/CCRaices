@@ -1,4 +1,5 @@
-import type { Carrier, ShippingQuote } from "./shipping";
+import type { Carrier } from "./shipping";
+import type { PqrsReturnDecision, PqrsReturnProgress, PqrsSummary } from "./pqrs";
 
 export interface ConfirmOrderRequest {
   quoteId: string;
@@ -32,12 +33,13 @@ export interface SimulatedPaymentResult {
 
 export type ConfirmOrderResult =
   | { order: OrderReceipt }
-  | { quote: ShippingQuote; notice: string };
+  | { notice: string };
 
 export interface OrderSummary extends OrderReceipt {
   storeName: string;
   createdAt: string;
   fulfillmentStatus: FulfillmentStage | null;
+  latestShipmentUpdate: string | null;
 }
 
 export interface OrderDetail extends OrderSummary {
@@ -46,23 +48,61 @@ export interface OrderDetail extends OrderSummary {
   department: string;
   municipality: string;
   carrier: Carrier;
+  carrierReference?: string;
   fulfillmentEvents: FulfillmentEvent[];
-  lines: {
-    sku: string;
-    name: string;
-    variant: string | null;
-    price: number;
-    count: number;
-  }[];
+  lines: (OrderLineSnapshot & { id: string })[];
+  returnRequests: OrderReturnRequest[];
 }
 
-export type FulfillmentStage = "preparing" | "ready" | "shipped";
+interface OrderLineSnapshot {
+  sku: string;
+  name: string;
+  variant: string | null;
+  price: number;
+  count: number;
+}
+
+export interface OrderReturnRequest extends PqrsSummary {
+  id: string;
+  orderLineId: string | null;
+  response: string | null;
+  decision: PqrsReturnDecision | null;
+  progress: PqrsReturnProgress;
+}
+
+export type FulfillmentStage = "preparing" | "ready" | "shipped" | "delivered";
 export type FulfillmentStatus = FulfillmentStage | "awaiting_preparation";
+
+export interface ShipmentUpdate {
+  id: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface OrderNotification {
+  id: string;
+  orderId: string;
+  storeName: string;
+  kind: "shipped" | "update" | "delivered" | "return_approved" | "return_rejected";
+  note: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface OrderNotifications {
+  entries: OrderNotification[];
+  hasMore: boolean;
+}
+
+export interface OrderNotificationCount {
+  unread: number;
+}
 
 export interface FulfillmentEvent {
   stage: FulfillmentStage;
   createdAt: string;
   shipment: { carrier: Carrier; trackingNumber: string; trackingUrl: string } | null;
+  shipmentUpdates?: ShipmentUpdate[];
 }
 
 export interface SupplierOrderSummary {
@@ -72,7 +112,7 @@ export interface SupplierOrderSummary {
   subtotalCop: number;
 }
 
-export type SupplierOrderCounts = Record<Exclude<FulfillmentStatus, "shipped">, number>;
+export type SupplierOrderCounts = Record<Exclude<FulfillmentStatus, "shipped" | "delivered">, number>;
 
 export interface SupplierOrders {
   storeName: string;
@@ -82,6 +122,13 @@ export interface SupplierOrders {
   orders: SupplierOrderSummary[];
 }
 
+export type ShipmentFileKind = "carrier_receipt" | "delivery_evidence";
+
+export interface ShipmentFile {
+  name: string;
+  createdAt: string;
+}
+
 export interface SupplierOrderDetail extends SupplierOrderSummary {
   storeName: string;
   addressLine: string;
@@ -89,6 +136,11 @@ export interface SupplierOrderDetail extends SupplierOrderSummary {
   department: string;
   municipality: string;
   carrier: Carrier;
-  lines: OrderDetail["lines"];
+  lines: OrderLineSnapshot[];
   fulfillmentEvents: FulfillmentEvent[];
+  shipmentRecords: {
+    actualCostCop: number | null;
+    carrierReceipt: ShipmentFile | null;
+    deliveryEvidence: ShipmentFile | null;
+  };
 }

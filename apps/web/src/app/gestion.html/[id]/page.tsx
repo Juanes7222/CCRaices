@@ -9,7 +9,7 @@ import { notFound, redirect } from "next/navigation";
 import { money } from "../../../data/market";
 import { ReservationStatus } from "../../reservation-status";
 import { PrivateFilePreview } from "../../media/private-file-preview";
-import { ActivityForm, ReopeningDecisionForm } from "../forms";
+import { ActivityForm, ReopeningDecisionForm, ReturnDecisionForm, ReturnProgressForm } from "../forms";
 import { inboxPath, staffRequest } from "../staff-api";
 import styles from "../inbox.module.css";
 
@@ -25,7 +25,7 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
     return <p className={styles.error} role="alert">{result.error}</p>;
   }
   const detail = result.data;
-  const { revision, status, priority, assignee, staff, pendingReopening, permissions } = detail;
+  const { revision, status, priority, assignee, staff, pendingReopening, permissions, returnReview } = detail;
   return <>
     <Link href={inboxPath} className="text-link">Volver a la bandeja</Link>
     <div className={styles.caseHeading}>
@@ -108,11 +108,38 @@ export default async function PqrsDetailPage({ params }: { params: Promise<{ id:
           </li>)}</ol> : <p className={styles.empty}>Aún no hay actuaciones registradas.</p>}
         </section>
       </div>
-      <section className={styles.panel} aria-labelledby="case-activity">
-        <h2 id="case-activity">Registrar actuación</h2>
-        {permissions.some(permission => ["pqrs.advance", "pqrs.assign", "pqrs.respond", "pqrs.comment"].includes(permission)) &&
-          <ActivityForm detail={{ id, revision, status, priority, assignee, staff, pendingReopening, permissions }} requestId={randomUUID()} key={revision} />}
-      </section>
+      <div className={styles.sections}>
+        {returnReview && (returnReview.decision || returnReview.canDecide) && <section className={styles.panel} aria-labelledby="case-return">
+          <h2 id="case-return">Decisión de devolución</h2>
+          {returnReview.decision ? <div className={styles.publishedResponse}>
+            <strong>{workflow.returnOutcome[returnReview.decision.outcome]}</strong>
+            <p>{returnReview.decision.actor} · <time dateTime={returnReview.decision.decidedAt}>
+              {date.format(new Date(returnReview.decision.decidedAt))}
+            </time></p>
+            <p className={styles.note}>{returnReview.decision.reason}</p>
+          </div> : <ReturnDecisionForm caseId={id} revision={revision} requestId={randomUUID()} key={revision} />}
+        </section>}
+        {returnReview?.decision?.outcome === "approved" && <section className={styles.panel} aria-labelledby="return-progress">
+          <h2 id="return-progress">Avance de la devolución</h2>
+          <div className={styles.publishedResponse}>
+            {returnReview.progress.receivedAt ? <p>Producto recibido · <time dateTime={returnReview.progress.receivedAt}>
+              {date.format(new Date(returnReview.progress.receivedAt))}
+            </time></p> : <p>Pendiente de recepción</p>}
+            {returnReview.progress.refund ? <>
+              <p>Reembolso confirmado · <time dateTime={returnReview.progress.refund.confirmedAt}>
+                {date.format(new Date(returnReview.progress.refund.confirmedAt))}
+              </time></p>
+              <a className="text-link" href={`${inboxPath}/${id}/adjuntos/reembolso`}>Descargar comprobante de reembolso</a>
+            </> : <p>Reembolso pendiente</p>}
+          </div>
+          {returnReview.nextStep && <ReturnProgressForm caseId={id} requestId={randomUUID()} step={returnReview.nextStep} key={returnReview.nextStep} />}
+        </section>}
+        <section className={styles.panel} aria-labelledby="case-activity">
+          <h2 id="case-activity">Registrar actuación</h2>
+          {permissions.some(permission => ["pqrs.advance", "pqrs.assign", "pqrs.respond", "pqrs.comment"].includes(permission)) &&
+            <ActivityForm detail={{ id, revision, status, priority, assignee, staff, pendingReopening, permissions }} requestId={randomUUID()} key={revision} />}
+        </section>
+      </div>
     </div>
   </>;
 }

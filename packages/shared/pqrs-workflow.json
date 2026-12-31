@@ -6,6 +6,7 @@
     "resolved": "Resuelta",
     "closed": "Cerrada"
   },
+  "returnOutcome": { "approved": "Aprobada", "rejected": "Rechazada" },
   "priority": { "low": "Baja", "normal": "Normal", "high": "Alta", "critical": "Crítica" },
   "transitions": {
     "filed": ["in_review"],

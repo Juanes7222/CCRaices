@@ -1,5 +1,7 @@
 "use server";
 
+import type { PqrsReturnStep } from "@ccraices/shared/pqrs";
+import limits from "@ccraices/shared/pqrs-attachments.json";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -63,6 +65,47 @@ export async function decideReopening(id: string, requestId: string, _: FormStat
   }
   revalidatePath(inboxPath);
   revalidatePath(inboxPath + "/" + encodeURIComponent(id));
+  return {};
+}
+
+export async function decideReturn(id: string, requestId: string, revision: number, _: FormState, form: FormData): Promise<FormState> {
+  const result = await staffRequest(inboxEndpoint(id) + "/return-decision", {
+    method: "POST", body: { requestId, revision, outcome: form.get("outcome"), reason: form.get("reason") },
+  });
+  if ("error" in result) {
+    if (result.status === 401) redirect(inboxPath);
+    return { error: result.error };
+  }
+  revalidatePath(inboxPath);
+  revalidatePath(inboxPath + "/" + encodeURIComponent(id));
+  revalidatePath("/mis-pedidos/[id]", "page");
+  revalidatePath("/mi-cuenta");
+  revalidatePath("/mi-cuenta/notificaciones");
+  return {};
+}
+
+export async function saveReturnProgress(
+  id: string, requestId: string, step: PqrsReturnStep, _: FormState, form: FormData,
+): Promise<FormState> {
+  let body: { requestId: string; step: PqrsReturnStep } | FormData = { requestId, step };
+  if (step === "refunded") {
+    const receipt = form.get("receipt");
+    if (!(receipt instanceof File) || !receipt.size || receipt.size > limits.maxBytes) {
+      return { error: "Elige un comprobante de hasta 2 MB." };
+    }
+    body = new FormData();
+    body.set("requestId", requestId);
+    body.set("step", step);
+    body.set("receiptName", receipt.name);
+    body.set("receipt", receipt);
+  }
+  const result = await staffRequest(inboxEndpoint(id) + "/return-progress", { method: "POST", body });
+  if ("error" in result) {
+    if (result.status === 401) redirect(inboxPath);
+    return { error: result.error };
+  }
+  revalidatePath(inboxPath + "/" + encodeURIComponent(id));
+  revalidatePath("/mis-pedidos/[id]", "page");
   return {};
 }
 

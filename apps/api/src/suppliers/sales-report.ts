@@ -88,7 +88,7 @@ export async function salesReport(db: Database, query: unknown, store: { id: str
           'cancelled', COUNT(*) FILTER (WHERE status = 'cancelled')) FROM current_orders) AS payments,
       (SELECT jsonb_build_object(
           'waiting', COUNT(*) FILTER (WHERE stage = 'waiting'), 'preparing', COUNT(*) FILTER (WHERE stage = 'preparing'),
-          'ready', COUNT(*) FILTER (WHERE stage = 'ready'), 'shipped', COUNT(*) FILTER (WHERE stage = 'shipped'))
+          'ready', COUNT(*) FILTER (WHERE stage = 'ready'), 'shipped', COUNT(*) FILTER (WHERE stage IN ('shipped', 'delivered')))
         FROM stages) AS fulfillment,
       COALESCE((SELECT jsonb_agg(products ORDER BY units DESC, sales DESC, code) FROM products), '[]') AS products,
       COALESCE((SELECT jsonb_agg(leaders ORDER BY sales DESC, code) FROM leaders), '[]') AS leaders,

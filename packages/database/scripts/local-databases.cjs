@@ -24,6 +24,11 @@ async function grantCatalogRead(client) {
   );
 }
 
+async function grantOrderNotices(client) {
+  await client.query("GRANT SELECT ON public.customer_order_notice_feed TO ccraices_app");
+  await client.query("GRANT SELECT (recipient_id, notice_key), INSERT (recipient_id, notice_key) ON public.customer_order_notice_reads TO ccraices_app");
+}
+
 async function main() {
   config({ path: resolve(__dirname, "../../../.env"), quiet: true });
   const { PRISMA_DATABASE_URL, APP_MODE } = process.env;
@@ -50,6 +55,7 @@ async function main() {
     if (action === "migrate") {
       deployMigrations(localUrl);
       await grantCatalogRead(admin);
+      await grantOrderNotices(admin);
       return;
     }
 
@@ -82,7 +88,7 @@ async function main() {
     try {
       await demoAdmin.connect();
       await grantCatalogRead(demoAdmin);
-      await demoAdmin.query("GRANT SELECT ON public.shipping_settings TO ccraices_app");
+      await grantOrderNotices(demoAdmin);
       await demoAdmin.query("GRANT SELECT, INSERT ON public.shipping_quotes TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.orders, public.order_lines TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.order_confirmations TO ccraices_app");
@@ -105,12 +111,15 @@ async function main() {
       await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.supplier_application_drafts TO ccraices_app");
       await demoAdmin.query("GRANT UPDATE (sections, revision, updated_at) ON public.supplier_application_drafts TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.order_fulfillment_events TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.order_shipment_records TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.order_shipment_updates TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_cases TO ccraices_app");
       await demoAdmin.query("GRANT UPDATE (status, priority, revision, assignee_id) ON public.pqrs_cases TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.pqrs_staff TO ccraices_app");
       await demoAdmin.query("GRANT SELECT ON public.internal_staff_access TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT, DELETE ON public.pqrs_staff_sessions TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_activities TO ccraices_app");
+      await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_return_progress TO ccraices_app");
       await demoAdmin.query("GRANT INSERT (recipient_id, source, case_id, kind) ON public.internal_case_notices TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_attachments TO ccraices_app");
       await demoAdmin.query("GRANT SELECT, INSERT ON public.pqrs_reopen_requests TO ccraices_app");

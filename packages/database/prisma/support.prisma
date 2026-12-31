@@ -48,6 +48,7 @@ model PqrsCase {
   activities     PqrsActivity[]
   attachments    PqrsAttachment[]
   reopenRequests PqrsReopenRequest[]
+  returnProgress PqrsReturnProgress[]
 
   @@index([assigneeId])
   @@index([priority(sort: Desc), createdAt, id])
@@ -81,6 +82,7 @@ model PqrsStaff {
   assigned     PqrsCase[]
   sessions     PqrsStaffSession[]
   activities   PqrsActivity[]
+  returnProgress PqrsReturnProgress[]
 
   @@map("pqrs_staff")
 }
@@ -110,6 +112,7 @@ model PqrsActivity {
   assigneeId       String?    @map("assignee_id") @db.Uuid
   note            String      @db.VarChar(2000)
   response        String?     @db.VarChar(4000)
+  returnOutcome   PqrsReturnOutcome? @map("return_outcome")
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   case            PqrsCase    @relation(fields: [caseId], references: [id], onDelete: Restrict)
   actor           PqrsStaff   @relation(fields: [actorId], references: [id], onDelete: Restrict)
@@ -117,6 +120,37 @@ model PqrsActivity {
 
   @@unique([caseId, revision])
   @@map("pqrs_activities")
+}
+
+enum PqrsReturnOutcome {
+  approved
+  rejected
+
+  @@map("pqrs_return_outcome")
+}
+
+enum PqrsReturnStep {
+  received
+  refunded
+
+  @@map("pqrs_return_step")
+}
+
+model PqrsReturnProgress {
+  caseId          String         @map("case_id") @db.Uuid
+  step            PqrsReturnStep
+  requestId       String         @map("request_id") @db.Uuid
+  actorId         String         @map("actor_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  receiptName     String?        @map("receipt_name") @db.VarChar(120)
+  receiptByteSize Int?           @map("receipt_byte_size")
+  receiptContent  Bytes?         @map("receipt_content")
+  case            PqrsCase       @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  actor           PqrsStaff      @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@id([caseId, step])
+  @@unique([caseId, requestId])
+  @@map("pqrs_return_progress")
 }
 
 enum PqrsReopenDecision {

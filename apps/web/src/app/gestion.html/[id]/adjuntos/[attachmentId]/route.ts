@@ -9,13 +9,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const token = (await cookies()).get(staffCookie)?.value;
   if (!token) return fail("Inicia sesión en la central de PQRS.", 401);
   const { id, attachmentId } = await params;
-  if (!uuid.test(id) || !uuid.test(attachmentId)) {
+  if (!uuid.test(id) || (attachmentId !== "reembolso" && !uuid.test(attachmentId))) {
     return fail("Adjunto no encontrado.", 404);
   }
 
   const origin = process.env.CATALOG_API_URL ?? "http://127.0.0.1:3001";
   try {
-    const response = await fetch(new URL("/support/inbox/" + id + "/attachments/" + attachmentId, origin), {
+    const resource = attachmentId === "reembolso" ? "refund-receipt" : "attachments/" + attachmentId;
+    const response = await fetch(new URL(`/support/inbox/${id}/${resource}`, origin), {
       headers: { Authorization: "Bearer " + token },
       cache: "no-store",
       redirect: "error",

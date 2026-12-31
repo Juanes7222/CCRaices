@@ -54,6 +54,7 @@ test("El cliente administra sus direcciones y reutiliza la predeterminada en el 
     await dialog.getByRole("combobox", { name: "Municipio", exact: true }).selectOption("05001");
     await dialog.getByLabel("Dirección de entrega").fill(line);
     await dialog.getByLabel("Complemento (opcional)").fill("Apartamento 202");
+    await dialog.getByLabel("Valor cotizado (COP)").fill("21800");
     await dialog.getByRole("button", { name: "Revisar total" }).click();
     const save = dialog.getByRole("checkbox", { name: /Guardar como dirección predeterminada/ });
     await expect(save).not.toBeChecked();
@@ -115,6 +116,7 @@ test("El cliente administra sus direcciones y reutiliza la predeterminada en el 
     await expect(saved.getByLabel("Dirección de entrega")).toHaveValue(line);
     await expect(saved.getByLabel("Complemento (opcional)")).toHaveValue("Apartamento 202");
     await expect(municipality).toHaveValue("05001");
+    await saved.getByLabel("Valor cotizado (COP)").fill("21800");
     await saved.getByRole("button", { name: "Revisar total" }).click();
     await expect(saved.getByRole("heading", { name: "Medellín, Antioquia" })).toBeVisible();
     await expect(saved.getByText(line, { exact: true })).toBeVisible();

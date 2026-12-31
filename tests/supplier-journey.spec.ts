@@ -1,6 +1,8 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { PublicCatalog } from "../packages/shared/catalog";
+import type { OrderDetail, OrderNotifications } from "../packages/shared/orders";
+import type { PqrsCaseDetail } from "../packages/shared/pqrs";
 import { samplePdf } from "./fixtures/private-files";
 import { admin, api, openDemoDatabase, prepareReviewer, releaseDemoAccounts, web } from "./fixtures/supplier-journey";
 
@@ -8,6 +10,8 @@ const applicationUrl = web + "/proveedores/registro?modo=postulacion";
 const documentsUrl = web + "/proveedores/registro/documentos";
 const productRequestsUrl = web + "/proveedores/tienda/solicitudes";
 const carrier = "Servientrega";
+const noticeApi = api + "/orders/notifications";
+const noticePage = web + "/mi-cuenta/notificaciones";
 const originalImage = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGMwAwAAOAA3C6jKtwAAAABJRU5ErkJggg==", "base64");
 const correctedImage = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGPYCQAAuwC66gZb5QAAAABJRU5ErkJggg==", "base64");
 
@@ -95,6 +99,17 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
     const response = await request.get(api + "/catalog");
     await expect(response).toBeOK();
     return await response.json() as PublicCatalog;
+  }
+
+  async function buyerAuth() {
+    const token = (await buyer.context().cookies(web)).find(cookie => cookie.name === "raices_customer_session")!.value;
+    return { Authorization: `Bearer ${token}` };
+  }
+
+  async function readBuyerNotices(): Promise<OrderNotifications> {
+    const response = await request.get(noticeApi, { headers: await buyerAuth() });
+    await expect(response).toBeOK();
+    return response.json();
   }
 
   try {
@@ -428,6 +443,7 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       await field(cart, "Dirección de entrega").fill("Calle ficticia 10 # 12-34");
       await cart.getByText("Transportadora", { exact: true }).filter({ visible: true }).click();
       await select(cart, "Transportadora").selectOption(carrier);
+      await field(cart, "Valor cotizado (COP)").fill("21800");
       await button(cart, "Revisar total").click();
       await expect(heading(cart, "Revisa tu pedido")).toBeVisible();
       await field(cart, "Confirmo los datos y acepto las condiciones del pedido de prueba.").check();
@@ -457,20 +473,408 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       await expect(supplier.getByText(product, { exact: true })).toBeVisible();
       await button(supplier, "Iniciar preparación").click();
       await button(supplier, "Marcar listo para despacho").click();
+      expect((await readBuyerNotices()).entries).toEqual([]);
       await field(supplier, "Número de guía").fill(guide);
       await field(supplier, "Enlace oficial de seguimiento").fill(trackingUrl);
       await button(supplier, "Registrar despacho").click();
       await expect(heading(supplier, "Despacho completado")).toBeVisible();
+      expect((await readBuyerNotices()).entries).toMatchObject([{ kind: "shipped", orderId, readAt: null }]);
     });
 
-    await test.step("El cliente encuentra la guía del pedido en Mis pedidos", async () => {
+    await test.step("El proveedor guarda el costo efectivo y adjunta los soportes privados del envío", async () => {
+      const orderId = orderPath.split("/").at(-1)!;
+      const endpoint = `${api}/supplier/orders/${orderId}/shipment-records`;
+      const token = (await supplier.context().cookies(web)).find(cookie => cookie.name === "raices_customer_session")!.value;
+      const headers = { Authorization: `Bearer ${token}` };
+      const withoutEvidence = await request.post(`${api}/supplier/orders/${orderId}/fulfillment`, { headers, data: {
+        requestId: randomUUID(), stage: "delivered",
+      } });
+      expect(withoutEvidence.status()).toBe(409);
+      expect(await withoutEvidence.json()).toMatchObject({ message: expect.stringContaining("evidencia") });
+      await expect(button(supplier, "Marcar como entregado")).toHaveCount(0);
+      const pdf = samplePdf();
+      const invalid = await request.post(endpoint, { headers, multipart: {
+        actualCostCop: "28400", evidenceName: "entrega.pdf",
+        evidence: { name: "entrega.pdf", mimeType: "application/pdf", buffer: Buffer.from("Archivo inválido") },
+      } });
+      expect(invalid.status()).toBe(400);
+
+      const records = supplier.getByRole("region", { name: "Costo y soportes del envío" });
+      await expect(field(records, "Costo real del envío (COP)")).toHaveValue("");
+      await field(records, "Costo real del envío (COP)").fill("28400");
+      await field(records, "Comprobante de la transportadora").setInputFiles({ name: "recibo.pdf", mimeType: "application/pdf", buffer: pdf });
+      await button(records, "Guardar datos del envío").click();
+      await expect(link(records, "Descargar recibo.pdf")).toBeVisible();
+      await supplier.reload();
+      await expect(records).toContainText(new Intl.NumberFormat("es-CO").format(28400) + " COP");
+      await expect(field(records, "Costo real del envío (COP)")).toHaveCount(0);
+      await field(records, "Evidencia de entrega").setInputFiles({ name: "entrega.pdf", mimeType: "application/pdf", buffer: pdf });
+      await button(records, "Guardar datos del envío").click();
+
+      for (const filename of ["recibo.pdf", "entrega.pdf"]) {
+        const href = await link(records, "Descargar " + filename).getAttribute("href");
+        expect(href).toBeTruthy();
+        const download = await supplier.request.get(web + href);
+        await expect(download).toBeOK();
+        expect(download.headers()["cache-control"]).toContain("no-store");
+        expect(download.headers()["content-disposition"]).toContain(filename);
+        expect(await download.body()).toEqual(pdf);
+        expect((await buyer.request.get(web + href)).status()).toBe(404);
+        expect((await request.get(web + href)).status()).toBe(401);
+      }
+      await expect(await request.post(endpoint, { headers, multipart: { actualCostCop: "28400" } })).toBeOK();
+      expect((await request.post(endpoint, { headers, multipart: { actualCostCop: "28401" } })).status()).toBe(409);
+      const buyerToken = (await buyer.context().cookies(web)).find(cookie => cookie.name === "raices_customer_session")!.value;
+      const customerOrder = await request.get(`${api}/orders/${orderId}`, { headers: { Authorization: `Bearer ${buyerToken}` } });
+      await expect(customerOrder).toBeOK();
+      const details = await customerOrder.json();
+      expect(details).toMatchObject({ freightCop: 21800, totalCop: 96800 });
+      expect(details.shipmentRecords).toBeUndefined();
+    });
+
+    await test.step("El proveedor publica novedades y el cliente consulta la guía y el historial", async () => {
+      const form = supplier.getByRole("form", { name: "Registrar novedad del envío" });
+      const updates = ["La transportadora reportó una demora en la ruta.", "El paquete salió a reparto esta mañana."];
+      for (const note of updates) {
+        await field(form, "Novedad del envío").fill(note);
+        await button(form, "Registrar novedad").click();
+        await expect(supplier.getByText(note, { exact: true })).toHaveCount(1);
+        await expect(field(form, "Novedad del envío")).toHaveValue("");
+      }
+
       await buyer.goto(web + "/mis-pedidos");
-      await buyer.locator('a[href="' + orderPath + '"]').click();
+      const row = buyer.locator('a[href="' + orderPath + '"]');
+      await expect(row).toContainText("Despachado");
+      await expect(row).toContainText(updates[1]);
+      await row.click();
       const tracking = buyer.getByRole("region", { name: "Seguimiento", exact: true });
       await expect(tracking).toContainText("Despachado");
       await expect(tracking).toContainText(carrier);
       await expect(tracking.getByText(guide, { exact: true })).toBeVisible();
       await expect(link(tracking, "Rastrear envío")).toHaveAttribute("href", trackingUrl);
+      await expect(tracking.locator(".fulfillment-update")).toHaveText([...updates].reverse());
+    });
+
+    await test.step("La entrega exige evidencia y actualiza el estado del proveedor y del comprador", async () => {
+      const orderId = orderPath.split("/").at(-1)!;
+      const shipment = `${api}/supplier/orders/${orderId}`;
+      const buyerToken = (await buyer.context().cookies(web)).find(cookie => cookie.name === "raices_customer_session")!.value;
+      const buyerHeaders = { Authorization: `Bearer ${buyerToken}` };
+      const denied = await request.post(`${shipment}/shipment-updates`, { headers: buyerHeaders, data: {
+        requestId: randomUUID(), note: "Intento de edición desde la cuenta del comprador.",
+      } });
+      expect(denied.status()).toBe(403);
+      const forbidden = await request.post(`${shipment}/fulfillment`, { headers: buyerHeaders, data: {
+        requestId: randomUUID(), stage: "delivered",
+      } });
+      expect(forbidden.status()).toBe(403);
+
+      const order = await request.get(`${api}/orders/${orderId}`, { headers: buyerHeaders });
+      await expect(order).toBeOK();
+      const { fulfillmentEvents, lines } = await order.json() as OrderDetail;
+      const earlyReturn = await request.post(api + "/support/cases", { headers: buyerHeaders, data: {
+        requestKey: randomUUID(), kind: "return", name: "Cliente de prueba", email: buyerEmail, orderId, orderLineId: lines[0].id,
+        subject: "Devolución de prueba", description: "El pedido aún no se ha entregado.", acceptedDemoConditions: true,
+      } });
+      expect(earlyReturn.status()).toBe(409);
+      await expect(buyer.getByText("Solicitar devolución", { exact: true })).toHaveCount(0);
+      const latest = fulfillmentEvents.find(event => event.stage === "shipped")?.shipmentUpdates?.[0];
+      if (!latest) throw new Error("El pedido de prueba debe conservar sus novedades de envío.");
+      expect(latest).not.toHaveProperty("actorId");
+      const supplierToken = (await supplier.context().cookies(web)).find(cookie => cookie.name === "raices_customer_session")!.value;
+      const headers = { Authorization: `Bearer ${supplierToken}` };
+      const replay = await request.post(`${shipment}/shipment-updates`, { headers, data: { requestId: latest.id, note: latest.note } });
+      await expect(replay).toBeOK();
+      expect(await replay.json()).toEqual(latest);
+
+      await button(supplier, "Marcar como entregado").click();
+      await expect(heading(supplier, "Entrega confirmada")).toBeVisible();
+      await expect(link(supplier, "Descargar entrega.pdf")).toBeVisible();
+      await expect(button(supplier, "Registrar novedad")).toHaveCount(0);
+      const closed = await request.post(`${shipment}/shipment-updates`, { headers, data: {
+        requestId: randomUUID(), note: "Novedad posterior al cierre de la entrega.",
+      } });
+      expect(closed.status()).toBe(409);
+      const reports = await request.get(`${api}/supplier/orders/report?days=7`, { headers });
+      await expect(reports).toBeOK();
+      expect(await reports.json()).toMatchObject({ fulfillment: { shipped: 1 } });
+
+      await supplier.goto(web + "/proveedores/pedidos?estado=delivered");
+      await expect(supplier.locator(`a[href^="/proveedores/pedidos/${orderId}"]`)).toContainText("Entregado");
+      await supplier.goto(web + "/proveedores/pedidos?estado=shipped");
+      await expect(supplier.locator(`a[href^="/proveedores/pedidos/${orderId}"]`)).toHaveCount(0);
+
+      await buyer.goto(web + "/mis-pedidos");
+      const row = buyer.locator('a[href="' + orderPath + '"]');
+      await expect(row).toContainText("Entregado");
+      await row.click();
+      const tracking = buyer.getByRole("region", { name: "Seguimiento", exact: true });
+      await expect(tracking.getByRole("listitem").first()).toContainText("Entregado");
+      await expect(tracking.locator(".fulfillment-update")).toHaveCount(2);
+      await expect(link(tracking, "Rastrear envío")).toHaveAttribute("href", trackingUrl);
+      await expect(link(buyer, "Descargar entrega.pdf")).toHaveCount(0);
+    });
+
+    await test.step("La cuenta del comprador recibe avisos privados con enlaces al pedido", async () => {
+      const orderId = orderPath.split("/").at(-1)!;
+      const headers = await buyerAuth();
+      const { entries, hasMore } = await readBuyerNotices();
+      expect(hasMore).toBe(false);
+      expect(entries.map(entry => entry.kind).sort()).toEqual(["delivered", "shipped", "update", "update"]);
+      expect(entries.every(entry => entry.orderId === orderId && entry.storeName === business && entry.readAt === null)).toBe(true);
+      const delivery = entries.find(entry => entry.kind === "delivered");
+      if (!delivery) throw new Error("Falta el aviso de entrega del pedido de prueba.");
+      const readPath = `${noticeApi}/${encodeURIComponent(delivery.id)}/read`;
+
+      expect((await request.get(noticeApi)).status()).toBe(401);
+      expect((await request.post(readPath)).status()).toBe(401);
+      const supplierToken = (await supplier.context().cookies(web)).find(cookie => cookie.name === "raices_customer_session")!.value;
+      const supplierHeaders = { Authorization: `Bearer ${supplierToken}` };
+      const supplierNotices = await request.get(noticeApi, { headers: supplierHeaders });
+      await expect(supplierNotices).toBeOK();
+      expect(await supplierNotices.json()).toEqual({ entries: [], hasMore: false });
+      expect((await request.post(readPath, { headers: supplierHeaders })).status()).toBe(404);
+
+      await buyer.goto(web + "/mi-cuenta");
+      await link(buyer, "Notificaciones 4 sin leer").click();
+      await expect(buyer).toHaveURL(noticePage);
+      const feed = buyer.getByRole("list", { name: "Avisos de tus pedidos" });
+      await expect(feed.getByRole("listitem")).toHaveCount(4);
+      await expect(feed.getByText("La transportadora reportó una demora en la ruta.", { exact: true })).toBeVisible();
+      await expect(feed.getByText("El paquete salió a reparto esta mañana.", { exact: true })).toBeVisible();
+      const orderLink = "Ver pedido " + orderId.slice(0, 8).toUpperCase();
+      expect(await link(feed, orderLink).evaluateAll(links => links.map(entry => entry.getAttribute("href")))).toEqual(Array(4).fill(orderPath));
+
+      const deliveryNotice = feed.getByRole("listitem").filter({ hasText: "Pedido entregado" });
+      await button(deliveryNotice, "Marcar como leída").click();
+      await expect(button(deliveryNotice, "Marcar como leída")).toHaveCount(0);
+      await buyer.reload();
+      await expect(deliveryNotice.getByText("Sin leer", { exact: true })).toHaveCount(0);
+      const afterReading = await readBuyerNotices();
+      const readAt = afterReading.entries.find(entry => entry.id === delivery.id)?.readAt;
+      expect(readAt).toBeTruthy();
+      expect((await request.post(readPath, { headers })).status()).toBe(204);
+      expect((await readBuyerNotices()).entries.find(entry => entry.id === delivery.id)?.readAt).toBe(readAt);
+      await buyer.goto(web + "/mi-cuenta");
+      await link(buyer, "Notificaciones 3 sin leer").click();
+      await link(deliveryNotice, orderLink).click();
+      await expect(buyer).toHaveURL(web + orderPath);
+      await expect(buyer.getByRole("region", { name: "Seguimiento", exact: true })).toContainText("Entregado");
+    });
+
+    await test.step("El comprador radica la devolución y consulta las decisiones de Atención", async () => {
+      const orderId = orderPath.split("/").at(-1)!;
+      const headers = await buyerAuth();
+      const readOrder = async () => {
+        const response = await request.get(`${api}/orders/${orderId}`, { headers });
+        await expect(response).toBeOK();
+        return await response.json() as OrderDetail;
+      };
+      const { lines, returnRequests } = await readOrder();
+      expect(returnRequests).toEqual([]);
+      const fixture = {
+        requestKey: randomUUID(), kind: "return", name: "Cliente de prueba", email: buyerEmail, orderId,
+        subject: "Devolución de prueba", description: "La pieza de prueba requiere una revisión.", acceptedDemoConditions: true,
+      };
+      expect((await request.post(api + "/support/cases", { headers, data: { ...fixture, orderLineId: randomUUID() } })).status()).toBe(400);
+      const supplierToken = (await supplier.context().cookies(web)).find(cookie => cookie.name === "raices_customer_session")!.value;
+      expect((await request.post(api + "/support/cases", {
+        headers: { Authorization: `Bearer ${supplierToken}` }, data: { ...fixture, orderLineId: lines[0].id },
+      })).status()).toBe(400);
+
+      const returns = buyer.getByRole("region", { name: "Devoluciones" });
+      await returns.getByText("Solicitar devolución", { exact: true }).click();
+      const form = returns.getByRole("form", { name: "Solicitar devolución" });
+      await select(form, "Producto a devolver").selectOption(lines[0].id);
+      await field(form, "Motivo de la devolución").fill(fixture.description);
+      const evidence = samplePdf();
+      await field(form, "Adjuntar evidencia").setInputFiles({ name: "evidencia.pdf", mimeType: "application/pdf", buffer: evidence });
+      await expect(button(form, "evidencia.pdf")).toBeVisible();
+      await form.getByRole("checkbox").check();
+      await button(form, "Radicar devolución").click();
+      await expect(returns.getByRole("status")).toHaveText(/^Devolución radicada con el número RAD-\d+\.$/);
+      const filed = await readOrder();
+      expect(filed.status).toBe("payment_approved");
+      expect(filed.returnRequests).toMatchObject([{ orderLineId: lines[0].id, status: "filed", response: null }]);
+      const { reference } = filed.returnRequests[0];
+      const receipt = returns.getByRole("listitem").filter({ hasText: reference });
+      await expect(receipt).toContainText(product);
+      await expect(receipt.getByText("Radicada", { exact: true })).toBeVisible();
+
+      const { id: caseId } = await db.pqrsCase.findUniqueOrThrow({ where: { number: BigInt(reference.slice(4)) }, select: { id: true } });
+      const staffToken = randomBytes(32).toString("hex");
+      const staff = await db.pqrsStaff.create({ data: {
+        name: "Atención de prueba", email: `devolucion-${id}@example.test`, passwordHash: "Cuenta ficticia sin acceso por contraseña",
+        sessions: { create: {
+          tokenDigest: createHash("sha256").update(staffToken).digest("hex"), expiresAt: new Date(Date.now() + 600_000),
+        } },
+      }, select: { id: true } });
+      const staffHeaders = { Authorization: `Bearer ${staffToken}` };
+      const inboxPath = `${api}/support/inbox/${caseId}`;
+      const approvedReason = "La evidencia confirma que el producto cumple las condiciones de devolución de prueba.";
+      const rejectedReason = "La evidencia de esta segunda solicitud no acredita el motivo indicado.";
+      let configuredReviewerId: string | undefined;
+      try {
+        const inbox = await request.get(inboxPath, { headers: staffHeaders });
+        await expect(inbox).toBeOK();
+        const detail = await inbox.json() as PqrsCaseDetail;
+        expect(detail).toMatchObject({ reference, kind: "return", order: { id: orderId, product: `${product}, Estándar` } });
+        expect(detail.attachments).toMatchObject([{ name: "evidencia.pdf", byteSize: evidence.length }]);
+        const attachmentPath = `${inboxPath}/attachments/${detail.attachments[0].id}`;
+        const download = await request.get(attachmentPath, { headers: staffHeaders });
+        await expect(download).toBeOK();
+        expect(await download.body()).toEqual(evidence);
+        expect((await request.get(attachmentPath, { headers })).status()).toBe(401);
+
+        const note = "Nota interna para revisar la evidencia de prueba.";
+        const response = "Recibimos la evidencia y te informaremos los siguientes pasos.";
+        const record = (status: string, revision: number, publicResponse?: string) => request.post(inboxPath + "/activities", {
+          headers: staffHeaders, data: {
+            requestId: randomUUID(), status, revision, priority: "normal", assigneeId: null, note, response: publicResponse,
+          },
+        });
+        await expect(await record("in_review", detail.revision)).toBeOK();
+        await buyer.reload();
+        await expect(receipt.getByText("En revisión", { exact: true })).toBeVisible();
+        await expect(await record("responded", detail.revision + 1, response)).toBeOK();
+        await buyer.reload();
+        await expect(receipt.getByText("Respondida", { exact: true })).toBeVisible();
+        await expect(receipt.getByText(response, { exact: true })).toBeVisible();
+        await expect(receipt.getByText(note, { exact: true })).toHaveCount(0);
+
+        const missingReason = { requestId: randomUUID(), revision: detail.revision + 2, outcome: "approved", reason: " " };
+        expect((await request.post(inboxPath + "/return-decision", { headers: staffHeaders, data: missingReason })).status()).toBe(400);
+        expect((await request.post(inboxPath + "/return-decision", { headers, data: { ...missingReason, reason: approvedReason } })).status()).toBe(401);
+        await reviewer.context().addCookies([{
+          name: "raices_pqrs_session", value: staffToken, domain: "127.0.0.1", path: "/gestion.html", httpOnly: true, sameSite: "Strict",
+        }]);
+        await reviewer.goto(`${web}/gestion.html/${caseId}`);
+        const review = reviewer.getByRole("region", { name: "Decisión de devolución" });
+        const decision = review.getByRole("form", { name: "Decidir devolución" });
+        await select(decision, "Decisión").selectOption("approved");
+        await field(decision, "Motivo de la decisión").fill(approvedReason);
+        await button(decision, "Publicar decisión de devolución").click();
+        await expect(review.getByText("Aprobada", { exact: true })).toBeVisible();
+        await expect(review.getByText("Atención de prueba", { exact: false })).toBeVisible();
+        await expect(review.getByText(approvedReason, { exact: true })).toBeVisible();
+        await expect(decision).toHaveCount(0);
+
+        const approval = await db.pqrsActivity.findFirstOrThrow({ where: { caseId, returnOutcome: "approved" }, select: { id: true } });
+        const replay = { requestId: approval.id, revision: detail.revision + 2, outcome: "approved", reason: approvedReason };
+        await expect(await request.post(inboxPath + "/return-decision", { headers: staffHeaders, data: replay })).toBeOK();
+        expect((await request.post(inboxPath + "/return-decision", {
+          headers: staffHeaders, data: { ...replay, requestId: randomUUID(), outcome: "rejected" },
+        })).status()).toBe(409);
+
+        const secondFiling = await request.post(api + "/support/cases", {
+          headers, data: { ...fixture, requestKey: randomUUID(), orderLineId: lines[0].id },
+        });
+        await expect(secondFiling).toBeOK();
+        const { reference: secondReference } = await secondFiling.json();
+        const { id: secondId } = await db.pqrsCase.findUniqueOrThrow({
+          where: { number: BigInt(secondReference.slice(4)) }, select: { id: true },
+        });
+        const { id: reviewerId } = await db.customer.findUniqueOrThrow({ where: { email: reviewerEmail }, select: { id: true } });
+        await db.pqrsStaff.update({ where: { id: staff.id }, data: { internalCustomerId: reviewerId } });
+        await db.internalStaffAccess.create({ data: { customerId: reviewerId, role: "employee", permissions: ["pqrs.read"] } });
+        configuredReviewerId = reviewerId;
+        const panelToken = (await reviewer.context().cookies(admin)).find(cookie => cookie.name === "raices_internal")!.value;
+        const panelHeaders = { Authorization: `Bearer ${panelToken}` };
+        const internalCase = `/cases/pqrs/${secondId}`;
+        const internalDecision = request.post(`${api}/internal${internalCase}/return-decision`, { headers: panelHeaders, data: {
+          requestId: randomUUID(), revision: 0, outcome: "rejected", reason: rejectedReason,
+        } });
+        expect((await internalDecision).status()).toBe(403);
+        expect((await request.post(`${api}/internal/cases/pqrs/${caseId}/return-progress`, {
+          headers: panelHeaders, data: { requestId: randomUUID(), step: "received" },
+        })).status()).toBe(403);
+        const centralCaseUrl = `${admin}/central/pqrs/${secondId}`;
+        await reviewer.goto(centralCaseUrl);
+        await expect(reviewer.getByRole("form", { name: "Decidir devolución" })).toHaveCount(0);
+        await db.internalStaffAccess.update({ where: { customerId: reviewerId }, data: { permissions: ["pqrs.read", "pqrs.decide_return"] } });
+        await reviewer.reload();
+        const centralReview = reviewer.getByRole("region", { name: "Decisión de devolución" });
+        const centralDecision = centralReview.getByRole("form", { name: "Decidir devolución" });
+        await select(centralDecision, "Decisión").selectOption("rejected");
+        await field(centralDecision, "Motivo de la decisión").fill(rejectedReason);
+        await button(centralDecision, "Publicar decisión de devolución").click();
+        await expect(centralReview.getByText("Rechazada", { exact: true })).toBeVisible();
+        await expect(centralReview.getByText(rejectedReason, { exact: true })).toBeVisible();
+
+        await buyer.goto(noticePage);
+        const notices = buyer.getByRole("list", { name: "Avisos de tus pedidos" });
+        const approvedNotice = notices.getByRole("listitem").filter({ has: heading(buyer, "Devolución aprobada") });
+        const rejectedNotice = notices.getByRole("listitem").filter({ has: heading(buyer, "Devolución rechazada") });
+        await expect(approvedNotice).toHaveCount(1);
+        await expect(approvedNotice.getByText(approvedReason, { exact: true })).toBeVisible();
+        await expect(rejectedNotice.getByText(rejectedReason, { exact: true })).toBeVisible();
+        await link(rejectedNotice, `Ver pedido ${orderId.slice(0, 8).toUpperCase()}`).click();
+        await expect(buyer).toHaveURL(`${web}${orderPath}#order-returns`);
+        await expect(receipt.getByText("Aprobada", { exact: true })).toBeVisible();
+        await expect(receipt.getByText(approvedReason, { exact: true })).toBeVisible();
+        const rejected = returns.getByRole("listitem").filter({ hasText: secondReference });
+        await expect(rejected.getByText("Rechazada", { exact: true })).toBeVisible();
+        await expect(rejected.getByText(rejectedReason, { exact: true })).toBeVisible();
+        await expect(receipt.getByText("Pendiente de recepción", { exact: true })).toBeVisible();
+        await expect(receipt.getByText("Reembolso pendiente", { exact: true })).toBeVisible();
+
+        const receiptName = "reembolso.pdf";
+        const file = { name: receiptName, mimeType: "application/pdf", buffer: evidence };
+        const receive = (casePath: string, auth = staffHeaders) => request.post(casePath + "/return-progress", {
+          headers: auth, data: { requestId: randomUUID(), step: "received" },
+        });
+        const refund = (requestId: string) => request.post(inboxPath + "/return-progress", {
+          headers: staffHeaders, multipart: { requestId, step: "refunded", receiptName, receipt: file },
+        });
+        expect((await refund(randomUUID())).status()).toBe(409);
+        expect((await receive(`${api}/support/inbox/${secondId}`)).status()).toBe(409);
+        expect((await receive(inboxPath, headers)).status()).toBe(401);
+
+        await reviewer.goto(`${web}/gestion.html/${caseId}`);
+        const progress = reviewer.getByRole("region", { name: "Avance de la devolución" });
+        await expect(button(progress, "Confirmar reembolso")).toHaveCount(0);
+        await button(progress, "Registrar recepción").click();
+        await expect(progress.getByText(/Producto recibido/)).toBeVisible();
+        await buyer.reload();
+        await expect(receipt.getByText("Producto recibido", { exact: true })).toBeVisible();
+        await expect(receipt.getByText("Reembolso pendiente", { exact: true })).toBeVisible();
+
+        expect((await request.post(inboxPath + "/return-progress", {
+          headers: staffHeaders, data: { requestId: randomUUID(), step: "refunded", receiptName },
+        })).status()).toBe(400);
+        await reviewer.goto(`${admin}/central/pqrs/${caseId}`);
+        await field(progress, "Comprobante del reembolso").setInputFiles(file);
+        await button(progress, "Confirmar reembolso").click();
+        await expect(progress.getByText(/Reembolso confirmado/)).toBeVisible();
+        await expect(button(progress, "Confirmar reembolso")).toHaveCount(0);
+        const refundEvent = await db.pqrsReturnProgress.findUniqueOrThrow({ where: { caseId_step: { caseId, step: "refunded" } } });
+        await expect(await refund(refundEvent.requestId)).toBeOK();
+        expect((await refund(randomUUID())).status()).toBe(409);
+
+        await buyer.reload();
+        await expect(receipt.getByText("Reembolso confirmado", { exact: true })).toBeVisible();
+        const receiptLink = "Descargar comprobante de reembolso";
+        const receiptUrl = web + await link(receipt, receiptLink).getAttribute("href");
+        const ownerDownload = await buyer.request.get(receiptUrl);
+        await expect(ownerDownload).toBeOK();
+        expect(ownerDownload.headers()["cache-control"]).toContain("no-store");
+        expect(ownerDownload.headers()["content-disposition"]).toContain(receiptName);
+        expect(await ownerDownload.body()).toEqual(evidence);
+        expect((await request.get(receiptUrl)).status()).toBe(401);
+        expect((await supplier.request.get(receiptUrl)).status()).toBe(404);
+        const panelDownload = await reviewer.request.get(admin + await link(progress, receiptLink).getAttribute("href"));
+        await expect(panelDownload).toBeOK();
+        expect(await panelDownload.body()).toEqual(evidence);
+        const completed = await readOrder();
+        expect(completed.status).toBe("payment_approved");
+        expect(completed.returnRequests.find(item => item.id === caseId)?.progress).toEqual({
+          receivedAt: expect.any(String), refund: { confirmedAt: refundEvent.createdAt.toISOString(), receiptName },
+        });
+      } finally {
+        await request.post(api + "/support/staff/logout", { headers: staffHeaders });
+        await db.pqrsStaff.update({ where: { id: staff.id }, data: { active: false } });
+        if (configuredReviewerId) await db.internalStaffAccess.delete({ where: { customerId: configuredReviewerId } });
+      }
     });
 
     await test.step("El proveedor retira el logo y la foto sin perder la portada en móvil", async () => {

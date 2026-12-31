@@ -76,17 +76,17 @@ Con la web y la API en ejecución, `pnpm exec playwright test tests/` comprueba 
 
 ### Cotización por tienda en la demo
 
-Desde el carrito, elige **Comprar esta tienda**, selecciona el destino y pulsa **Revisar total**. El municipio se filtra por departamento. Los destinos se guardan con los códigos de municipios y distritos de DIVIPOLA del DANE, incluido San Andrés. [Catálogo oficial](https://www.datos.gov.co/Mapas-Nacionales/DIVIPOLA-C-digos-municipios/gdxc-w37w)
+Desde el carrito, elige **Comprar esta tienda**, completa el destino y los datos del paquete que pida la transportadora y abre **Cotizar envío**. Ingresa el valor obtenido en pesos colombianos y la referencia de la transportadora si está disponible. Pulsa **Revisar total** para ver el subtotal, el envío y el total. Los destinos usan los códigos de municipios y distritos de DIVIPOLA del DANE, incluido San Andrés. [Catálogo oficial](https://www.datos.gov.co/Mapas-Nacionales/DIVIPOLA-C-digos-municipios/gdxc-w37w)
 
-`POST /shipping/quote` valida el destino y comprueba la tienda, las variantes, las existencias, los precios y los pesos. Lee el flete de la fila `id = 1` de `shipping_settings` y conserva el valor aplicado en la cotización. El seed de `ccraices_demo` carga $17.500 COP si aún no hay una tarifa. Para cambiarla antes de que exista el panel, actualiza `freight_cop` con el rol administrador de PostgreSQL. El rol de la API tiene permiso de lectura sobre la configuración.
+`POST /shipping/quote` valida el importe ingresado y comprueba la dirección, la tienda, las variantes, las existencias, los precios y los pesos. Guarda el importe y la referencia opcional junto con los datos del envío. El importe se registra como ingreso manual de demostración. Si cambian la dirección, la transportadora, los datos del paquete o los productos del envío, vuelve a cotizar.
 
-Con la web y la API en ejecución, `pnpm test:shipping` prueba el carrito de dos tiendas, los selectores de destino y la cotización con la tarifa del servidor. Guarda cotizaciones de prueba en la base demo. Playwright intercepta las páginas externas para probar los enlaces sin depender de su disponibilidad.
+Con la web y la API en ejecución, `pnpm test:shipping` prueba el carrito de dos tiendas, la cotización manual y su invalidación. Guarda cotizaciones de prueba en la base demo. Playwright intercepta las páginas externas para probar los enlaces sin depender de su disponibilidad.
 
 ### Confirmación del pedido de prueba
 
 En el carrito, elige una tienda, completa el destino con una dirección ficticia y revisa el total. Confirma el resumen para ver el número del pedido y el total guardado. El carrito conserva los productos de las demás tiendas.
 
-`POST /orders` requiere una cuenta de cliente. Recibe el identificador de la cotización, la dirección y la aceptación de las condiciones de la demo. Comprueba existencias, variantes, precios y tarifa de envío en una transacción que comparte un bloqueo por tienda con el pago simulado. Devuelve una cotización actualizada si cambian los importes y espera otra confirmación. Un reintento con la misma cuenta, cotización y dirección devuelve el mismo pedido.
+`POST /orders` requiere una cuenta de cliente. Recibe el identificador de la cotización, la dirección y la aceptación de las condiciones de la demo. Comprueba la vigencia, la dirección, las existencias, las variantes, los precios y los pesos en una transacción que comparte un bloqueo por tienda con el pago simulado. Si cambia la dirección o algún dato cotizado del catálogo, o si pasan 30 minutos, pide volver a cotizar. Un reintento con la misma cuenta, cotización y dirección devuelve el mismo pedido.
 
 En `ccraices_demo`, `orders` y `order_lines` guardan el pedido y sus piezas. `order_confirmations` vincula la cotización, la dirección y la versión de las condiciones aceptadas. El catálogo descuenta las reservas activas durante 30 minutos. La disponibilidad se recupera al vencer la reserva. El pedido queda pendiente de pago.
 
@@ -201,6 +201,18 @@ Las solicitudes antiguas que hacían referencia a tiendas existentes se conserva
 El [portal de proveedores](http://localhost:3000/proveedores) muestra el inventario y, según los permisos de cada integrante, los pedidos pendientes y las solicitudes recientes de la tienda vinculada.
 
 En **Pedidos** aparecen los pedidos de la tienda asignada con pago de prueba aprobado. Registra la preparación y cuándo el pedido está listo. Al entregarlo a la transportadora elegida durante la compra, registra el número de guía y un enlace HTTPS de esa transportadora. El titular del pedido ve los movimientos y la guía en **Mis pedidos**.
+
+Después de registrar el despacho, abre **Costo y soportes del envío** para guardar el costo efectivo en COP, el comprobante de la transportadora y la evidencia de entrega. Puedes agregar los datos por separado a un pedido ya despachado. Los archivos admiten PDF, JPG o PNG de hasta 2 MB y se revisan con ClamAV. El costo efectivo se guarda por separado del flete confirmado por el cliente. El titular de la tienda y el personal con permiso de pedidos pueden consultar y descargar estos registros desde el detalle del pedido.
+
+Mientras el pedido esté despachado, **Registrar novedad** publica un mensaje fechado que el cliente puede consultar en **Mis pedidos**. Cuando el pedido llega, guarda la evidencia y pulsa **Marcar como entregado**. El listado del proveedor permite filtrar por **Entregados**. El cliente ve el estado final y conserva el historial de novedades y la guía en el detalle. La evidencia se consulta desde el portal de proveedores.
+
+En **Mi cuenta → Notificaciones**, el titular del pedido ve un aviso por cada despacho, novedad y entrega registrada. Cada aviso abre el pedido correspondiente y se puede marcar como leído. La bandeja incluye los eventos que ya estaban en el historial y muestra el número de avisos sin leer en **Mi cuenta**.
+
+En el detalle de un pedido **Entregado**, abre **Devoluciones → Solicitar devolución**, elige el producto, explica el motivo y adjunta evidencia si la tienes. La solicitud se radica como **Devolución** en la central de PQRS. En el mismo detalle de **Mis pedidos** se muestran el radicado, el estado y la última respuesta publicada por Atención. Los adjuntos admiten hasta dos archivos PDF, JPG o PNG de 2 MB cada uno.
+
+En el expediente de una devolución vinculada a un pedido, el personal con permiso **Aprobar o rechazar devoluciones** puede publicar la decisión con el motivo desde la central de PQRS o desde `/gestion.html`. El expediente conserva la decisión, el motivo, la fecha y quién la registró. El cliente recibe un aviso en **Mi cuenta → Notificaciones** que abre **Devoluciones** en el detalle del pedido.
+
+Después de aprobar una devolución, Atención puede elegir **Registrar recepción** en el expediente cuando llegue el producto. Luego puede elegir **Confirmar reembolso** y adjuntar el comprobante del reembolso realizado (PDF, JPG o PNG de hasta 2 MB). El titular del pedido consulta las fechas de recepción y de reembolso en **Mis pedidos → Devoluciones** y puede descargar el comprobante.
 
 ### Catálogo de proveedores
 

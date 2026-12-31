@@ -1,33 +1,58 @@
-import type { FulfillmentStage, FulfillmentStatus, SupplierOrderDetail, SupplierOrders } from "@ccraices/shared/orders";
+import type { FulfillmentStage, FulfillmentStatus, ShipmentFileKind, SupplierOrderDetail, SupplierOrders } from "@ccraices/shared/orders";
 import type { Carrier, ShippingQuote } from "@ccraices/shared/shipping";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { z } from "zod";
 import { CatalogDatabase } from "../catalog/catalog.database";
-import { carrierDomains, fulfillmentFields, fulfillmentOrder, readFulfillmentEvent } from "../orders/fulfillment";
+import {
+  carrierDomains, fulfillmentDetailFields, fulfillmentFields, fulfillmentOrder, readFulfillmentEvent,
+  readShipmentUpdate, shipmentUpdateFields,
+} from "../orders/fulfillment";
 import { databaseTime, lockStoreCheckout } from "../orders/order-state";
+import { scanUpload } from "../uploads/scan";
 import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
 import { salesReport } from "./sales-report";
+import { parseShipmentRecords, shipmentFileKind, type ShipmentUploads } from "./supplier-shipment-records";
 
 const orderAccess = { permissions: { hasSome: ["owner", "orders"] } };
+const activeOrderMembership = (customerId: string) => ({
+  ...orderAccess, customerId, revokedAt: null, acceptedAt: { not: null },
+});
 const pageSize = 25;
-const filter = z.enum(["awaiting_preparation", "preparing", "ready", "shipped"]).optional();
+const filter = z.enum(["awaiting_preparation", "preparing", "ready", "shipped", "delivered"]).optional();
 const pageNumber = z.string().regex(/^\d{1,4}$/).transform(Number).pipe(z.number().int().min(1)).optional();
 const requestId = z.uuidv4();
 const transition = z.discriminatedUnion("stage", [
   z.strictObject({ requestId, stage: z.literal("preparing") }),
   z.strictObject({ requestId, stage: z.literal("ready") }),
+  z.strictObject({ requestId, stage: z.literal("delivered") }),
   z.strictObject({
     requestId, stage: z.literal("shipped"),
     trackingNumber: z.string().trim().min(3).max(80).regex(/^[\p{L}\p{N}][\p{L}\p{N} .\-_/]*$/u),
     trackingUrl: z.string().trim().max(2048).url(),
   }),
 ]);
+const shipmentUpdate = z.strictObject({
+  requestId,
+  note: z.string().trim().overwrite(value => value.replace(/\r\n?/g, "\n")).min(3).max(500)
+    .regex(/^[^\u0000-\u0008\u000b-\u001f\u007f]+$/u),
+});
 const nextStage: Record<FulfillmentStatus, FulfillmentStage | null> = {
   awaiting_preparation: "preparing",
   preparing: "ready",
   ready: "shipped",
-  shipped: null,
+  shipped: "delivered",
+  delivered: null,
 };
+
+type OrderMembershipTransaction = Pick<NonNullable<CatalogDatabase["client"]>, "$queryRaw" | "supplierMembership">;
+
+async function lockOrderMembership(tx: OrderMembershipTransaction, customerId: string, membershipId: string, storeId: string) {
+  await lockSupplierAccount(tx, customerId);
+  const access = await tx.supplierMembership.findUnique({
+    where: { ...activeOrderMembership(customerId), id: membershipId, storeId }, select: { id: true },
+  });
+  if (!access) throw new ForbiddenException("Tu acceso a esta tienda cambió.");
+}
 
 const summaryFields = {
   orderId: true,
@@ -81,7 +106,7 @@ export class SupplierOrdersService {
   private async access(customerId: string) {
     const db = await supplierDemoDatabase(this.database.client);
     const membership = await db.supplierMembership.findFirst({
-      where: { ...orderAccess, customerId, revokedAt: null, acceptedAt: { not: null } },
+      where: activeOrderMembership(customerId),
       select: { id: true, storeId: true, store: { select: { name: true, slug: true } } },
     });
     if (!membership) throw new ForbiddenException("Esta cuenta no tiene acceso a una tienda como proveedor.");
@@ -128,7 +153,10 @@ export class SupplierOrdersService {
       select: {
         ...summaryFields, addressLine: true, addressDetails: true,
         shippingQuote: { select: { subtotalCop: true, snapshot: true } },
-        fulfillmentEvents: { select: fulfillmentFields, orderBy: fulfillmentOrder },
+        fulfillmentEvents: { orderBy: fulfillmentOrder, select: {
+          ...fulfillmentDetailFields,
+          shipmentRecords: { select: { kind: true, actualCostCop: true, name: true, createdAt: true } },
+        } },
         order: { select: { createdAt: true, lines: {
           orderBy: [{ skuSnapshot: "asc" }, { id: "asc" }],
           select: { skuSnapshot: true, nameSnapshot: true, variantSnapshot: true, unitPriceCop: true, quantity: true },
@@ -137,6 +165,11 @@ export class SupplierOrdersService {
     });
     if (!row) throw new NotFoundException("Pedido no encontrado.");
     const { department, municipality, carrier } = row.shippingQuote.snapshot as unknown as ShippingQuote;
+    const records = row.fulfillmentEvents.find(event => event.stage === "shipped")?.shipmentRecords ?? [];
+    const file = (kind: ShipmentFileKind) => {
+      const record = records.find(item => item.kind === kind);
+      return record?.name ? { name: record.name, createdAt: record.createdAt.toISOString() } : null;
+    };
     return {
       ...summarize(row), storeName, department, municipality, carrier,
       addressLine: row.addressLine, addressDetails: row.addressDetails,
@@ -145,7 +178,96 @@ export class SupplierOrdersService {
         price: Number(line.unitPriceCop), count: line.quantity,
       })),
       fulfillmentEvents: row.fulfillmentEvents.map(readFulfillmentEvent),
+      shipmentRecords: {
+        actualCostCop: records.find(record => record.kind === "actual_cost")?.actualCostCop?.toNumber() ?? null,
+        carrierReceipt: file("carrier_receipt"), deliveryEvidence: file("delivery_evidence"),
+      },
     };
+  }
+
+  async recordShipment(customerId: string, orderId: string, body: unknown, files: ShipmentUploads = {}) {
+    if (!z.uuid().safeParse(orderId).success) throw new NotFoundException("Pedido no encontrado.");
+    const { db, storeId, storeSlug, membershipId } = await this.access(customerId);
+    const where = { orderId_stage: { orderId, stage: "shipped" as const }, confirmation: scopedOrders(storeId) };
+    const shipment = await db.orderFulfillmentEvent.findUnique({ where, select: { orderId: true } });
+    if (!shipment) throw new NotFoundException("El despacho no está disponible.");
+
+    const records = parseShipmentRecords(body, files);
+    for (const record of records) {
+      if (record.kind !== "actual_cost") await scanUpload(record.content);
+    }
+    return db.$transaction(async tx => {
+      await lockOrderMembership(tx, customerId, membershipId, storeId);
+      await lockStoreCheckout(tx, storeSlug);
+      if (!await tx.orderFulfillmentEvent.findUnique({ where, select: { orderId: true } })) {
+        throw new NotFoundException("El despacho no está disponible.");
+      }
+
+      const saved = await tx.orderShipmentRecord.findMany({
+        where: { orderId, kind: { in: records.map(record => record.kind) } },
+        select: { kind: true, actualCostCop: true, name: true, content: true },
+      });
+      const pending = records.filter(record => {
+        const existing = saved.find(item => item.kind === record.kind);
+        if (!existing) return true;
+        const same = record.kind === "actual_cost"
+          ? existing.actualCostCop?.toNumber() === record.actualCostCop
+          : existing.name === record.name && existing.content && Buffer.from(existing.content).equals(record.content);
+        if (!same) throw new ConflictException("Ese dato de envío ya está guardado. Actualiza el pedido.");
+        return false;
+      });
+      if (pending.length) {
+        const createdAt = await databaseTime(tx);
+        await tx.orderShipmentRecord.createMany({ data: pending.map(record => ({ ...record, orderId, actorId: customerId, createdAt })) });
+      }
+      return { saved: true };
+    }, { isolationLevel: "ReadCommitted" });
+  }
+
+  async shipmentFile(customerId: string, orderId: string, fileKind: string) {
+    const kind = shipmentFileKind.safeParse(fileKind);
+    if (!z.uuid().safeParse(orderId).success || !kind.success) throw new NotFoundException("Archivo no encontrado.");
+    const { db, storeId } = await this.access(customerId);
+    const scope = scopedOrders(storeId);
+    const file = await db.orderShipmentRecord.findUnique({
+      where: { orderId_kind: { orderId, kind: kind.data }, shipment: { confirmation: {
+        ...scope, order: { ...scope.order, store: { suppliers: { some: activeOrderMembership(customerId) } } },
+      } } },
+      select: { name: true, byteSize: true, content: true },
+    });
+    if (!file?.name || !file.byteSize || !file.content) throw new NotFoundException("Archivo no encontrado.");
+    return { name: file.name, byteSize: file.byteSize, content: file.content };
+  }
+
+  async addShipmentUpdate(customerId: string, orderId: string, body: unknown) {
+    if (!z.uuid().safeParse(orderId).success) throw new NotFoundException("Pedido no encontrado.");
+    const parsed = shipmentUpdate.safeParse(body);
+    if (!parsed.success) throw new BadRequestException("Escribe una novedad de entre 3 y 500 caracteres.");
+    const { requestId, note } = parsed.data;
+    const { db, storeId, storeSlug, membershipId } = await this.access(customerId);
+    return db.$transaction(async tx => {
+      await lockOrderMembership(tx, customerId, membershipId, storeId);
+      await lockStoreCheckout(tx, storeSlug);
+      const order = await tx.orderConfirmation.findUnique({ where: { orderId, ...scopedOrders(storeId) }, select: {
+        fulfillmentEvents: summaryFields.fulfillmentEvents,
+      } });
+      if (!order) throw new NotFoundException("Pedido no encontrado.");
+      const saved = await tx.orderShipmentUpdate.findUnique({
+        where: { orderId_requestId: { orderId, requestId } }, select: { ...shipmentUpdateFields, actorId: true },
+      });
+      if (saved) {
+        if (saved.actorId === customerId && saved.note === note) return readShipmentUpdate(saved);
+        throw new ConflictException("Esa novedad ya se registró con otros datos. Actualiza el pedido.");
+      }
+      if (order.fulfillmentEvents[0]?.stage !== "shipped") {
+        throw new ConflictException("Solo puedes registrar novedades después del despacho y antes de confirmar la entrega.");
+      }
+      const update = await tx.orderShipmentUpdate.create({
+        data: { orderId, requestId, note, actorId: customerId, createdAt: await databaseTime(tx) },
+        select: shipmentUpdateFields,
+      });
+      return readShipmentUpdate(update);
+    }, { isolationLevel: "ReadCommitted" });
   }
 
   async advance(customerId: string, orderId: string, body: unknown) {
@@ -156,11 +278,7 @@ export class SupplierOrdersService {
     const where = { orderId, ...scopedOrders(storeId) };
     const input = parsed.data;
     return db.$transaction(async tx => {
-      await lockSupplierAccount(tx, customerId);
-      const access = await tx.supplierMembership.findUnique({
-        where: { ...orderAccess, id: membershipId, customerId, storeId, revokedAt: null, acceptedAt: { not: null } }, select: { id: true },
-      });
-      if (!access) throw new ForbiddenException("Tu acceso a esta tienda cambió.");
+      await lockOrderMembership(tx, customerId, membershipId, storeId);
       const owned = await tx.orderConfirmation.findUnique({ where, select: {
         shippingQuote: { select: { storeSlug: true, snapshot: true } },
       } });
@@ -186,8 +304,14 @@ export class SupplierOrdersService {
       if (nextStage[current] !== input.stage) {
         throw new ConflictException("El pedido cambió o el paso aún no está disponible. Actualiza el pedido.");
       }
+      const deliveryEvidenceKind = input.stage === "delivered" ? "delivery_evidence" : null;
+      if (deliveryEvidenceKind && !await tx.orderShipmentRecord.findUnique({
+        where: { orderId_kind: { orderId, kind: deliveryEvidenceKind } }, select: { orderId: true },
+      })) {
+        throw new ConflictException("Guarda la evidencia de entrega antes de confirmar.");
+      }
       const event = await tx.orderFulfillmentEvent.create({
-        data: { ...shipment, orderId, requestId: input.requestId, stage: input.stage, actorId: customerId,
+        data: { ...shipment, orderId, requestId: input.requestId, stage: input.stage, actorId: customerId, deliveryEvidenceKind,
           createdAt: await databaseTime(tx) },
         select: fulfillmentFields,
       });

@@ -16,6 +16,7 @@ import { updateSupplierContract } from "./supplier-contracts";
 import { readInternalInbox } from "./internal-inbox";
 import { fileInternalRequest, internalRequestEvidence, internalRequestOptions } from "./internal-request-filing";
 import { recordRequestWork } from "./internal-request-work";
+import { advanceReturn, decideOrderReturn, internalRefundReceipt } from "../support/pqrs-returns";
 import type { UploadedDocument } from "../uploads/private-document";
 import { readInternalCase, updateInternalCase } from "./internal-case-management";
 import { countUnreadCaseNotifications, markCaseNotificationRead, readCaseNotifications } from "./internal-notifications";
@@ -157,6 +158,18 @@ export class CatalogAdminService implements OnApplicationShutdown {
 
   async changeInternalCase(customer: CustomerProfile, source: string, id: string, body: unknown) {
     return updateInternalCase(await supplierDemoDatabase(this.db), customer, source, id, body);
+  }
+
+  async decidePqrsReturn(customer: CustomerProfile, id: string, body: unknown) {
+    return decideOrderReturn(await supplierDemoDatabase(this.db), { internal: customer }, id, body);
+  }
+
+  async recordReturnProgress(customer: CustomerProfile, id: string, body: unknown, file?: UploadedDocument) {
+    return advanceReturn(await supplierDemoDatabase(this.db), { internal: customer }, id, body, file);
+  }
+
+  async refundReceipt(customer: CustomerProfile, id: string) {
+    return internalRefundReceipt(await supplierDemoDatabase(this.db), customer, id);
   }
 
   async caseNotifications(customer: CustomerProfile, query: unknown) {

@@ -30,6 +30,7 @@ export default async function OrdersPage() {
                 <h2>{order.storeName}</h2>
                 <small>Pedido {order.id.slice(0, 8).toUpperCase()}</small>
                 <small>{date.format(new Date(order.createdAt))}</small>
+                {order.latestShipmentUpdate && <small className="history-shipment-update">{order.latestShipmentUpdate}</small>}
               </div>
               <div className="history-amount">
                 {order.fulfillmentStatus ? <FulfillmentBadge status={order.fulfillmentStatus} />

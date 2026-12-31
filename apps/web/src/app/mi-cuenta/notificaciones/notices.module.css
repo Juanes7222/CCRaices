@@ -1,0 +1,18 @@
+.content { max-width: 780px; margin-inline: auto; }
+.content h1 { margin: 12px 0 22px; }
+.entries { border-top: 1px solid var(--border); }
+.entry {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; align-items: start;
+  padding: 16px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere;
+}
+.title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.title h2 { font-size: 21px; }
+.unread { border-radius: 5px; background: var(--linen); color: var(--walnut); padding: 3px 8px; font-size: 13px; font-weight: 650; }
+.details { color: var(--muted); font-size: 14px; margin: 5px 0 2px; }
+.note { white-space: pre-wrap; margin: 8px 0 0; }
+.readAction button { text-align: left; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 18px; }
+@media (max-width: 560px) {
+  .entry { grid-template-columns: minmax(0, 1fr); }
+  .readAction { margin-top: -4px; }
+}

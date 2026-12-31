@@ -9,6 +9,7 @@ model Customer {
   savedCart    SavedCustomerCart?
   savedAddresses SavedCustomerAddress[]
   orders       OrderConfirmation[]
+  orderNoticeReads CustomerOrderNoticeRead[]
   pqrsCases    PqrsCase[]
   pqrsStaff    PqrsStaff?
   supplierMemberships SupplierMembership[]
@@ -33,6 +34,8 @@ model Customer {
   catalogGrants CatalogGrant[]
   catalogAuditEvents CatalogAuditEvent[]
   fulfillmentEvents OrderFulfillmentEvent[]
+  shipmentRecords   OrderShipmentRecord[]
+  shipmentUpdates   OrderShipmentUpdate[]
 
   @@map("customers")
 }

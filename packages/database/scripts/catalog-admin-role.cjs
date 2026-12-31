@@ -73,15 +73,17 @@ async function provisionCatalogAdmin(db, databaseUrl) {
       GRANT SELECT, INSERT ON public.supplier_contract_versions, public.supplier_contract_events TO ccraices_catalog_admin;
       GRANT SELECT ON public.supplier_catalog_requests, public.product_categories TO ccraices_catalog_admin;
       GRANT SELECT (id, name, active, internal_customer_id) ON public.pqrs_staff TO ccraices_catalog_admin;
-      GRANT SELECT (id, reference_number, ticket_number, subject, kind, status, priority, assignee_id, created_at, revision),
-        UPDATE (assignee_id, revision)
+      GRANT SELECT (id, reference_number, ticket_number, subject, kind, status, priority, assignee_id, created_at, revision,
+        customer_id, order_id, order_line_id),
+        UPDATE (assignee_id, revision, status)
         ON public.pqrs_cases TO ccraices_catalog_admin;
-      GRANT SELECT (id, case_id, actor_name, revision, previous_status, status, previous_priority, priority,
-        previous_assignee, assignee, assignee_id, note, created_at),
+      GRANT SELECT (id, case_id, actor_id, actor_name, revision, previous_status, status, previous_priority, priority,
+        previous_assignee, assignee, assignee_id, note, created_at, response, return_outcome),
         INSERT (id, case_id, actor_id, actor_name, revision, previous_status, status, previous_priority, priority,
-          previous_assignee, assignee, assignee_id, note, created_at)
+          previous_assignee, assignee, assignee_id, note, created_at, response, return_outcome)
         ON public.pqrs_activities TO ccraices_catalog_admin;
       GRANT SELECT (case_id, decision) ON public.pqrs_reopen_requests TO ccraices_catalog_admin;
+      GRANT SELECT, INSERT ON public.pqrs_return_progress TO ccraices_catalog_admin;
       GRANT SELECT, INSERT (id, request_id, content, thumbnail) ON public.product_photos TO ccraices_catalog_admin;
       GRANT INSERT (id, customer_id, store_id, product_id, kind, previous, proposal, status, published_at, published_by, updated_at)
         ON public.supplier_catalog_requests TO ccraices_catalog_admin;

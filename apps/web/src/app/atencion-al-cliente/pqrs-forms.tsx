@@ -5,13 +5,13 @@ import { ArrowRight, Check, ChevronDown, CircleCheck, Copy, FileSearch, PenLine,
 import type { PqrsLookup as LookupResult, PqrsReceipt } from "@ccraices/shared/pqrs";
 import kinds from "@ccraices/shared/pqrs-types.json";
 import workflow from "@ccraices/shared/pqrs-workflow.json";
-import attachmentLimits from "@ccraices/shared/pqrs-attachments.json";
 import { PrivateFilePreview } from "../media/private-file-preview";
 import { filePqrs, lookupPqrs, requestPqrsReopening, type Result } from "./actions";
+import { PqrsAttachments } from "./pqrs-attachments";
 
 type Option = { value: string; title: string; detail: string; extra: string };
 const optionLabel = (item: Option) => item.title + ", " + item.detail + " (" + item.extra + ")";
-type OrderOption = { id: string; label: string; products: Option[]; payments: Option[] };
+type OrderOption = { id: string; label: string; delivered: boolean; products: Option[]; payments: Option[] };
 type FormInfo = {
   orders: OrderOption[];
   selectedOrder: string;
@@ -123,7 +123,8 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
   const [kind, setKind] = useState(cancellationRequest ? "order_issue" : "");
   const [orderId, setOrderId] = useState(selectedOrder);
   const [target, setTarget] = useState("");
-  const order = orders.find(item => item.id === orderId);
+  const eligibleOrders = kind === "return" ? orders.filter(item => item.delivered) : orders;
+  const order = eligibleOrders.find(item => item.id === orderId);
   const product = order?.products.find(item => item.value === target);
   const payment = order?.payments.find(item => item.value === target);
   const [draft, setDraft] = useState({
@@ -131,7 +132,6 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
   });
   const [preview, setPreview] = useState(false);
   const [attachments, setAttachments] = useState<File[]>([]);
-  const [attachmentError, setAttachmentError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const [state, action, pending] = useActionState(filePqrs, {});
 
@@ -148,27 +148,6 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
       subject: read("subject"), description: read("description"), requestedResolution: read("requestedResolution"),
     });
     setPreview(true);
-  }
-
-  function addAttachments(input: HTMLInputElement) {
-    const files = Array.from(input.files ?? []);
-    input.value = "";
-    if (!files.length) return;
-    if (attachments.length + files.length > attachmentLimits.maxFiles) {
-      setAttachmentError("Puedes adjuntar hasta dos archivos.");
-      return;
-    }
-    if (files.some(file => !file.size || file.size > attachmentLimits.maxBytes)) {
-      setAttachmentError("Selecciona archivos de máximo 2 MB que no estén vacíos.");
-      return;
-    }
-    if (files.some(file => file.name.length > attachmentLimits.maxNameLength
-      || !attachmentLimits.extensions.some(extension => file.name.toLowerCase().endsWith(extension)))) {
-      setAttachmentError("Elige archivos PDF, JPG o PNG con un nombre de hasta 120 caracteres.");
-      return;
-    }
-    setAttachmentError("");
-    setAttachments(current => [...current, ...files]);
   }
 
   function submit(form: FormData) {
@@ -224,11 +203,12 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
         <ChevronDown aria-hidden />
       </label>
       {orders.length > 0 && <label className="pqrs-select">Pedido <small>Opcional</small>
-        <select name="orderId" value={orderId} onChange={event => { setOrderId(event.target.value); setTarget(""); }}>
+        <select name="orderId" value={order?.id ?? ""} onChange={event => { setOrderId(event.target.value); setTarget(""); }}>
           <option value="">{kind === "payment_issue" ? "Elige un pedido para ver sus pagos"
-            : ["product_report", "warranty", "return"].includes(kind) ? "Elige un pedido para ver sus productos"
+            : kind === "return" ? "Elige un pedido entregado"
+            : ["product_report", "warranty"].includes(kind) ? "Elige un pedido para ver sus productos"
             : "Sin asociar"}</option>
-          {orders.map(order => <option key={order.id} value={order.id}>{order.label}</option>)}
+          {eligibleOrders.map(order => <option key={order.id} value={order.id}>{order.label}</option>)}
         </select>
         <ChevronDown aria-hidden />
       </label>}
@@ -243,22 +223,7 @@ function Filing({ orders, selectedOrder, cancellationRequest, historyStatus, req
         <summary><Plus aria-hidden />Añadir una solución esperada <small>Opcional</small></summary>
         <textarea name="requestedResolution" aria-label="Qué esperas que hagamos" defaultValue={draft.requestedResolution} maxLength={400} rows={2} />
       </details>
-      <fieldset className="pqrs-attachments">
-        <label className="pqrs-upload">Adjuntar archivos
-          <input className="sr-only" type="file" multiple accept={attachmentLimits.extensions.join(",")}
-            aria-describedby="pqrs-attachment-help" onChange={event => addAttachments(event.currentTarget)} />
-        </label>
-        <p id="pqrs-attachment-help">Opcional. Hasta dos PDF, JPG o PNG de 2 MB cada uno.</p>
-        {attachmentError && <p role="alert" className="account-error">{attachmentError}</p>}
-        {attachments.length > 0 && <ul>{attachments.map((file, index) => <li key={index}>
-          <PrivateFilePreview file={file} />
-          <button type="button" className="text-link" aria-label={"Quitar " + file.name}
-            onClick={() => {
-              setAttachments(current => current.filter((_, position) => position !== index));
-              setAttachmentError("");
-            }}>Quitar</button>
-        </li>)}</ul>}
-      </fieldset>
+      <PqrsAttachments files={attachments} onChange={setAttachments} />
       <fieldset className="pqrs-contact">
         <legend>Datos de contacto</legend>
         <p>Usa datos ficticios para esta demostración.</p>

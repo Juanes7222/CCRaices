@@ -11,7 +11,6 @@ import { CatalogService } from "../catalog/catalog.service";
 import { removeConfirmedLines } from "../customers/customer-cart.service";
 import { addressText, saveCustomerAddress } from "../customers/customer-addresses.service";
 import { calculateQuote } from "../shipping/quote";
-import { readFreight, saveQuote } from "../shipping/shipping-quotes";
 import { databaseTime, lockStoreCheckout, orderStatus, reservationFields } from "./order-state";
 
 const checkoutWindowMs = 30 * 60 * 1000;
@@ -25,7 +24,8 @@ const confirmationSchema = z.strictObject({
 });
 
 type Client = NonNullable<CatalogDatabase["client"]>;
-type Transaction = Pick<Client, "$queryRaw" | "$executeRaw" | "orderConfirmation" | "shippingSettings" | "savedCustomerCart" | "savedCustomerAddress">;
+type Transaction = Pick<Client, "$queryRaw" | "$executeRaw" | "orderConfirmation" | "savedCustomerCart" | "savedCustomerAddress">;
+type QuoteSnapshot = ShippingQuote | (Omit<ShippingQuote, "source" | "addressLine" | "addressDetails"> & { source: "raices-settings" });
 
 class RetryConfirmation extends Error {}
 
@@ -40,7 +40,7 @@ function failureCodes(error: unknown) {
   return { prismaCode, sqlCode, writeConflict: driver?.kind === "TransactionWriteConflict" };
 }
 
-function makeReceipt(id: string, quote: ShippingQuote, stockHoldUntil: Date, status: OrderStatus): OrderReceipt {
+function makeReceipt(id: string, quote: QuoteSnapshot, stockHoldUntil: Date, status: OrderStatus): OrderReceipt {
   return {
     id,
     storeId: quote.storeId,
@@ -83,7 +83,7 @@ export class OrdersService {
   }
 
   private async confirmInTransaction(tx: Transaction, customerId: string, request: ConfirmOrderRequest): Promise<ConfirmOrderResult> {
-    const [saved] = await tx.$queryRaw<{ snapshot: ShippingQuote; storeSlug: string; createdAt: Date }[]>`
+    const [saved] = await tx.$queryRaw<{ snapshot: QuoteSnapshot; storeSlug: string; createdAt: Date }[]>`
       SELECT snapshot, store_slug AS "storeSlug", created_at AS "createdAt"
       FROM public.shipping_quotes
       WHERE id = ${request.quoteId}::uuid AND current_database() = 'ccraices_demo'
@@ -108,31 +108,27 @@ export class OrdersService {
     }
 
     const previous = saved.snapshot;
+    if (previous.source !== "carrier-manual" || now.getTime() - saved.createdAt.getTime() >= checkoutWindowMs) {
+      return { notice: "La cotización ya no está vigente. Vuelve a cotizar el envío." };
+    }
+    if (previous.addressLine !== request.addressLine || previous.addressDetails !== request.addressDetails) {
+      return { notice: "Cambió la dirección de entrega. Vuelve a cotizar el envío." };
+    }
+
     const catalog = await this.catalog.read(tx);
     const store = catalog.stores.find(item => item.id === previous.storeId);
     if (!store) throw new ConflictException("La tienda ya no está disponible.");
     const products = new Map(catalog.products.map(item => [item.sku, item]));
-    const lines = previous.lines.map(line => {
+    const productChanged = previous.lines.some(line => {
       const product = products.get(line.sku);
-      if (!product || product.storeId !== previous.storeId || !product.weight || !product.packedWeight) {
-        throw new ConflictException("Una pieza ya no está disponible para este envío. Revisa el carrito.");
-      }
-      return { ...line, price: product.price, weight: product.weight, packedWeight: product.packedWeight };
+      return !product || product.storeId !== previous.storeId || product.price !== line.price
+        || product.weight !== line.weight || product.packedWeight !== line.packedWeight
+        || !(product.variants.length ? product.variants : ["Estándar"]).includes(line.variant);
     });
-    const quote = calculateQuote({ ...previous, lines }, catalog, await readFreight(tx));
-    const productChanged = lines.some((line, index) => {
-      const old = previous.lines[index];
-      return line.price !== old.price || line.weight !== old.weight || line.packedWeight !== old.packedWeight;
-    });
-    const expired = now.getTime() - saved.createdAt.getTime() >= checkoutWindowMs;
-    if (productChanged || quote.freightCop !== previous.freightCop || expired) {
-      await saveQuote(tx, quote);
-      return {
-        quote,
-        notice: expired ? "La cotización se actualizó. Revisa el resumen antes de confirmar."
-          : "Cambiaron las condiciones del envío o de algún producto. Revisa el total actualizado antes de confirmar.",
-      };
+    if (productChanged) {
+      return { notice: "Cambió un producto del pedido. Revisa el carrito y vuelve a cotizar el envío." };
     }
+    const quote = calculateQuote(previous, catalog, previous.id);
 
     const orderId = randomUUID();
     const stockHoldUntil = new Date(now.getTime() + checkoutWindowMs);
