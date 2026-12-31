@@ -546,6 +546,8 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       await buyer.goto(web + "/mis-pedidos");
       const row = buyer.locator('a[href="' + orderPath + '"]');
       await expect(row).toContainText("Despachado");
+      await expect(row).toContainText(product);
+      await expect(row).toContainText(business);
       await expect(row).toContainText(updates[1]);
       await row.click();
       const tracking = buyer.getByRole("region", { name: "Seguimiento", exact: true });

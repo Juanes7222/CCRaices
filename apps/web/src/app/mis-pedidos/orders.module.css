@@ -1,0 +1,114 @@
+.page { padding-top: clamp(16px, 3vw, 40px); }
+.navigation, .navigation a, .filters, .purchase p, .purchase small, .status, .update {
+  display: flex;
+  align-items: center;
+}
+.navigation { justify-content: space-between; gap: 12px; }
+.navigation a { min-height: 44px; gap: 8px; color: var(--cognac); font-size: 14px; font-weight: 570; }
+.navigation a:hover { color: var(--walnut); text-decoration: underline; text-underline-offset: 4px; }
+.navigation svg { width: 18px; height: 18px; }
+.content h1 { font-size: clamp(34px, 4vw, 44px); color: var(--workshop); margin: 10px 0 18px; }
+.filters { gap: 26px; border-bottom: 1px solid var(--border); }
+.filters button {
+  min-height: 44px;
+  padding-inline: 3px;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--muted);
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+.filters button:hover { color: var(--walnut); }
+.filters [aria-pressed="true"] { color: var(--cognac); border-color: currentColor; font-weight: 700; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 22px; }
+.list:not(:empty) + .noMatches { display: none; }
+.noMatches { padding: 36px 0; text-align: center; color: var(--muted); }
+.empty, .card { border-radius: 16px; border: 1px solid var(--border); background: var(--panel); }
+.empty { display: grid; justify-items: center; gap: 16px; margin-top: 28px; padding: 48px 16px; }
+.empty > svg { width: 36px; height: 36px; color: var(--cognac); }
+.empty a { border-radius: 9px; }
+.card {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto minmax(150px, auto) 20px;
+  grid-template-areas: "photo purchase status amount arrow" "note note note note note";
+  align-items: center;
+  column-gap: 20px;
+  padding: 18px 22px 18px 18px;
+}
+.card:hover, .card:focus-visible { border-color: var(--control-border); }
+.card:hover h2 { color: var(--cognac); }
+.photo {
+  grid-area: photo;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--linen);
+  color: var(--cognac);
+}
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo svg { width: 30px; height: 30px; }
+.purchase { grid-area: purchase; min-width: 0; }
+.purchase h2 { font-size: 24px; overflow-wrap: anywhere; }
+.purchase p { margin-top: 5px; gap: 8px; font-size: 15px; }
+.purchase p span, .update span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.purchase p strong { flex: none; color: var(--cognac); font-size: 13px; font-weight: 600; }
+.purchase small { gap: 7px; margin-top: 4px; font-size: 13px; flex-wrap: wrap; }
+.summary { display: contents; }
+.status {
+  grid-area: status;
+  justify-self: start;
+  gap: 7px;
+  border-radius: 18px;
+  background: var(--linen);
+  padding: 6px 11px;
+  color: var(--workshop);
+  font-size: 13px;
+  font-weight: 650;
+}
+.status svg, .update svg { width: 16px; height: 16px; }
+.status[data-status="shipped"] { color: var(--panel); background: var(--cognac); }
+.status[data-status="payment_rejected"] { color: var(--error); }
+.status:is([data-status="expired"], [data-status="cancelled"]) { color: var(--muted); background: var(--paper); }
+.amount { grid-area: amount; justify-self: end; font-size: 17px; font-weight: 680; color: var(--walnut); font-variant-numeric: tabular-nums; }
+.amount span { font-size: 12px; font-weight: 550; color: var(--muted); }
+.arrow { grid-area: arrow; color: var(--cognac); }
+.update { grid-area: note; gap: 9px; padding: 10px 14px; margin-top: 14px; border-radius: 9px; background: var(--paper); font-size: 14px; }
+.update svg { color: var(--cognac); }
+@media (max-width: 840px) {
+  .card {
+    grid-template-columns: 74px minmax(0, 1fr) auto 18px;
+    grid-template-areas: "photo purchase status arrow" "photo purchase amount arrow" "note note note note";
+    column-gap: 14px;
+    padding: 16px;
+  }
+  .status { justify-self: end; }
+  .purchase h2 { font-size: 22px; }
+}
+@media (max-width: 620px) {
+  .content h1 { margin: 6px 0 12px; }
+  .filters { gap: 18px; }
+  .filters button { font-size: 14px; }
+  .list { gap: 12px; margin-top: 16px; }
+  .card {
+    grid-template-columns: 62px minmax(0, 1fr) 16px;
+    grid-template-areas: "photo purchase arrow" "summary summary summary" "note note note";
+    column-gap: 10px;
+    padding: 15px;
+  }
+  .navigation a { gap: 5px; font-size: 13px; }
+  .purchase h2 { font-size: 20px; }
+  .purchase p { margin-top: 3px; font-size: 14px; }
+  .purchase small { font-size: 12px; margin-top: 2px; gap: 2px 5px; }
+  .summary { grid-area: summary; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+  .status { font-size: 12px; line-height: 1.35; padding: 6px 9px; gap: 5px; }
+  .amount { font-size: 15px; margin-left: auto; }
+  .amount span { font-size: 11px; }
+  .update { margin-top: 12px; padding: 9px 10px; font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .card { grid-template-columns: 48px minmax(0, 1fr) 16px; padding: 12px; column-gap: 8px; }
+  .status { padding-inline: 7px; gap: 4px; }
+  .filters { justify-content: space-between; gap: 6px; }
+}

@@ -1,4 +1,4 @@
-import type { OrderDetail, OrderSummary, SimulatedPaymentOutcome } from "@ccraices/shared/orders";
+import type { OrderDetail, OrderListItem, OrderSummary, SimulatedPaymentOutcome } from "@ccraices/shared/orders";
 import type { ShippingQuote } from "@ccraices/shared/shipping";
 import { Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { z } from "zod";
@@ -8,12 +8,13 @@ import { fulfillmentDetailFields, fulfillmentOrder, readFulfillmentEvent, shipme
 import { pqrsSummaryFields, returnProgressFields, summarizePqrs, summarizeReturnDecision, summarizeReturnProgress } from "../support/pqrs-summary";
 import { refundReceiptFile } from "../support/pqrs-returns";
 
+const productOrder = [{ skuSnapshot: "asc" as const }, { id: "asc" as const }];
+
 const fields = {
   orderId: true,
   storeNameSnapshot: true,
   ...reservationFields,
   shippingQuote: { select: { storeSlug: true, subtotalCop: true, freightCop: true } },
-  order: { select: { createdAt: true } },
   fulfillmentEvents: { orderBy: fulfillmentOrder, take: 1, select: {
     stage: true, shipmentUpdates: { select: { note: true }, orderBy: shipmentUpdateOrder, take: 1 },
   } },
@@ -54,14 +55,28 @@ export class OrderHistoryService {
     return this.database.client;
   }
 
-  async list(customerId: string): Promise<OrderSummary[]> {
+  async list(customerId: string): Promise<OrderListItem[]> {
     const rows = await this.client.orderConfirmation.findMany({
       where: { customerId },
-      select: fields,
+      select: {
+        ...fields,
+        order: { select: {
+          createdAt: true,
+          _count: { select: { lines: true } },
+          lines: { orderBy: productOrder, take: 1, select: { skuSnapshot: true, nameSnapshot: true, quantity: true } },
+        } },
+      },
       orderBy: [{ order: { createdAt: "desc" } }, { orderId: "desc" }],
     });
     const now = new Date();
-    return rows.map(row => summarize(row, now));
+    return rows.map(row => {
+      const [first] = row.order.lines;
+      return {
+        ...summarize(row, now),
+        firstProduct: first ? { sku: first.skuSnapshot, name: first.nameSnapshot, count: first.quantity } : null,
+        productCount: row.order._count.lines,
+      };
+    });
   }
 
   async detail(customerId: string, id: string): Promise<OrderDetail> {
@@ -80,7 +95,7 @@ export class OrderHistoryService {
         } },
         shippingQuote: { select: { ...fields.shippingQuote.select, snapshot: true } },
         order: { select: { createdAt: true, lines: {
-          orderBy: [{ skuSnapshot: "asc" }, { id: "asc" }],
+          orderBy: productOrder,
           select: { id: true, skuSnapshot: true, nameSnapshot: true, variantSnapshot: true, unitPriceCop: true, quantity: true },
         } } },
       },

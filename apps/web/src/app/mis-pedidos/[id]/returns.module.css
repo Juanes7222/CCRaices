@@ -24,6 +24,7 @@
 }
 .toggle, .actions a { border-radius: 9px; justify-content: center; padding: 8px 13px; }
 .toggle { border: 1px solid var(--control-border); }
+.toggle[aria-expanded="true"] { border-color: transparent; padding-inline: 4px; }
 .toggle:hover, .actions a:hover { background: var(--linen); }
 .toggle svg, .actions svg, .confirmation svg { width: 17px; height: 17px; }
 .request, .requests, .confirmation { flex: 1 0 100%; min-width: 0; }
@@ -70,11 +71,16 @@
 .request form :global(.pqrs-consent) { font-size: 13px; color: var(--muted); }
 .request form :global(.pqrs-attachments) p:not(:global(.account-error)) { font-size: 13px; }
 @container (max-width: 352px) {
-  .toggle { width: 100%; }
+  .toggle { font-size: 13px; gap: 5px; padding-inline: 9px; }
+  .section:not(:has(.requests)) .toggle[aria-expanded="false"] { width: 100%; }
   .info > span:first-child { flex-basis: 100%; }
-  .status { margin-left: 58px; }
+  .status { margin-left: 58px; padding-inline: 7px; gap: 5px; }
   .actions a { width: 100%; }
   .content dl { grid-template-columns: 1fr; gap: 0; }
   .content dd { text-align: left; }
   .content dt:not(:first-child) { margin-top: 6px; font-weight: 600; }
+}
+@container (max-width: 308px) {
+  .toggle[aria-expanded="false"] { width: 100%; }
+  .section h2 { font-size: 22px; }
 }

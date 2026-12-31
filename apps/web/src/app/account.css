@@ -240,20 +240,7 @@
 }
 .order-history { max-width: 960px; margin: auto; }
 .orders-page { padding-top: clamp(28px, 5vw, 64px); min-height: 60vh; }
-.history-list { margin-top: 22px; border-top: 1px solid var(--border); }
-.history-list a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 20px;
-  padding: 22px 0;
-  border-bottom: 1px solid var(--border);
-}
-.history-list h2 { font-size: 25px; margin-bottom: 3px; }
-.history-list svg, .account-links svg { color: var(--cognac); }
-.history-list a:hover h2, .account-links a:hover { color: var(--cognac); }
-.history-amount { display: grid; justify-items: end; gap: 9px; font-variant-numeric: tabular-nums; }
-.history-shipment-update { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-links svg, .account-links a:hover { color: var(--cognac); }
 .order-status {
   display: inline-flex;
   align-items: center;
@@ -297,8 +284,6 @@
 }
 .fulfillment-badge[data-status="shipped"] { background: #edf0e5; color: var(--olive); }
 .fulfillment-badge[data-status="delivered"] { background: #e1eddf; color: #254e39; }
-.orders-page .fulfillment-badge[data-status="shipped"] { background: var(--linen); color: var(--cognac); }
-.orders-page .fulfillment-badge[data-status="delivered"] { background: var(--workshop); color: var(--panel); }
 .fulfillment-waiting { color: var(--muted); }
 .fulfillment-timeline { list-style: none; padding: 0; }
 .fulfillment-timeline > li { padding: 12px 0; border-top: 1px solid var(--border); }
@@ -314,10 +299,6 @@
 .saved-cart-choice p { flex-basis: 100%; text-align: center; }
 .order-sign-in { margin-top: 12px; }
 @media (max-width: 580px) {
-  .history-list a { gap: 9px; }
-  .history-list h2 { font-size: 22px; }
-  .history-amount { gap: 6px; }
-  .history-amount .order-status { justify-content: flex-end; text-align: right; }
   .order-status { font-size: 13px; }
   .saved-cart > div > .btn { width: 100%; }
 }

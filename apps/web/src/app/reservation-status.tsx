@@ -5,7 +5,7 @@ import type { OrderReceipt } from "@ccraices/shared/orders";
 
 type OrderTiming = Pick<OrderReceipt, "status" | "stockHoldUntil">;
 
-const label = {
+export const reservationLabels = {
   pending_payment: "Pendiente de pago",
   payment_approved: "Pago simulado aprobado",
   payment_rejected: "Pago simulado rechazado",
@@ -27,5 +27,5 @@ export function useOrderStatus({ status, stockHoldUntil }: OrderTiming) {
 
 export function ReservationStatus(order: OrderTiming) {
   const status = useOrderStatus(order);
-  return <span className="order-status" data-status={status} aria-live="polite">{label[status]}</span>;
+  return <span className="order-status" data-status={status} aria-live="polite">{reservationLabels[status]}</span>;
 }

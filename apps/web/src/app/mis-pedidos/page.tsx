@@ -1,47 +1,34 @@
-import type { OrderSummary } from "@ccraices/shared/orders";
+import type { OrderListItem } from "@ccraices/shared/orders";
 import { redirect } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, CircleHelp, ShoppingBag } from "lucide-react";
 import { accountRequest } from "../account-api";
-import { Storefront } from "../storefront";
+import { loadCatalog, Storefront } from "../storefront";
 import { StoreLink } from "../store-link";
-import { ReservationStatus } from "../reservation-status";
-import { FulfillmentBadge } from "../order-tracking";
-import { money } from "../../data/market";
+import { OrderList } from "./order-list";
+import styles from "./orders.module.css";
 
 export const metadata = { title: "Mis pedidos | Raíces" };
 
-const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeZone: "America/Bogota" });
-
 export default async function OrdersPage() {
-  const result = await accountRequest<OrderSummary[]>("/orders");
+  const [result, { products }] = await Promise.all([accountRequest<OrderListItem[]>("/orders"), loadCatalog()]);
   if ("error" in result && result.status === 401) redirect("/mi-cuenta?siguiente=pedidos");
+  const photos = new Map(products.map(item => [`${item.storeId}:${item.sku}`, item.image]));
 
   return <Storefront destination={{ kind: "orders" }}>
-    <section className="commerce orders-page">
-      <div className="order-history">
+    <section className={`commerce orders-page ${styles.page}`}>
+      <div className={`order-history ${styles.content}`}>
+        <div className={styles.navigation}>
+          <StoreLink href="/mi-cuenta" back><ChevronLeft aria-hidden />Mi cuenta</StoreLink>
+          <StoreLink href="/atencion-al-cliente"><CircleHelp aria-hidden />Atención al cliente</StoreLink>
+        </div>
         <h1>Mis pedidos</h1>
-        {"error" in result ? <p className="account-error" role="alert">{result.error}</p> : result.data.length === 0 ? <>
-          <p className="account-intro">Aún no tienes pedidos de prueba en esta cuenta.</p>
+        {"error" in result ? <p className="account-error" role="alert">{result.error}</p> : result.data.length === 0 ? <div className={styles.empty}>
+          <ShoppingBag aria-hidden />
+          <p>Aún no tienes pedidos.</p>
           <StoreLink className="btn primary" href="/catalogo">Explorar catálogo <ArrowRight /></StoreLink>
-        </> : <ul className="history-list">
-          {result.data.map(order => <li key={order.id}>
-            <StoreLink href={"/mis-pedidos/" + order.id} prefetch={false}>
-              <div>
-                <h2>{order.storeName}</h2>
-                <small>Pedido {order.id.slice(0, 8).toUpperCase()}</small>
-                <small>{date.format(new Date(order.createdAt))}</small>
-                {order.latestShipmentUpdate && <small className="history-shipment-update">{order.latestShipmentUpdate}</small>}
-              </div>
-              <div className="history-amount">
-                {order.fulfillmentStatus ? <FulfillmentBadge status={order.fulfillmentStatus} />
-                  : <ReservationStatus status={order.status} stockHoldUntil={order.stockHoldUntil} />}
-                <strong>{money(order.totalCop)} COP</strong>
-              </div>
-              <ArrowRight />
-            </StoreLink>
-          </li>)}
-        </ul>}
-        <StoreLink className="text-link" href="/atencion-al-cliente">Atención al cliente</StoreLink>
+        </div> : <OrderList orders={result.data.map(order => ({
+          ...order, photo: order.firstProduct ? photos.get(`${order.storeId}:${order.firstProduct.sku}`) : null,
+        }))} />}
       </div>
     </section>
   </Storefront>;

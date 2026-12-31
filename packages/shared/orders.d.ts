@@ -42,6 +42,11 @@ export interface OrderSummary extends OrderReceipt {
   latestShipmentUpdate: string | null;
 }
 
+export interface OrderListItem extends OrderSummary {
+  firstProduct: Pick<OrderLineSnapshot, "sku" | "name" | "count"> | null;
+  productCount: number;
+}
+
 export interface OrderDetail extends OrderSummary {
   addressLine: string;
   addressDetails: string | null;
