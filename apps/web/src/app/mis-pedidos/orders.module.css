@@ -9,7 +9,7 @@
 .navigation svg { width: 18px; height: 18px; }
 .content h1 { font-size: clamp(34px, 4vw, 44px); color: var(--workshop); margin: 10px 0 18px; }
 .filters { gap: 26px; border-bottom: 1px solid var(--border); }
-.filters button {
+.filters :is(button, a) {
   min-height: 44px;
   padding-inline: 3px;
   font-size: 15px;
@@ -18,8 +18,8 @@
   margin-bottom: -1px;
   border-bottom: 2px solid transparent;
 }
-.filters button:hover { color: var(--walnut); }
-.filters [aria-pressed="true"] { color: var(--cognac); border-color: currentColor; font-weight: 700; }
+.filters :is(button, a):hover { color: var(--walnut); }
+.filters :is([aria-pressed="true"], [aria-current="page"]) { color: var(--cognac); border-color: currentColor; font-weight: 700; }
 .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 22px; }
 .list:not(:empty) + .noMatches { display: none; }
 .noMatches { padding: 36px 0; text-align: center; color: var(--muted); }
@@ -89,7 +89,7 @@
 @media (max-width: 620px) {
   .content h1 { margin: 6px 0 12px; }
   .filters { gap: 18px; }
-  .filters button { font-size: 14px; }
+  .filters :is(button, a) { font-size: 14px; }
   .list { gap: 12px; margin-top: 16px; }
   .card {
     grid-template-columns: 62px minmax(0, 1fr) 16px;

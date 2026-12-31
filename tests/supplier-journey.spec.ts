@@ -658,10 +658,20 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       expect(await link(feed, orderLink).evaluateAll(links => links.map(entry => entry.getAttribute("href")))).toEqual(Array(4).fill(orderPath));
 
       const deliveryNotice = feed.getByRole("listitem").filter({ hasText: "Pedido entregado" });
+      await link(buyer, "Leídas").click();
+      await expect(buyer.getByText("Aún no has marcado avisos como leídos.", { exact: true })).toBeVisible();
+      await link(buyer, "Ver todas").click();
       await button(deliveryNotice, "Marcar como leída").click();
+      await expect(link(buyer, "Sin leer 3")).toBeVisible();
       await expect(deliveryNotice.getByText("Sin leer", { exact: true })).toHaveCount(0);
       await buyer.reload();
       await expect(deliveryNotice.getByText("Sin leer", { exact: true })).toHaveCount(0);
+      await link(buyer, "Sin leer 3").click();
+      await expect(feed.getByRole("listitem")).toHaveCount(3);
+      await expect(deliveryNotice).toHaveCount(0);
+      await link(buyer, "Leídas").click();
+      await expect(feed.getByRole("listitem")).toHaveCount(1);
+      await expect(deliveryNotice).toBeVisible();
       const afterReading = await readBuyerNotices();
       const readAt = afterReading.entries.find(entry => entry.id === delivery.id)?.readAt;
       expect(readAt).toBeTruthy();
@@ -724,7 +734,7 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       }, select: { id: true } });
       const staffHeaders = { Authorization: `Bearer ${staffToken}` };
       const inboxPath = `${api}/support/inbox/${caseId}`;
-      const approvedReason = "La evidencia confirma que el producto cumple las condiciones de devolución de prueba.";
+      const approvedReason = "La evidencia confirma que el producto cumple las condiciones de devolución de prueba. Conserva el comprobante de envío hasta que confirmemos la recepción del producto.";
       const rejectedReason = "La evidencia de esta segunda solicitud no acredita el motivo indicado.";
       let configuredReviewerId: string | undefined;
       try {
@@ -820,7 +830,11 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
         const approvedNotice = notices.getByRole("listitem").filter({ has: heading(buyer, "Devolución aprobada") });
         const rejectedNotice = notices.getByRole("listitem").filter({ has: heading(buyer, "Devolución rechazada") });
         await expect(approvedNotice).toHaveCount(1);
+        await expect(approvedNotice.getByText(approvedReason, { exact: true })).toBeHidden();
+        await approvedNotice.getByText("Ver más", { exact: true }).click();
         await expect(approvedNotice.getByText(approvedReason, { exact: true })).toBeVisible();
+        await approvedNotice.getByText("Ver menos", { exact: true }).click();
+        await expect(approvedNotice.getByText(approvedReason, { exact: true })).toBeHidden();
         await expect(rejectedNotice.getByText(rejectedReason, { exact: true })).toBeVisible();
         await link(rejectedNotice, `Ver pedido ${orderId.slice(0, 8).toUpperCase()}`).click();
         await expect(buyer).toHaveURL(`${web}${orderPath}#order-returns`);

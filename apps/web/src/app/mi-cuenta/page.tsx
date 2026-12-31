@@ -40,7 +40,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <StoreLink href="/mis-pedidos"><ClipboardList />Mis pedidos <ArrowRight /></StoreLink>
           <StoreLink href="/mi-cuenta/notificaciones" prefetch={false}>
             <Bell aria-hidden />Notificaciones
-            {unread > 0 && <span className="account-notice-count">{unread} sin leer</span>}
+            {unread > 0 && <span className="account-notice-count">{unread} <span className="sr-only">sin leer</span></span>}
             <ArrowRight aria-hidden />
           </StoreLink>
           <StoreLink href="/catalogo?carrito=1"><ShoppingBag />Mi carrito <ArrowRight /></StoreLink>

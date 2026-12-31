@@ -1,18 +1,80 @@
-.content { max-width: 780px; margin-inline: auto; }
-.content h1 { margin: 12px 0 22px; }
-.entries { border-top: 1px solid var(--border); }
-.entry {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; align-items: start;
-  padding: 16px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere;
+.content { max-width: 840px; margin-inline: auto; }
+.filters a, .info, .info a, .readAction button, .pagination { display: flex; align-items: center; }
+.filters a { gap: 8px; }
+.entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.day { margin: 20px 0 10px; color: var(--muted); font-size: 14px; font-weight: 650; }
+.card {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  grid-template-areas: "icon body time" "icon body action" ". note note";
+  column-gap: 16px;
+  padding: 18px 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
 }
-.title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.title h2 { font-size: 21px; }
-.unread { border-radius: 5px; background: var(--linen); color: var(--walnut); padding: 3px 8px; font-size: 13px; font-weight: 650; }
-.details { color: var(--muted); font-size: 14px; margin: 5px 0 2px; }
-.note { white-space: pre-wrap; margin: 8px 0 0; }
-.readAction button { text-align: left; }
-.pagination { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 18px; }
-@media (max-width: 560px) {
-  .entry { grid-template-columns: minmax(0, 1fr); }
-  .readAction { margin-top: -4px; }
+.icon {
+  grid-area: icon; position: relative; display: grid; place-items: center;
+  width: 46px; height: 46px; border-radius: 50%; background: var(--linen); color: var(--cognac);
+}
+.icon svg { width: 23px; height: 23px; }
+.card[data-read="false"] .icon::after {
+  content: ""; position: absolute; top: -1px; right: 0; width: 12px; height: 12px;
+  border-radius: 50%; border: 2px solid var(--panel); background: var(--cognac);
+}
+.card[data-read="true"] { background: transparent; }
+.card[data-read="true"] .icon { background: var(--panel); color: var(--muted); }
+.body { grid-area: body; }
+.body h2 { font: 700 17px/1.35 var(--sans); letter-spacing: -.015em; }
+.card[data-read="true"] h2 { font-weight: 550; }
+.info { flex-wrap: wrap; gap: 0 14px; margin-top: 4px; color: var(--muted); font-size: 14px; }
+.info a { gap: 4px; min-height: 26px; color: var(--cognac); font-weight: 620; }
+.info a svg, .more svg { width: 16px; height: 16px; }
+.card time { grid-area: time; justify-self: end; font-size: 13px; line-height: 23px; color: var(--muted); }
+.note, .more { grid-area: note; margin-top: 8px; font-size: 15px; line-height: 1.5; }
+.more summary { cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more strong { font-size: 14px; font-weight: 620; color: var(--cognac); }
+.more svg { display: inline; vertical-align: middle; color: var(--cognac); }
+.more[open] svg { transform: rotate(180deg); }
+.more[open] .preview, .more:not([open]) summary > strong { display: none; }
+.more p { white-space: pre-wrap; }
+.readAction { grid-area: action; justify-self: end; }
+.readAction button {
+  gap: 6px; min-height: 44px; margin: -6px 0 -10px auto;
+  color: var(--cognac); font-size: 13px; font-weight: 550;
+}
+.readAction svg { width: 17px; height: 17px; }
+.readAction p { max-width: 190px; font-size: 14px; }
+.info a:hover, .readAction button:hover, .more summary:hover strong {
+  color: var(--walnut); text-decoration: underline; text-underline-offset: 3px;
+}
+.pagination { justify-content: center; gap: 16px; margin-top: 18px; }
+@media (max-width: 620px) {
+  .card {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    grid-template-areas: "icon title action" "icon store action" ". order order" "note note note";
+    column-gap: 10px; padding: 14px;
+  }
+  .icon { width: 36px; height: 36px; }
+  .icon svg { width: 19px; height: 19px; }
+  .body, .info { display: contents; }
+  .body h2 { grid-area: title; font-size: 16px; }
+  .info { font-size: 13px; }
+  .info > span { grid-area: store; margin-top: 3px; }
+  .info a { grid-area: order; min-height: 32px; width: fit-content; max-width: calc(100% - 6em); }
+  .card time { grid-area: order; align-self: center; font-size: 12px; }
+  .note, .more { font-size: 14px; }
+  .readAction button { justify-content: center; min-width: 44px; margin: -5px -6px 0 0; border-radius: 50%; }
+  .readAction button:hover { background: var(--linen); }
+  .readAction svg { width: 19px; height: 19px; }
+  .readAction span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .readAction:has(p) { grid-area: auto; grid-column: 1 / -1; }
+  .pagination { font-size: 13px; gap: 8px; }
+}
+@media (max-width: 400px) {
+  .card { grid-template-areas: "icon title action" "icon store action" "order order order" "note note note"; }
+  .info a { margin-top: 6px; }
+  .card time { margin-top: 6px; }
 }
