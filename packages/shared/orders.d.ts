@@ -143,9 +143,19 @@ export interface SupplierOrderDetail extends SupplierOrderSummary {
   carrier: Carrier;
   lines: OrderLineSnapshot[];
   fulfillmentEvents: FulfillmentEvent[];
+  returnRequests: SupplierOrderReturn[];
   shipmentRecords: {
     actualCostCop: number | null;
+    actualCostRecordedAt: string | null;
     carrierReceipt: ShipmentFile | null;
     deliveryEvidence: ShipmentFile | null;
   };
+}
+
+export interface SupplierOrderReturn extends PqrsSummary {
+  product: string;
+  outcome: PqrsReturnDecision["outcome"] | null;
+  decidedAt: string | null;
+  receivedAt: string | null;
+  refundedAt: string | null;
 }

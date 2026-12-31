@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FulfillmentStage, FulfillmentStatus, SupplierOrderDetail } from "@ccraices/shared/orders";
-import { ArrowLeft, Check, MapPin, Package, Truck } from "lucide-react";
+import workflow from "@ccraices/shared/pqrs-workflow.json";
+import { ArrowLeft, Check, MapPin, Package, PackageOpen, Truck } from "lucide-react";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { accountRequest } from "../../../account-api";
@@ -18,6 +19,32 @@ import styles from "../../supplier.module.css";
 const preparationStage: Record<FulfillmentStatus, FulfillmentStage | null> = {
   awaiting_preparation: "preparing", preparing: "ready", ready: "shipped", shipped: null, delivered: null,
 };
+
+function SupplierReturns({ requests }: { requests: SupplierOrderDetail["returnRequests"] }) {
+  if (!requests.length) return null;
+  return <section className={styles.panel} aria-labelledby="supplier-returns">
+    <h2 id="supplier-returns"><PackageOpen aria-hidden />Devoluciones</h2>
+    <ul className={styles.returns}>{requests.map(request => {
+      const steps = [
+        { label: "Solicitud recibida", at: request.createdAt },
+        { label: request.outcome === "approved" ? "Aprobada por Atención" : "Rechazada por Atención", at: request.decidedAt },
+        { label: "Producto recibido", at: request.receivedAt },
+        { label: "Reembolso confirmado", at: request.refundedAt },
+      ];
+      return <li key={request.reference}>
+        <strong>{request.product}</strong>
+        <small>{request.reference}</small>
+        {steps.map(step => step.at && <div key={step.label}>
+          <span>{step.label}</span><time dateTime={step.at}>{orderDate.format(new Date(step.at))}</time>
+        </div>)}
+        {!request.outcome && <p>{request.status === "filed" ? "Pendiente de revisión por Atención" : workflow.status[request.status]}</p>}
+        {request.outcome === "approved" && !request.refundedAt && <p>
+          {request.receivedAt ? "Reembolso pendiente" : "Pendiente de recepción"}
+        </p>}
+      </li>;
+    })}</ul>
+  </section>;
+}
 
 export default async function SupplierOrderPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ pagina?: string; estado?: string }>;
@@ -49,6 +76,7 @@ export default async function SupplierOrderPage({ params, searchParams }: {
     </header>
     <div className={styles.detail}>
       <div className={styles.sections}>
+        <SupplierReturns requests={order.returnRequests} />
         <section className={styles.panel} aria-labelledby="supplier-products">
           <h2 id="supplier-products"><Package aria-hidden /> Productos</h2>
           <ul className={styles.lines}>{order.lines.map(line => {
@@ -86,7 +114,7 @@ export default async function SupplierOrderPage({ params, searchParams }: {
         </div>}
         {stage && <FulfillmentForm key={stage} id={id} stage={stage} requestId={randomUUID()} />}
         {shipped && <ShipmentUpdateForm id={id} requestId={randomUUID()} />}
-        {(shipped || delivered) && <ShipmentRecords id={id} records={order.shipmentRecords} />}
+        {(shipped || delivered) && <ShipmentRecords id={id} records={order.shipmentRecords} delivered={delivered} />}
         {shipped && <section className={styles.shipmentRecords} aria-labelledby="confirm-delivery">
           <h3 id="confirm-delivery">Confirmar entrega</h3>
           {order.shipmentRecords.deliveryEvidence ? <FulfillmentForm id={id} stage="delivered" requestId={randomUUID()} />

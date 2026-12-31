@@ -5,6 +5,7 @@ import { useActionState, useState, type ChangeEvent } from "react";
 import { money } from "../../../../data/market";
 import { PhotoInput, usePhoto } from "../../../media/photo-input";
 import { productImage } from "../../../media/photo-path";
+import { MoneyInput } from "../../../money-input";
 import { CategoryPicker } from "../category-picker";
 import { ProposalProgress } from "./progress";
 import { proposalSteps } from "./steps";
@@ -21,11 +22,11 @@ const saveLabel = {
 };
 const limits: Record<string, number> = { name: 160, description: 2500, reason: 500 };
 const numeric: Record<string, string> = {
-  priceCop: "[1-9][0-9]{0,9}", onHand: "(0|[1-9][0-9]{0,5})",
+  onHand: "(0|[1-9][0-9]{0,5})",
 };
 
 const placeholders: Record<string, string> = {
-  priceCop: "120000", reason: "Explica el motivo en al menos 10 caracteres.",
+  reason: "Explica el motivo en al menos 10 caracteres.",
 };
 
 export function ProposalForm({ context, previous, initial, saved, categories, selectedCategory, photoId }: {
@@ -47,7 +48,6 @@ export function ProposalForm({ context, previous, initial, saved, categories, se
   const publishedPhoto = productImage(previous?.imageKey ?? null);
   const photo = usePhoto(photoId ? "/media/borradores/" + photoId : publishedPhoto, publishedPhoto);
   const isPrice = context.kind === "SOL-03";
-  const price = Number(values.priceCop);
   return <form action={editsDetails ? data => action(photo.attach(data)) : action} className={catalog.proposalForm}>
     {!immediate && <ProposalProgress current={0} steps={steps} />}
     {immediate && context.kind !== "SOL-13" && <p className={catalog.saved}>Se actualizará en la tienda al guardar.</p>}
@@ -69,20 +69,22 @@ export function ProposalForm({ context, previous, initial, saved, categories, se
             setChanged(true);
             setValues(current => ({ ...current, category }));
           }} />;
+        function change(value: string) {
+          setChanged(true);
+          setValues(current => ({ ...current, [name]: value }));
+        }
+        if (name === "priceCop") return <label key={name}>{isPrice ? "Nuevo precio en COP" : fieldLabel(name)}
+          <MoneyInput name={name} value={values[name] ?? ""} onValueChange={change} placeholder="120.000" maxDigits={10} required />
+        </label>;
         const props = {
           name, value: values[name] ?? "", required: true, maxLength: limits[name] ?? 12,
-          onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-            setChanged(true);
-            const value = event.target.value;
-            setValues(current => ({ ...current, [name]: value }));
-          },
+          onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(event.target.value),
         };
-        return <label key={name}>{name === "priceCop" && isPrice ? "Nuevo precio en COP" : fieldLabel(name)}
+        return <label key={name}>{fieldLabel(name)}
           {name === "description" || name === "reason" ? <textarea {...props} placeholder={placeholders[name]} minLength={10} rows={3} />
             : <input {...props} inputMode={numeric[name] ? "numeric" : undefined}
                 minLength={numeric[name] ? undefined : 2} pattern={numeric[name]}
                 placeholder={placeholders[name]} />}
-          {name === "priceCop" && price > 0 && <small>{money(price)} COP</small>}
         </label>;
       })}
       {state.error && <p className={styles.error} role="alert">{state.error}</p>}

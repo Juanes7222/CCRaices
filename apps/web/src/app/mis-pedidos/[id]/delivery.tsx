@@ -19,10 +19,11 @@ export function Delivery({ order }: { order: OrderDetail }) {
   const approved = order.status === "payment_approved";
   const events = order.fulfillmentEvents;
   const current = events[0];
-  const shipment = events.find(event => event.shipment)?.shipment;
-  const latest = current?.shipmentUpdates?.[0];
+  const dispatch = events.find(event => event.stage === "shipped");
+  const shipment = dispatch?.shipment;
+  const latest = dispatch?.shipmentUpdates?.[0];
   const history = latest
-    ? [{ ...current, shipmentUpdates: current.shipmentUpdates?.slice(1) }, ...events.slice(1)]
+    ? events.map(event => event === dispatch ? { ...event, shipmentUpdates: dispatch.shipmentUpdates?.slice(1) } : event)
     : events;
   const place = order.municipality === order.department ? order.municipality : `${order.municipality}, ${order.department}`;
 
@@ -34,8 +35,9 @@ export function Delivery({ order }: { order: OrderDetail }) {
       </div>
       <Milestones label="Etapas del envío" steps={milestones} current={milestones.findIndex(step => step.stage === current?.stage)} />
       {latest && <div className={styles.update}>
-        <strong>Última novedad</strong> <time dateTime={latest.createdAt}>{date.format(new Date(latest.createdAt))}</time>
-        <p>{latest.note}</p>
+        <strong>{current?.stage === "delivered" ? "Última novedad antes de la entrega" : "Última novedad"}</strong>
+        <time dateTime={latest.createdAt}>{date.format(new Date(latest.createdAt))}</time>
+        <p className="fulfillment-update">{latest.note}</p>
       </div>}
     </> : <h2>Entrega</h2>}
     <div className={styles.carrier}>

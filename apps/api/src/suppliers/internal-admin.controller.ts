@@ -135,6 +135,14 @@ export class InternalAccessController {
     return downloadPrivateDocument(await this.catalog.refundReceipt(request.customer, id));
   }
 
+  @Get("cases/pqrs/:id/return-evidence/:attachmentId")
+  @UseGuards(InternalSessionGuard)
+  @Header("Cache-Control", "private, no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  async returnEvidence(@Req() request: CustomerRequest, @Param("id") id: string, @Param("attachmentId") attachmentId: string) {
+    return downloadPrivateDocument(await this.catalog.returnEvidence(request.customer, id, attachmentId));
+  }
+
   @Get("notifications")
   @UseGuards(InternalSessionGuard)
   @Header("Cache-Control", "private, no-store")

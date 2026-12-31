@@ -24,6 +24,10 @@ interface InboxEntry<TDate> {
   escalated: boolean;
   dueAt: TDate | null;
   alert: DeadlineAlert | null;
+  returnOrder?: string | null;
+  returnProduct?: string | null;
+  returnStore?: string | null;
+  returnStage?: "review" | "rejected" | "received" | "approved" | "refunded" | null;
 }
 
 export type InternalInboxEntry<TDate = string> = InboxEntry<TDate> & (
@@ -36,6 +40,8 @@ export type InternalInboxEntry<TDate = string> = InboxEntry<TDate> & (
 export interface InternalInbox {
   entries: InternalInboxEntry[];
   canReadPqrs: boolean;
+  pqrsRestriction: "permission" | "profile" | null;
+  counts: { all: number; returns: number; overdue: number; soon: number; escalated: number };
   sources: InboxSource[];
   hasMore: boolean;
   canFileInternalRequest: boolean;
@@ -68,6 +74,14 @@ export interface InternalCaseDetail {
   events: CaseEvent[];
   canAttachWorkEvidence?: boolean;
   returnReview?: PqrsReturnReview | null;
+  returnSubmission?: {
+    name: string;
+    description: string;
+    orderId: string | null;
+    store: string | null;
+    product: string | null;
+    attachments: CaseEvidence[];
+  };
   filing?: {
     type: InternalRequestType;
     description: string;

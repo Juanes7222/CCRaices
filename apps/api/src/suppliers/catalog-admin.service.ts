@@ -18,7 +18,7 @@ import { fileInternalRequest, internalRequestEvidence, internalRequestOptions } 
 import { recordRequestWork } from "./internal-request-work";
 import { advanceReturn, decideOrderReturn, internalRefundReceipt } from "../support/pqrs-returns";
 import type { UploadedDocument } from "../uploads/private-document";
-import { readInternalCase, updateInternalCase } from "./internal-case-management";
+import { readInternalCase, readReturnEvidence, updateInternalCase } from "./internal-case-management";
 import { countUnreadCaseNotifications, markCaseNotificationRead, readCaseNotifications } from "./internal-notifications";
 import { documentDownload, reviewDocument } from "./supplier-documents";
 import { decideCatalog, publish, replaceCatalogVersion } from "./review-catalog";
@@ -154,6 +154,10 @@ export class CatalogAdminService implements OnApplicationShutdown {
 
   async internalCase(customer: CustomerProfile, source: string, id: string) {
     return readInternalCase(await supplierDemoDatabase(this.db), customer, source, id);
+  }
+
+  async returnEvidence(customer: CustomerProfile, caseId: string, attachmentId: string) {
+    return readReturnEvidence(await supplierDemoDatabase(this.db), customer, caseId, attachmentId);
   }
 
   async changeInternalCase(customer: CustomerProfile, source: string, id: string, body: unknown) {

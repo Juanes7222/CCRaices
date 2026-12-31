@@ -36,6 +36,11 @@
 .info small { font-size: 13px; }
 .status { min-height: 28px; padding: 4px 10px; font-size: 13px; color: var(--workshop); background: var(--linen); border-radius: 16px; }
 .status svg { width: 15px; height: 15px; }
+.latest { margin-top: 14px; padding: 10px 13px; border-radius: 9px; background: var(--paper); font-size: 14px; }
+.latest > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.latest strong { color: var(--workshop); }
+.latest time { font-size: 13px; }
+.latest p { margin-top: 3px; color: var(--muted); }
 .item > ol { margin-block: 21px 12px; }
 .actions { margin-top: 6px; gap: 4px 12px; }
 .actions a { background: var(--paper); }

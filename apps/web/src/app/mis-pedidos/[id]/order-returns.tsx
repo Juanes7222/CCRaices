@@ -44,13 +44,32 @@ function ReturnDetails({ request, product }: { request: OrderReturnRequest; prod
   </details>;
 }
 
+function returnSummary(request: OrderReturnRequest) {
+  const { decision, progress, status, createdAt } = request;
+  if (progress.refund) return { label: "Fecha del reembolso", at: progress.refund.confirmedAt };
+  if (progress.receivedAt) return { label: "Producto recibido", at: progress.receivedAt, next: "Falta confirmar el reembolso." };
+  if (decision?.outcome === "approved") return {
+    label: "Devolución aprobada", at: decision.decidedAt, next: "Atención aún debe confirmar la recepción del producto.",
+  };
+  if (decision) return { label: "Devolución rechazada", at: decision.decidedAt };
+  return {
+    label: "Solicitud recibida", at: createdAt,
+    next: status === "filed" ? "Atención aún debe revisar la solicitud." : undefined,
+  };
+}
+
 function ReturnItem({ orderId, request, product }: { orderId: string; request: OrderReturnRequest; product?: ProductLine }) {
   const { label, Icon } = returnStatus(request);
   const { receivedAt, refund } = request.progress;
+  const latest = returnSummary(request);
   return <li className={styles.item}>
     <div className={styles.info}>
       <OrderProduct line={product}><small>{request.reference}</small></OrderProduct>
       <span className={styles.status}><Icon aria-hidden />{label}</span>
+    </div>
+    <div className={styles.latest}>
+      <div><strong>{latest.label}</strong><time dateTime={latest.at}>{date.format(new Date(latest.at))}</time></div>
+      {latest.next && <p>{latest.next}</p>}
     </div>
     {request.decision?.outcome === "approved" && <Milestones label="Avance de la devolución"
       current={refund ? 2 : receivedAt ? 1 : 0} steps={[

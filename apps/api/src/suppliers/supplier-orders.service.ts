@@ -8,6 +8,7 @@ import {
   readShipmentUpdate, shipmentUpdateFields,
 } from "../orders/fulfillment";
 import { databaseTime, lockStoreCheckout } from "../orders/order-state";
+import { pqrsSummaryFields, summarizePqrs } from "../support/pqrs-summary";
 import { scanUpload } from "../uploads/scan";
 import { lockSupplierAccount, supplierDemoDatabase } from "./supplier-access";
 import { salesReport } from "./sales-report";
@@ -157,6 +158,17 @@ export class SupplierOrdersService {
           ...fulfillmentDetailFields,
           shipmentRecords: { select: { kind: true, actualCostCop: true, name: true, createdAt: true } },
         } },
+        pqrsCases: {
+          where: { kind: "return", orderLineId: { not: null } },
+          orderBy: [{ createdAt: "desc" }, { number: "desc" }],
+          select: {
+            ...pqrsSummaryFields,
+            orderLine: { select: { nameSnapshot: true, variantSnapshot: true } },
+            activities: { where: { returnOutcome: { not: null } }, orderBy: { revision: "desc" }, take: 1,
+              select: { returnOutcome: true, createdAt: true } },
+            returnProgress: { select: { step: true, createdAt: true } },
+          },
+        },
         order: { select: { createdAt: true, lines: {
           orderBy: [{ skuSnapshot: "asc" }, { id: "asc" }],
           select: { skuSnapshot: true, nameSnapshot: true, variantSnapshot: true, unitPriceCop: true, quantity: true },
@@ -166,6 +178,7 @@ export class SupplierOrdersService {
     if (!row) throw new NotFoundException("Pedido no encontrado.");
     const { department, municipality, carrier } = row.shippingQuote.snapshot as unknown as ShippingQuote;
     const records = row.fulfillmentEvents.find(event => event.stage === "shipped")?.shipmentRecords ?? [];
+    const actualCost = records.find(record => record.kind === "actual_cost");
     const file = (kind: ShipmentFileKind) => {
       const record = records.find(item => item.kind === kind);
       return record?.name ? { name: record.name, createdAt: record.createdAt.toISOString() } : null;
@@ -178,8 +191,17 @@ export class SupplierOrdersService {
         price: Number(line.unitPriceCop), count: line.quantity,
       })),
       fulfillmentEvents: row.fulfillmentEvents.map(readFulfillmentEvent),
+      returnRequests: row.pqrsCases.map(item => ({
+        ...summarizePqrs(item),
+        product: [item.orderLine?.nameSnapshot, item.orderLine?.variantSnapshot].filter(Boolean).join(", "),
+        outcome: item.activities[0]?.returnOutcome ?? null,
+        decidedAt: item.activities[0]?.createdAt.toISOString() ?? null,
+        receivedAt: item.returnProgress.find(event => event.step === "received")?.createdAt.toISOString() ?? null,
+        refundedAt: item.returnProgress.find(event => event.step === "refunded")?.createdAt.toISOString() ?? null,
+      })),
       shipmentRecords: {
-        actualCostCop: records.find(record => record.kind === "actual_cost")?.actualCostCop?.toNumber() ?? null,
+        actualCostCop: actualCost?.actualCostCop?.toNumber() ?? null,
+        actualCostRecordedAt: actualCost?.createdAt.toISOString() ?? null,
         carrierReceipt: file("carrier_receipt"), deliveryEvidence: file("delivery_evidence"),
       },
     };

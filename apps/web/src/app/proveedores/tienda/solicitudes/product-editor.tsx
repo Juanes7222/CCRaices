@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, type ComponentProps } from "react";
 import { CategoryPicker } from "../category-picker";
 import { PhotoInput, usePhoto } from "../../../media/photo-input";
+import { MoneyInput } from "../../../money-input";
 import { fieldNames } from "../request-fields";
 import { saveCatalogRequest } from "./actions";
 import type { ProposalForm } from "./forms";
@@ -57,23 +58,21 @@ export function ProductEditor({ context, categories, step, initial, saved, photo
     const value = values[key] ?? "";
     const error = errorFor(key);
     const decimal = unit === "kg" || unit === "cm";
-    const props = {
-      id: key, name: key, value, placeholder, required: true, maxLength: max,
+    const inputProps = {
+      id: key, name: key, value, placeholder, required: true,
       "aria-invalid": !!error, "aria-describedby": error ? key + "-error" : undefined,
       "aria-label": unit ? label + " en " + unit : undefined,
-      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        let text = event.target.value;
-        if (decimal) text = text.replace(",", ".");
-        if (key === "priceCop") {
-          text = text.trim().replace(/^\$\s*/, "");
-          if (/^\d{1,3}(\.\d{3})+$/.test(text)) text = text.replaceAll(".", "");
-        }
-        change(key, text);
-      },
       onFocus: () => setFocus(key),
       onBlur: () => {
         setFocus("");
         if (value && !touched.includes(key)) setTouched(previous => [...previous, key]);
+      },
+    };
+    const props = {
+      ...inputProps, maxLength: max,
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const text = event.target.value;
+        change(key, decimal ? text.replace(",", ".") : text);
       },
     };
     return <div className={s.field}>
@@ -84,8 +83,10 @@ export function ProductEditor({ context, categories, step, initial, saved, photo
       </div>
       {multiline ? <textarea {...props} rows={3} /> :
         <div className={key === "sku" ? s.withAction : s.input}>
-          <input {...props} inputMode={decimal ? "decimal" : unit ? "numeric" : undefined}
-            autoComplete="off" spellCheck={key === "sku" ? false : undefined} />
+          {key === "priceCop"
+            ? <MoneyInput {...inputProps} onValueChange={value => change(key, value)} maxDigits={10} />
+            : <input {...props} inputMode={decimal ? "decimal" : unit ? "numeric" : undefined}
+                autoComplete="off" spellCheck={key === "sku" ? false : undefined} />}
           {unit && <span aria-hidden>{unit}</span>}
           {key === "sku" && <button type="button" onClick={() => change("sku", suggestSku(values.name ?? "", context.id))}>
             Sugerir
@@ -130,7 +131,7 @@ export function ProductEditor({ context, categories, step, initial, saved, photo
         </>}
         {current === 1 && <>
           <div className={s.pair}>
-            {field("priceCop", "Precio de venta", "120000", { unit: "COP", help: "Precio por unidad en pesos colombianos, sin decimales. El envío se calcula aparte." })}
+            {field("priceCop", "Precio de venta", "120.000", { unit: "COP", help: "Precio por unidad en pesos colombianos, sin decimales. El envío se calcula aparte." })}
             {field("onHand", "Inventario", "12", { unit: "unid.", help: "Unidades físicas que tienes en la tienda. Si escribes 0, el producto quedará agotado." })}
           </div>
           <div>

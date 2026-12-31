@@ -90,7 +90,7 @@ test("La central gestiona expedientes y notifica al responsable con los permisos
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(admin + "/central?q=" + encodeURIComponent(tag));
-    await page.getByRole("link", { name: "Gestionar expediente " + identifiers.application }).click();
+    await page.locator(`a[href="/central/application/${identifiers.application}"]`).click();
     await expect(page.getByRole("heading", { name: tag + " Taller" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
     const tracking = page.getByRole("region", { name: "Seguimiento" });

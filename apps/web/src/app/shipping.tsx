@@ -15,6 +15,7 @@ import { StoreLink } from "./store-link";
 import { loadCustomerAddresses } from "./address-actions";
 import { deliveryLocality, emptyAddress } from "./delivery-address";
 import { DeliveryAddressFields } from "./delivery-address-fields";
+import { MoneyInput } from "./money-input";
 
 const carriers: Record<Carrier, string> = {
   "Servientrega": "https://www.servientrega.com/wps/portal/cotizador",
@@ -234,7 +235,7 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
               <label>Ancho (cm)<input type="number" name="width" min="0.01" step="0.01" max="10000" /></label>
               <label>Alto (cm)<input type="number" name="height" min="0.01" step="0.01" max="10000" /></label>
               <label>Bultos<input type="number" name="parcels" min="1" max="9999" /></label>
-              <label>Valor declarado (COP)<input type="number" name="declaredCop" min="1" max="999999999999" /></label>
+              <label>Valor declarado (COP)<MoneyInput name="declaredCop" /></label>
             </div>
           </details>
           <details className="explanation">
@@ -249,7 +250,7 @@ function ShippingForm({ shop, group, customerId, onConfirming, onConfirmed }: Co
             </div>
           </details>
           <div className="shipment-fields" key={freightKey}>
-            <label>Valor cotizado (COP)<input type="number" name="freightCop" min="1" max="999999999999" step="1" required /></label>
+            <label>Valor cotizado (COP)<MoneyInput name="freightCop" required /></label>
             <label>Referencia de la cotización (opcional)<input name="carrierReference" maxLength={120} /></label>
           </div>
           <small>Ingresa el valor que muestra el cotizador. Si cambias los datos del envío, vuelve a cotizar.</small>

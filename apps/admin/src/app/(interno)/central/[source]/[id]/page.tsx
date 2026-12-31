@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarCheck, CalendarClock, Chec
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { panelRequest } from "../../../../api";
-import { centralPath, deadlineInput, deadlineLabels, deadlineTime, detailUrl, sourceLabels, statuses, statusLabel } from "../../filters";
+import { centralPath, deadlineInput, deadlineLabels, deadlineTime, originalDetailUrl, sourceLabels, statuses, statusLabel } from "../../filters";
 import { CaseForm, Reference, ReturnDecisionForm, ReturnProgressForm, Tracking } from "./form";
 import { DocumentPreview } from "../../../postulaciones/[id]/document-preview";
 import s from "./management.module.css";
@@ -25,9 +25,9 @@ const workLabels = {
 } as const satisfies Record<InternalRequestWorkAction, { title: string; status: keyof typeof statuses.internal }>;
 const historyRoles = { a1: "A1", a2: "A2", employee: "Empleado" };
 
-function EvidenceList({ id, files }: { id: string; files: CaseEvidence[] }) {
+function EvidenceList({ basePath, files }: { basePath: string; files: CaseEvidence[] }) {
   return <ul>{files.map(file => {
-    const href = `/evidencias/${id}/${file.id}`;
+    const href = `${basePath}/${file.id}`;
     return <li className="document-links" key={file.id}>
       <DocumentPreview name={file.name} metadata={`${Math.ceil(file.byteSize / 1024)} KB`} href={href + previewQuery} />
       <a className="document-download" href={href} download>Descargar {file.name}</a>
@@ -69,7 +69,7 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
     if (result.status === 404) notFound();
     return <><Link href={centralPath} className="return">Volver a la central</Link><p role="alert">{result.error}</p></>;
   }
-  const { entry, revision, pqrsRevision, responsibleId, actions, candidates, events, filing, canAttachWorkEvidence, returnReview } = result.data;
+  const { entry, revision, pqrsRevision, responsibleId, actions, candidates, events, filing, canAttachWorkEvidence, returnReview, returnSubmission } = result.data;
   const form = { source, id, revision, pqrsRevision };
   const schedule = events.find(event => event.action === "schedule");
   const scheduledTime = schedule && "scheduledAt" in schedule ? schedule.scheduledAt : null;
@@ -81,8 +81,11 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
   return <article className={s.case}>
     <nav aria-label="Expediente" className={s.links}>
       <Link href={centralPath}><ArrowLeft aria-hidden />Volver a la central</Link>
-      {entry.source !== "internal" && <Link href={detailUrl(entry)} prefetch={false} className={s.original}>
-        Abrir expediente original<ArrowUpRight aria-hidden />
+      {entry.returnStage ? <Link href={centralPath + "?tipo=devolucion"} className={s.original}>
+        Ver devoluciones
+      </Link> : entry.source !== "internal" && <Link href={originalDetailUrl(entry)} prefetch={false} className={s.original}>
+        {entry.source === "catalog" ? "Abrir revisión de catálogo" : entry.source === "pqrs" ? "Abrir central de PQRS" : "Abrir postulación"}
+        <ArrowUpRight aria-hidden />
       </Link>}
     </nav>
     <div className={s.sheet}>
@@ -107,6 +110,25 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
         </div>
       </header>
       <div className={s.layout}>
+        {returnSubmission && <section className={s.filing} aria-labelledby="return-submission">
+          <h2 id="return-submission">Datos de la devolución</h2>
+          <dl className="facts">
+            {returnSubmission.orderId && <div><dt>Pedido</dt><dd title={returnSubmission.orderId}>#{returnSubmission.orderId.slice(0, 8).toUpperCase()}</dd></div>}
+            {returnSubmission.store && <div><dt>Tienda</dt><dd>{returnSubmission.store}</dd></div>}
+            {returnSubmission.product && <div><dt>Producto</dt><dd>{returnSubmission.product}</dd></div>}
+            <div><dt>Solicitante</dt><dd>{returnSubmission.name}</dd></div>
+          </dl>
+          <section aria-label="Motivo de la solicitud">
+            <h3>Motivo de la solicitud</h3>
+            <p className={s.reason}>{returnSubmission.description}</p>
+          </section>
+          <section aria-label="Evidencia del cliente">
+            <h3>Evidencia del cliente</h3>
+            {returnSubmission.attachments.length > 0
+              ? <EvidenceList basePath={`/devoluciones/${id}/evidencia`} files={returnSubmission.attachments} />
+              : <p>El cliente no adjuntó archivos.</p>}
+          </section>
+        </section>}
         {filing && <section className={s.filing} aria-label="Radicación">
           <h2>Radicación</h2>
           <dl className="facts">
@@ -120,10 +142,33 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
           {entry.status === "approved" && filing.type.category.requiresAdminApproval && <p>Ejecución del trámite pendiente.</p>}
           {filing.evidence.length > 0 && <section aria-label="Evidencias">
             <h3>Evidencias</h3>
-            <EvidenceList id={entry.id} files={filing.evidence} />
+            <EvidenceList basePath={`/evidencias/${entry.id}`} files={filing.evidence} />
           </section>}
         </section>}
         <aside className={s.side} aria-label="Gestión del expediente">
+          {returnReview && <section className={s.returnReview} aria-labelledby="case-return">
+            <h2 id="case-return">Decisión de devolución</h2>
+            {returnReview.decision ? <>
+              <p><strong>{workflow.returnOutcome[returnReview.decision.outcome]}</strong></p>
+              <p>{returnReview.decision.actor} · <time dateTime={returnReview.decision.decidedAt}>{timestamp(returnReview.decision.decidedAt)}</time></p>
+              <p className={s.reason}>{returnReview.decision.reason}</p>
+            </> : returnReview.canDecide && pqrsRevision !== null
+              ? <ReturnDecisionForm id={id} revision={pqrsRevision} requestId={randomUUID()} key={pqrsRevision} />
+              : <p>La decisión no está disponible para este expediente con tu acceso actual.</p>}
+          </section>}
+          {returnReview?.decision?.outcome === "approved" && <section className={s.returnReview} aria-labelledby="return-progress">
+            <h2 id="return-progress">Avance de la devolución</h2>
+            {returnReview.progress.receivedAt ? <p>Producto recibido · <time dateTime={returnReview.progress.receivedAt}>
+              {timestamp(returnReview.progress.receivedAt)}
+            </time></p> : <p>Pendiente de recepción</p>}
+            {returnReview.progress.refund ? <>
+              <p>Reembolso confirmado · <time dateTime={returnReview.progress.refund.confirmedAt}>
+                {timestamp(returnReview.progress.refund.confirmedAt)}
+              </time></p>
+              <a className="return" href={`/devoluciones/${id}/comprobante`}>Descargar comprobante de reembolso</a>
+            </> : <p>Reembolso pendiente</p>}
+            {returnReview.nextStep && <ReturnProgressForm id={id} requestId={randomUUID()} step={returnReview.nextStep} key={returnReview.nextStep} />}
+          </section>}
           <Tracking {...form} key={id} rows={[
             { action: "assign", value: entry.responsible ?? "Sin asignar",
               editor: actions.includes("assign") && <label>Responsable
@@ -151,27 +196,6 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
           {scheduledTime && <p className={s.scheduled}>Fecha programada
             <time dateTime={scheduledTime}>{timestamp(scheduledTime)}</time>
           </p>}
-          {returnReview && (returnReview.decision || returnReview.canDecide) && <section className={s.returnReview} aria-labelledby="case-return">
-            <h2 id="case-return">Decisión de devolución</h2>
-            {returnReview.decision ? <>
-              <p><strong>{workflow.returnOutcome[returnReview.decision.outcome]}</strong></p>
-              <p>{returnReview.decision.actor} · <time dateTime={returnReview.decision.decidedAt}>{timestamp(returnReview.decision.decidedAt)}</time></p>
-              <p className={s.reason}>{returnReview.decision.reason}</p>
-            </> : pqrsRevision !== null && <ReturnDecisionForm id={id} revision={pqrsRevision} requestId={randomUUID()} key={pqrsRevision} />}
-          </section>}
-          {returnReview?.decision?.outcome === "approved" && <section className={s.returnReview} aria-labelledby="return-progress">
-            <h2 id="return-progress">Avance de la devolución</h2>
-            {returnReview.progress.receivedAt ? <p>Producto recibido · <time dateTime={returnReview.progress.receivedAt}>
-              {timestamp(returnReview.progress.receivedAt)}
-            </time></p> : <p>Pendiente de recepción</p>}
-            {returnReview.progress.refund ? <>
-              <p>Reembolso confirmado · <time dateTime={returnReview.progress.refund.confirmedAt}>
-                {timestamp(returnReview.progress.refund.confirmedAt)}
-              </time></p>
-              <a className="return" href={`/devoluciones/${id}/comprobante`}>Descargar comprobante de reembolso</a>
-            </> : <p>Reembolso pendiente</p>}
-            {returnReview.nextStep && <ReturnProgressForm id={id} requestId={randomUUID()} step={returnReview.nextStep} key={returnReview.nextStep} />}
-          </section>}
           {hasWork && <section aria-label="Actuaciones" className={s.work} key={`${revision}-${pqrsRevision}`}>
             {actions.includes("authorize") && <CaseForm {...form} action="authorize" label="Autorización administrativa">
               <label>Decisión
@@ -218,7 +242,7 @@ export default async function CaseManagement({ params }: { params: Promise<{ sou
                 </p>
                 {event.reason && <p className={s.reason}>{event.reason}</p>}
                 {"scheduledAt" in event && event.scheduledAt && <p>Programada para <time dateTime={event.scheduledAt}>{timestamp(event.scheduledAt)}</time></p>}
-                {"evidence" in event && event.evidence.length > 0 && <EvidenceList id={entry.id} files={event.evidence} />}
+                {"evidence" in event && event.evidence.length > 0 && <EvidenceList basePath={`/evidencias/${entry.id}`} files={event.evidence} />}
               </li>;
             })}
             <li>

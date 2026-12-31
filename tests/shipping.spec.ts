@@ -87,13 +87,25 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await town.selectOption("05266");
   await dialog.getByText("Medidas, bultos y valor declarado").click();
   await dialog.getByLabel("Largo (cm)").fill("45");
+  const declared = dialog.getByLabel("Valor declarado (COP)");
+  await declared.pressSequentially("10000");
+  await expect(declared).toHaveValue("10.000");
+  await declared.press("Home");
+  await declared.press("ArrowRight");
+  await declared.press("2");
+  await expect(declared).toHaveValue("120.000");
   await freight.fill(String(freightCop));
   await button("Revisar total").click();
   await expect(dialog.getByRole("alert")).toContainText("tres medidas");
   await dialog.getByLabel("Ancho (cm)").fill("20");
   await dialog.getByLabel("Alto (cm)").fill("17");
   await expect(freight).toHaveValue("");
-  await freight.fill(String(freightCop));
+  await freight.fill(cop(freightCop));
+  await expect(freight).toHaveValue(cop(freightCop));
+  expect(await freight.evaluate((input: HTMLInputElement) => {
+    const data = new FormData(input.form!);
+    return { freight: data.get("freightCop"), declared: data.get("declaredCop") };
+  })).toEqual({ freight: String(freightCop), declared: "120000" });
   await reference.fill(carrierReference);
   await button("Revisar total").click();
   await expect(dialog.locator(".shipment-summary")).toContainText(cop(subtotal + freightCop));
@@ -103,12 +115,14 @@ test("LOG-01/02/03 Cotizar dos bolsos sin mezclar el carrito", async ({ page, co
   await expect(dialog.getByRole("heading", { name: "Envigado, Antioquia" })).toBeVisible();
   await dialog.getByText("Datos de la cotización").click();
   await expect(dialog).toContainText("45 × 20 × 17 cm");
+  await expect(dialog.getByText("Valor declarado", { exact: true }).locator("xpath=following-sibling::dd[1]"))
+    .toHaveText("$ 120.000 COP");
   await expect(dialog.getByText(carrierReference, { exact: true })).toBeVisible();
   await button("Editar envío").click();
   await expect(currentStep).toContainText("Envío");
   await expect(address).toHaveValue(addressLine);
   await expect(town).toHaveValue("05266");
-  await expect(freight).toHaveValue(String(freightCop));
+  await expect(freight).toHaveValue(cop(freightCop));
   for (const change of [
     () => address.fill("Carrera de prueba 30 # 40-50"),
     () => town.selectOption("05001"),

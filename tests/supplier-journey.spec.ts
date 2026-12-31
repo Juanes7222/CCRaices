@@ -275,6 +275,7 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       await button(supplier, "Guardar y continuar").click();
 
       await field(supplier, "Precio de venta en COP").fill("75000");
+      await expect(field(supplier, "Precio de venta en COP")).toHaveValue("75.000");
       await field(supplier, "Inventario en unid.").fill("2");
       await button(supplier, "1 día hábil").click();
       await button(supplier, "Guardar y continuar").click();
@@ -503,6 +504,7 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       const records = supplier.getByRole("region", { name: "Costo y soportes del envío" });
       await expect(field(records, "Costo real del envío (COP)")).toHaveValue("");
       await field(records, "Costo real del envío (COP)").fill("28400");
+      await expect(field(records, "Costo real del envío (COP)")).toHaveValue("28.400");
       await field(records, "Comprobante de la transportadora").setInputFiles({ name: "recibo.pdf", mimeType: "application/pdf", buffer: pdf });
       await button(records, "Guardar datos del envío").click();
       await expect(link(records, "Descargar recibo.pdf")).toBeVisible();
@@ -723,6 +725,11 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       const receipt = returns.getByRole("listitem").filter({ hasText: reference });
       await expect(receipt).toContainText(product);
       await expect(receipt.getByText("Radicada", { exact: true })).toBeVisible();
+      await supplier.goto(web + "/proveedores/pedidos/" + orderId);
+      const storeReturn = supplier.getByRole("region", { name: "Devoluciones" }).getByRole("listitem").filter({ hasText: reference });
+      await expect(storeReturn).toContainText(product);
+      await expect(storeReturn).toContainText("Pendiente de revisión por Atención");
+      await expect(storeReturn).not.toContainText(fixture.description);
 
       const { id: caseId } = await db.pqrsCase.findUniqueOrThrow({ where: { number: BigInt(reference.slice(4)) }, select: { id: true } });
       const staffToken = randomBytes(32).toString("hex");
@@ -813,7 +820,17 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
           headers: panelHeaders, data: { requestId: randomUUID(), step: "received" },
         })).status()).toBe(403);
         const centralCaseUrl = `${admin}/central/pqrs/${secondId}`;
-        await reviewer.goto(centralCaseUrl);
+        await reviewer.goto(admin + "/central");
+        await link(reviewer, "Devoluciones").click();
+        await select(reviewer, "Estado").selectOption("return:review");
+        await reviewer.getByRole("searchbox").fill("#" + orderId.slice(0, 8).toUpperCase());
+        await button(reviewer, "Filtrar").click();
+        await expect(reviewer).toHaveURL(/estado=return%3Areview/);
+        await expect(reviewer.getByRole("link").filter({ hasText: reference })).toHaveCount(0);
+        await reviewer.getByRole("link").filter({ hasText: secondReference }).click();
+        await expect(reviewer).toHaveURL(centralCaseUrl);
+        await expect(link(reviewer, "Ver devoluciones")).toHaveAttribute("href", "/central?tipo=devolucion");
+        await expect(reviewer.getByRole("region", { name: "Datos de la devolución" })).toContainText(fixture.description);
         await expect(reviewer.getByRole("form", { name: "Decidir devolución" })).toHaveCount(0);
         await db.internalStaffAccess.update({ where: { customerId: reviewerId }, data: { permissions: ["pqrs.read", "pqrs.decide_return"] } });
         await reviewer.reload();
@@ -874,6 +891,9 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
           headers: staffHeaders, data: { requestId: randomUUID(), step: "refunded", receiptName },
         })).status()).toBe(400);
         await reviewer.goto(`${admin}/central/pqrs/${caseId}`);
+        const evidenceLink = await link(reviewer, "Descargar evidencia.pdf").getAttribute("href");
+        expect(await (await reviewer.request.get(admin + evidenceLink)).body()).toEqual(evidence);
+        expect((await request.get(admin + evidenceLink)).status()).toBe(401);
         await field(progress, "Comprobante del reembolso").setInputFiles(file);
         await button(progress, "Confirmar reembolso").click();
         await expect(progress.getByText(/Reembolso confirmado/)).toBeVisible();

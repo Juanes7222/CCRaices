@@ -199,6 +199,13 @@
 .detail h2 svg, .carrier svg, .orders svg { color: var(--cognac); }
 .panel { border-top: 1px solid var(--border); padding: 24px 0; overflow-wrap: anywhere; }
 .panel address { font-style: normal; line-height: 1.6; }
+.returns { display: grid; gap: 12px; }
+.returns li { padding: 16px; background: var(--paper); border: 1px solid var(--border); border-radius: 12px; }
+.returns li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-top: 10px; font-size: 14px; }
+.returns time, .shipmentRecords time { font-size: 13px; color: var(--muted); }
+.returns p, .shipmentRecords summary { margin-top: 12px; color: var(--cognac); font-size: 14px; font-weight: 620; }
+.shipmentRecords summary { cursor: pointer; padding-block: 10px; }
+.title :global(.fulfillment-badge)[data-status="delivered"] { background: var(--linen); color: var(--walnut); }
 .carrier { margin-top: 12px; color: var(--muted); }
 .lines li { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; }
 .lines img { border-radius: 8px; width: 68px; height: 68px; object-fit: cover; }

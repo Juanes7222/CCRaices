@@ -120,6 +120,20 @@ async function caseEvents(tx: Tx, key: ReturnType<typeof caseKey>): Promise<Case
   }))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+async function returnSubmission(tx: Tx, id: string) {
+  type Submission = NonNullable<InternalCaseDetail["returnSubmission"]>;
+  const [submission] = await tx.$queryRaw<Omit<Submission, "attachments">[]>`
+    SELECT name, description, order_id AS "orderId", store, nullif(concat_ws(', ', product, nullif(variant, '')), '') AS product
+    FROM public.internal_return_submissions WHERE id = ${id}::uuid
+  `;
+  if (!submission) throw new NotFoundException("Devolución no encontrada.");
+  const attachments = await tx.$queryRaw<Submission["attachments"]>`
+    SELECT id, name, byte_size AS "byteSize" FROM public.internal_return_evidence
+    WHERE case_id = ${id}::uuid ORDER BY position
+  `;
+  return { ...submission, attachments };
+}
+
 export async function readInternalCase(db: DB, actor: CustomerProfile, source: string, id: string): Promise<InternalCaseDetail> {
   const key = caseKey(source, id);
   return db.$transaction(async tx => {
@@ -139,8 +153,25 @@ export async function readInternalCase(db: DB, actor: CustomerProfile, source: s
     return { entry: serializeEntry(row), revision: row.revision, pqrsRevision: row.pqrsRevision,
       responsibleId: row.responsibleId, actions: allowed, candidates, events: await caseEvents(tx, key),
       returnReview: pqrs ? returnReview(pqrs, hasPermission(access, "pqrs.decide_return")) : undefined,
+      returnSubmission: pqrs ? await returnSubmission(tx, id) : undefined,
       filing: key.source === "internal" ? await internalFiling(tx, id) : undefined,
       canAttachWorkEvidence: key.source === "internal" && hasPermission(access, "requests.attach") };
+  }, { isolationLevel: "RepeatableRead" });
+}
+
+export async function readReturnEvidence(db: DB, actor: CustomerProfile, caseId: string, attachmentId: string) {
+  if (!z.uuid().safeParse(caseId).success || !z.uuid().safeParse(attachmentId).success) {
+    throw new NotFoundException("Evidencia no encontrada.");
+  }
+  return db.$transaction(async tx => {
+    await requireInternalPermission(tx, actor, "pqrs.read");
+    await pqrsIdentity(tx, "pqrs", actor);
+    const [file] = await tx.$queryRaw<{ name: string; byteSize: number; content: Uint8Array }[]>`
+      SELECT name, byte_size AS "byteSize", content FROM public.internal_return_evidence
+      WHERE id = ${attachmentId}::uuid AND case_id = ${caseId}::uuid
+    `;
+    if (!file) throw new NotFoundException("Evidencia no encontrada.");
+    return file;
   }, { isolationLevel: "RepeatableRead" });
 }
 

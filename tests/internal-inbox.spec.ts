@@ -88,8 +88,8 @@ test("La central reúne expedientes originales y conserva sus accesos e historia
     const queue = page.getByRole("region", { name: "Bandeja unificada" });
     await expect(page.getByRole("heading", { name: "Central de solicitudes" })).toBeVisible();
     await expect(queue.getByRole("link", { name: new RegExp(subject) })).toContainText(reference);
-    await expect(queue.locator(`a[href="/postulaciones/${applicationId}?desde=central"]`)).toBeVisible();
-    await expect(queue.getByRole("link", { name: /Producto/ })).toHaveAttribute("href", web + "/administracion/catalogo/" + catalogId);
+    await expect(queue.locator(`a[href="/central/application/${applicationId}"]`)).toBeVisible();
+    await expect(queue.getByRole("link", { name: /Producto/ })).toHaveAttribute("href", "/central/catalog/" + catalogId);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 
     const source = page.getByRole("combobox", { name: "Origen", exact: true });
@@ -104,7 +104,7 @@ test("La central reúne expedientes originales y conserva sus accesos e historia
     await expect(status).toHaveValue("catalog:applied");
     await tracking.getByRole("button", { name: "Todos" }).click();
     await expect(queue.getByRole("listitem")).toHaveCount(1);
-    await expect(queue.getByRole("link", { name: "Gestionar expediente " + appliedId })).toBeVisible();
+    await expect(queue.locator(`a[href="/central/catalog/${appliedId}"]`)).toBeVisible();
     await page.setViewportSize({ width: 768, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -114,9 +114,11 @@ test("La central reúne expedientes originales y conserva sus accesos e historia
     await page.getByRole("button", { name: "Filtrar", exact: true }).click();
     await expect(queue.getByRole("list").getByRole("listitem")).toHaveCount(1);
     const detail = queue.getByRole("link", { name: new RegExp(subject) });
-    await expect(detail).toHaveAttribute("href", web + "/gestion.html/" + caseId);
+    await expect(detail).toHaveAttribute("href", "/central/pqrs/" + caseId);
     await context.addCookies([{ name: "raices_pqrs_session", value: staffToken, domain: "127.0.0.1", path: "/gestion.html", httpOnly: true }]);
     await detail.click();
+    await expect(page).toHaveURL(admin + "/central/pqrs/" + caseId);
+    await page.getByRole("link", { name: "Abrir central de PQRS" }).click();
     await expect(page.getByRole("heading", { name: "Historial de actuaciones" })).toBeVisible();
     await expect(page.getByText(activity, { exact: false })).toBeVisible();
     const attachmentLinks = page.getByRole("region", { name: "Adjuntos" });
