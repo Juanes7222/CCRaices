@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { CircleCheck } from "lucide-react";
 import type { OrderReceipt } from "@ccraices/shared/orders";
 import { simulatePayment } from "./payment-action";
 import { useOrderStatus } from "./reservation-status";
@@ -10,11 +11,13 @@ export function SimulatedPayment({ order }: { order: OrderReceipt }) {
   const [state, action, pending] = useActionState(simulatePayment.bind(null, order.id), {});
 
   if (status === "cancelled") return null;
+  if (status === "payment_approved") return <p className="payment-approved" role="status">
+    <CircleCheck aria-hidden /> Pago de prueba aprobado · Sin cobro
+  </p>;
 
   return <section className="simulated-payment" aria-labelledby="simulated-payment-title">
     <h2 id="simulated-payment-title">Pago simulado</h2>
     <div aria-live="polite">
-      {status === "payment_approved" && <p>El pago de prueba quedó aprobado. No se realizó ningún cobro.</p>}
       {status === "expired" && <p>La reserva venció. Puedes volver al catálogo para iniciar otro pedido.</p>}
       {status === "payment_rejected" && <p>El pago de prueba se rechazó. Puedes reintentar mientras la reserva siga activa.</p>}
     </div>

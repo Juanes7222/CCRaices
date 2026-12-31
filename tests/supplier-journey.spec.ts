@@ -460,7 +460,8 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       await expect(heading(buyer, "Pago simulado")).toBeVisible();
       await select(buyer, "Resultado a simular").selectOption("approved");
       await button(buyer, "Simular pago").click();
-      await expect(buyer.getByText(/El pago de prueba quedó aprobado/)).toBeVisible();
+      await expect(buyer.getByText("Pago de prueba aprobado · Sin cobro")).toBeVisible();
+      await expect(heading(buyer, "Pendiente de preparación")).toBeVisible();
       await expect(link(buyer, "Rastrear envío")).toHaveCount(0);
       return path;
     });
@@ -552,7 +553,13 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       await expect(tracking).toContainText(carrier);
       await expect(tracking.getByText(guide, { exact: true })).toBeVisible();
       await expect(link(tracking, "Rastrear envío")).toHaveAttribute("href", trackingUrl);
-      await expect(tracking.locator(".fulfillment-update")).toHaveText([...updates].reverse());
+      await expect(tracking.locator('[aria-current="step"]')).toHaveText("En camino");
+      await expect(tracking.getByText(updates[1], { exact: true })).toBeVisible();
+      await expect(tracking.getByText(updates[0], { exact: true })).toBeHidden();
+      await tracking.getByText("Historial del envío").click();
+      await expect(tracking.getByText(updates[1], { exact: true })).toBeVisible();
+      await expect(tracking.getByText(updates[0], { exact: true })).toBeVisible();
+      await expect(link(tracking, "Rastrear envío")).toHaveCount(1);
     });
 
     await test.step("La entrega exige evidencia y actualiza el estado del proveedor y del comprador", async () => {
@@ -609,7 +616,10 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       await expect(row).toContainText("Entregado");
       await row.click();
       const tracking = buyer.getByRole("region", { name: "Seguimiento", exact: true });
-      await expect(tracking.getByRole("listitem").first()).toContainText("Entregado");
+      await expect(heading(tracking, "Entregado")).toBeVisible();
+      await expect(tracking.locator('[aria-current="step"]')).toHaveText("Entrega");
+      await tracking.getByText("Historial del envío").click();
+      await expect(tracking.locator(".fulfillment-timeline li").first()).toContainText("Entregado");
       await expect(tracking.locator(".fulfillment-update")).toHaveCount(2);
       await expect(link(tracking, "Rastrear envío")).toHaveAttribute("href", trackingUrl);
       await expect(link(buyer, "Descargar entrega.pdf")).toHaveCount(0);
@@ -647,7 +657,7 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
 
       const deliveryNotice = feed.getByRole("listitem").filter({ hasText: "Pedido entregado" });
       await button(deliveryNotice, "Marcar como leída").click();
-      await expect(button(deliveryNotice, "Marcar como leída")).toHaveCount(0);
+      await expect(deliveryNotice.getByText("Sin leer", { exact: true })).toHaveCount(0);
       await buyer.reload();
       await expect(deliveryNotice.getByText("Sin leer", { exact: true })).toHaveCount(0);
       const afterReading = await readBuyerNotices();
@@ -685,14 +695,15 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
       const returns = buyer.getByRole("region", { name: "Devoluciones" });
       await returns.getByText("Solicitar devolución", { exact: true }).click();
       const form = returns.getByRole("form", { name: "Solicitar devolución" });
-      await select(form, "Producto a devolver").selectOption(lines[0].id);
+      await expect(form.getByRole("radio", { name: product })).toBeChecked();
       await field(form, "Motivo de la devolución").fill(fixture.description);
       const evidence = samplePdf();
       await field(form, "Adjuntar evidencia").setInputFiles({ name: "evidencia.pdf", mimeType: "application/pdf", buffer: evidence });
       await expect(button(form, "evidencia.pdf")).toBeVisible();
       await form.getByRole("checkbox").check();
       await button(form, "Radicar devolución").click();
-      await expect(returns.getByRole("status")).toHaveText(/^Devolución radicada con el número RAD-\d+\.$/);
+      await expect(returns.getByRole("status")).toHaveText(/^Solicitud enviada · RAD-\d+$/);
+      await expect(form).toBeHidden();
       const filed = await readOrder();
       expect(filed.status).toBe("payment_approved");
       expect(filed.returnRequests).toMatchObject([{ orderLineId: lines[0].id, status: "filed", response: null }]);
@@ -739,6 +750,7 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
         await expect(await record("responded", detail.revision + 1, response)).toBeOK();
         await buyer.reload();
         await expect(receipt.getByText("Respondida", { exact: true })).toBeVisible();
+        await receipt.getByText("Ver respuesta", { exact: true }).click();
         await expect(receipt.getByText(response, { exact: true })).toBeVisible();
         await expect(receipt.getByText(note, { exact: true })).toHaveCount(0);
 
@@ -810,13 +822,16 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
         await expect(rejectedNotice.getByText(rejectedReason, { exact: true })).toBeVisible();
         await link(rejectedNotice, `Ver pedido ${orderId.slice(0, 8).toUpperCase()}`).click();
         await expect(buyer).toHaveURL(`${web}${orderPath}#order-returns`);
-        await expect(receipt.getByText("Aprobada", { exact: true })).toBeVisible();
+        await expect(receipt.locator('[aria-current="step"]')).toHaveText("Aprobada");
+        await expect(receipt.getByText("Pendiente de recepción", { exact: true })).toBeVisible();
+        await expect(receipt.getByText(approvedReason, { exact: true })).toBeHidden();
+        await receipt.getByText("Ver decisión").click();
         await expect(receipt.getByText(approvedReason, { exact: true })).toBeVisible();
         const rejected = returns.getByRole("listitem").filter({ hasText: secondReference });
         await expect(rejected.getByText("Rechazada", { exact: true })).toBeVisible();
+        await expect(rejected.getByRole("list", { name: "Avance de la devolución" })).toHaveCount(0);
+        await rejected.getByText("Ver decisión").click();
         await expect(rejected.getByText(rejectedReason, { exact: true })).toBeVisible();
-        await expect(receipt.getByText("Pendiente de recepción", { exact: true })).toBeVisible();
-        await expect(receipt.getByText("Reembolso pendiente", { exact: true })).toBeVisible();
 
         const receiptName = "reembolso.pdf";
         const file = { name: receiptName, mimeType: "application/pdf", buffer: evidence };
@@ -836,7 +851,7 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
         await button(progress, "Registrar recepción").click();
         await expect(progress.getByText(/Producto recibido/)).toBeVisible();
         await buyer.reload();
-        await expect(receipt.getByText("Producto recibido", { exact: true })).toBeVisible();
+        await expect(receipt.locator('[aria-current="step"]')).toHaveText("Recibido");
         await expect(receipt.getByText("Reembolso pendiente", { exact: true })).toBeVisible();
 
         expect((await request.post(inboxPath + "/return-progress", {
@@ -853,6 +868,7 @@ test("Una tienda nueva recibe su primer pedido y el cliente ve la guía", async 
 
         await buyer.reload();
         await expect(receipt.getByText("Reembolso confirmado", { exact: true })).toBeVisible();
+        await expect(receipt.locator('[aria-current="step"]')).toHaveText("Reembolso");
         const receiptLink = "Descargar comprobante de reembolso";
         const receiptUrl = web + await link(receipt, receiptLink).getAttribute("href");
         const ownerDownload = await buyer.request.get(receiptUrl);

@@ -1,6 +1,6 @@
 import type { FulfillmentEvent, FulfillmentStatus } from "@ccraices/shared/orders";
 
-const labels = {
+export const fulfillmentLabels = {
   awaiting_preparation: "Pendiente de preparación",
   preparing: "En preparación",
   ready: "Listo para despacho",
@@ -11,11 +11,11 @@ const labels = {
 const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
 
 export function FulfillmentBadge({ status }: { status: FulfillmentStatus }) {
-  return <span className="fulfillment-badge" data-status={status}>{labels[status]}</span>;
+  return <span className="fulfillment-badge" data-status={status}>{fulfillmentLabels[status]}</span>;
 }
 
-export function OrderTracking({ events }: { events: FulfillmentEvent[] }) {
-  if (!events.length) return <p className="fulfillment-waiting">{labels.awaiting_preparation}.</p>;
+export function OrderTracking({ events, showGuide = true }: { events: FulfillmentEvent[]; showGuide?: boolean }) {
+  if (!events.length) return <p className="fulfillment-waiting">{fulfillmentLabels.awaiting_preparation}.</p>;
   return <ol className="fulfillment-timeline">{events.flatMap(event => [
     ...(event.shipmentUpdates ?? []).map(update => <li key={update.id}>
       <div>
@@ -26,10 +26,10 @@ export function OrderTracking({ events }: { events: FulfillmentEvent[] }) {
     </li>),
     <li key={event.stage}>
       <div>
-        <strong>{labels[event.stage]}</strong>
+        <strong>{fulfillmentLabels[event.stage]}</strong>
         <time dateTime={event.createdAt}>{date.format(new Date(event.createdAt))}</time>
       </div>
-      {event.shipment && <>
+      {showGuide && event.shipment && <>
         <dl className="fulfillment-guide">
           <dt>Transportadora</dt><dd>{event.shipment.carrier}</dd>
           <dt>Guía</dt><dd>{event.shipment.trackingNumber}</dd>

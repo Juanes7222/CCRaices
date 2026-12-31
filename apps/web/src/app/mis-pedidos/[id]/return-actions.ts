@@ -9,7 +9,7 @@ import { filePqrs } from "../../atencion-al-cliente/actions";
 type ReturnState = { reference?: string; error?: string };
 const target = z.strictObject({ orderId: z.uuid(), orderLineId: z.uuid() });
 
-export async function fileOrderReturn(orderId: string, requestKey: string, _: ReturnState, form: FormData): Promise<ReturnState> {
+export async function fileOrderReturn(orderId: string, requestKey: string, form: FormData): Promise<ReturnState> {
   const selected = target.safeParse({ orderId, orderLineId: form.get("orderLineId") });
   if (!selected.success) return { error: "Elige un producto de ese pedido." };
   const customer = await readCustomer();

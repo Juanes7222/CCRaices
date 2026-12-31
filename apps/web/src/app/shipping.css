@@ -166,11 +166,6 @@ dialog:is([data-panel="product"], [data-panel="basket"], [data-panel="shipping"]
 .order-receipt dt:last-of-type, .order-receipt dd:last-of-type { color: var(--workshop, var(--walnut)); font-size: 18px; font-weight: 650; }
 .order-receipt time { font-weight: 650; }
 .confirmation .receipt-link { width: 100%; margin: 18px 0 4px; }
-.order-detail-title { gap: 14px; }
-.order-detail-title h1 { overflow-wrap: anywhere; color: var(--workshop, var(--walnut)); }
-.order-products li { align-items: center; }
-.order-products li div { flex: 1; overflow-wrap: anywhere; }
-.order-products li img { border-radius: 10px; width: 64px; height: 64px; object-fit: cover; }
 .simulated-payment :is(select,.btn) { border-radius: 9px; }
 @media (hover: hover) and (pointer: fine) {
   :is(.cart-checkout, .shipping, .confirmation, .simulated-payment) .primary:enabled:hover, .confirmation .receipt-link:hover { background: #382016; }
@@ -206,10 +201,6 @@ dialog:is([data-panel="product"], [data-panel="basket"], [data-panel="shipping"]
   .cart-checkout > div { display: flex; width: 100%; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   .cart-group h3 a { font-size: 20px; padding: 9px 12px; }
   .basket-links { gap: 0 14px; }
-  .order-products li { flex-wrap: wrap; gap: 10px; }
-  .order-products li img { width: 48px; height: 48px; }
-  .order-products li div { min-width: 120px; }
-  .order-products li > span { margin-left: auto; }
 }
 @media (max-width: 600px) {
   dialog:is([data-panel="product"], [data-panel="basket"], [data-panel="shipping"], [data-panel="order"]) {
